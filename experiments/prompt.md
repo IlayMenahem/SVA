@@ -4,10 +4,11 @@ with the following prompt template:
 ```
 Use @accelerate-sva-proofs/SKILL.md to accelerate the proof of the assert in <Task name> from <Dataset name>, you can use any engine in jasper and only jasper; to connect to jasper use "ssh vlsi".
 
-Have a 900 second time limit for each engine run, record the total cpu and agent time.
+Have a 900 second time limit for each engine run.
 ```
 
 At the end of the run write a report summarizing the reports of the subagents.
+Record the agent total cpu time, agent api cost, wall time, and tokens used.
 
 - !!! Don't read or let the subagents read, the runs of any other agent or any benchmark results !!!
 - If several tasks are the same but with different sizes of the same module, merge them into a single experiment with a sweep over the required parameters.

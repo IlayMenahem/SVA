@@ -42,11 +42,23 @@ The scaling of a proof is the sum of the scaling of the lemmas; take into accoun
 
 Note: we want to minimize the total CPU time (Proof discovery + final validation), so you shouldn't try to check scaling beyond the target's parameter size.
 
+## Symmetries, redundancies, and equivalence of a module to a simpler one
+
+Utilize symmetries, redundancies, and equivalence of a module to a simpler one to get a proof that is accepted fast for the original parameters.
+If there is a symmetry, a property can be proved by first proving the symmetry, and then proving the property for one representative of the symmetry class.
+
+Examples:
+- Symmetry: an arbiter with N interchangeable requesters, or N identical channels. Prove the target for requester 0 only; it holds for the rest because permuting the indices maps the design, premises, and target onto themselves. Fixed priorities and index-specific reset values break the symmetry. The lemma count no longer grows with N.
+- Redundancy: state determined by other state, such as a FIFO `count` that equals `wr_ptr - rd_ptr`, a one-hot copy of a binary-encoded state, lockstep or TMR replicas, or parity bits. Prove the relation as a helper, then cut the redundant register and constrain it with the relation, so the engine reasons about one copy.
+- Equivalence: a pipelined or carry-save multiplier against `a * b`, or a clock-gated or retimed block against its plain version. Prove the target on the simple model and, as a separate node, that the two agree on every signal the target reads, including latency.
+- Symmetry, redundancy, and equivalence: data integrity of an N-entry, W-bit memory. Entries are interchangeable, so watch one symbolic address; data is moved without being inspected, so track one symbolic bit; unwatched entries and bits cannot affect the target, so cut them. The memory is then equivalent to a 1-bit register for the watched address, and CPU time is constant in N and W.
+
 ## Evidence and reporting
 
 Use [recording and validation](references/recording.md) for the bundled run recorder and proof validator.
 
 Report the dependency DAG, abstractions, and replay commands.
+Include a render of the proof DAG: a diagram with one node per obligation and an edge from each obligation to every helper it assumes, with abstractions marked on the obligations they apply to.
 
 At the top of the report there should be listed the following statistics:
 - Whether the target was proved
