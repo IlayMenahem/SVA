@@ -1,0 +1,285 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../dag_logic.js');
+
+const fifo = (k = {}) => ({
+  target: 'target',
+  kmax: 10,
+  k,
+  nodes: [
+    { id: 'target', deps: ['s_size', 's_ptr', 'd_k'] },
+    { id: 's_size', deps: [] },
+    { id: 's_bound', deps: [] },
+    { id: 's_ptr', deps: [] },
+    { id: 's_occ_dut', deps: ['s_bound', 's_ptr'] },
+    { id: 's_occ_ref', deps: ['s_bound', 's_ptr'] },
+    { id: 'd_k', deps: ['s_bound', 's_occ_dut', 's_occ_ref', 's_ptr'] },
+  ],
+});
+
+const sorted = (set) => [...set].sort();
+
+test('subsetKey sorts and joins', () => {
+  assert.equal(L.subsetKey(['b', 'a', 'L_x']), 'L_x,a,b');
+  assert.equal(L.subsetKey([]), '');
+});
+
+test('all lemmas are on when nothing is switched off', () => {
+  const { off } = L.computeOff(fifo().nodes, 'target', new Set());
+  assert.equal(off.size, 0);
+});
+
+test('fifo_ref: switching off d_k turns s_occ_*, s_bound off; s_ptr and s_size stay on', () => {
+  const { off, unused, switchedOff } = L.computeOff(fifo().nodes, 'target', new Set(['d_k']));
+  assert.deepEqual(sorted(off), ['d_k', 's_bound', 's_occ_dut', 's_occ_ref']);
+  assert.deepEqual(sorted(unused), ['s_bound', 's_occ_dut', 's_occ_ref']);
+  assert.deepEqual(sorted(switchedOff), ['d_k']);
+  assert.ok(!off.has('s_ptr') && !off.has('s_size'));
+});
+
+test('a lemma stays on while any parent is on', () => {
+  const { off } = L.computeOff(fifo().nodes, 'target', new Set(['s_occ_dut', 's_occ_ref']));
+  assert.ok(!off.has('s_bound'), 's_bound is still assumed by d_k');
+  assert.deepEqual(sorted(off), ['s_occ_dut', 's_occ_ref']);
+});
+
+test('the target cannot be switched off', () => {
+  const { off } = L.computeOff(fifo().nodes, 'target', new Set(['target']));
+  assert.ok(!off.has('target'));
+});
+
+test('a user-off lemma with all parents off counts as switched off, not unused', () => {
+  const { unused, switchedOff } = L.computeOff(fifo().nodes, 'target', new Set(['d_k', 's_bound']));
+  assert.ok(switchedOff.has('s_bound') && !unused.has('s_bound'));
+});
+
+test('cycles are rejected', () => {
+  const nodes = [{ id: 't', deps: ['a'] }, { id: 'a', deps: ['b'] }, { id: 'b', deps: ['a'] }];
+  assert.throws(() => L.computeLayers(nodes, 't'), /cycle/);
+});
+
+test('assumption set is the sorted ON dependencies', () => {
+  const nodes = fifo().nodes;
+  const { off } = L.computeOff(nodes, 'target', new Set(['d_k']));
+  assert.deepEqual(L.assumptionSet(nodes[0], off), ['s_ptr', 's_size']);
+});
+
+test('k is looked up by node and assumption set; absent data is unknown', () => {
+  const table = { target: { 's_ptr,s_size': { k: 3, source: 'measured', kmax: 10 } } };
+  assert.equal(L.lookupK(table, 'target', 's_ptr,s_size').k, 3);
+  assert.equal(L.lookupK(table, 'target', 'nope').source, 'unknown');
+  assert.equal(L.lookupK(undefined, 'target', '').source, 'unknown');
+});
+
+test('describeK covers every provenance', () => {
+  const form = (entry) => {
+    const info = L.describeK(entry);
+    return [info.kind, info.provenance];
+  };
+  assert.deepEqual(form({ k: 2, source: 'measured' }), ['confirmed', 'confirmed']);
+  assert.deepEqual(form({ k: 2, source: 'implied' }), ['confirmed', 'confirmed']);
+  assert.deepEqual(form({ k: 4, source: 'checked' }), ['confirmed', 'confirmed']);
+  assert.deepEqual(form({ k: 4, source: 'reasoned' }), ['argued', 'argued']);
+  assert.deepEqual(form({ k: 'inf', source: 'checked' }), ['inf', 'argued'], 'inf is by argument even when Jasper-checked');
+  assert.deepEqual(form({ k: 'inf', source: 'reasoned' }), ['inf', 'argued']);
+  assert.deepEqual(form({ k: 'inf', source: 'measured' }), ['inf', 'argued']);
+  assert.equal(L.describeK({ k: 4, source: 'checked' }).source, 'checked', 'the data source is kept for the details panel');
+  assert.deepEqual(form({ k: null, source: 'measured', kmax: 10 }), ['unresolved', 'none']);
+  assert.deepEqual(form({ source: 'unknown' }), ['unknown', 'none']);
+  const unresolved = L.describeK({ k: null, source: 'measured', kmax: 10 });
+  assert.equal(unresolved.text, '> 10');
+  assert.equal(unresolved.kind, 'unresolved');
+  const inf = L.describeK({ k: 'inf', source: 'checked' });
+  assert.equal(inf.text, '∞');
+  assert.equal(inf.rank, Infinity);
+  assert.equal(L.describeK({ source: 'unknown' }).text, '?');
+});
+
+test('impliedFrom names the smallest measured subset with the same k', () => {
+  const instance = {
+    k: {
+      t: {
+        'a,b,c': { k: 1, source: 'implied' },
+        'a,b': { k: 1, source: 'measured' },
+        a: { k: 1, source: 'measured' },
+        b: { k: 2, source: 'measured' },
+        c: { k: 1, source: 'implied' },
+        '': { k: 'inf', source: 'reasoned' },
+      },
+    },
+  };
+  assert.deepEqual(L.impliedFrom(instance, 't', ['a', 'b', 'c'], 1), ['a']);
+  assert.deepEqual(L.impliedFrom(instance, 't', ['a', 'b'], 1), ['a']);
+  assert.equal(L.impliedFrom(instance, 't', ['b', 'c'], 1), null, 'implied cells and other k values do not count');
+  assert.equal(L.impliedFrom({ k: {} }, 't', ['a'], 1), null);
+});
+
+test('computeState looks up each node with its enabled dependencies', () => {
+  const k = {
+    target: {
+      's_ptr,s_size': { k: 5, source: 'measured', kmax: 10 },
+      'd_k,s_ptr,s_size': { k: 1, source: 'measured', kmax: 10 },
+    },
+  };
+  const instance = fifo(k);
+  const on = L.computeState(instance, new Set());
+  assert.equal(on.nodes.get('target').info.text, '1');
+  const off = L.computeState(instance, new Set(['d_k']));
+  assert.equal(off.nodes.get('target').info.text, '5');
+  assert.equal(off.nodes.get('s_bound').off, true);
+  assert.equal(off.nodes.get('s_bound').unused, true);
+  assert.equal(off.nodes.get('s_ptr').off, false);
+  assert.equal(off.nodes.get('s_occ_dut').key, 's_ptr', 'an OFF node is looked up with its ON dependencies');
+  assert.equal(off.nodes.get('s_occ_dut').info.kind, 'unknown');
+});
+
+test('whatIfToggled lists nodes whose assumption set changes and the direction', () => {
+  const k = {
+    target: {
+      's_ptr,s_size': { k: 5, source: 'measured' },
+      'd_k,s_ptr,s_size': { k: 1, source: 'measured' },
+    },
+  };
+  const result = L.whatIfToggled(fifo(k), new Set(), 'd_k');
+  const stillOn = result.filter((item) => !item.after.off);
+  assert.deepEqual(stillOn.map((item) => item.id), ['target']);
+  assert.equal(stillOn[0].change, 'up');
+  assert.equal(stillOn[0].before.info.text, '1');
+  assert.equal(stillOn[0].after.info.text, '5');
+  assert.deepEqual(result.map((item) => item.id).sort(), ['d_k', 's_occ_dut', 's_occ_ref', 'target']);
+  assert.equal(L.whatIfToggled(fifo(), new Set(), 'd_k')[0].change, 'unknown');
+});
+
+test('layers: target first, dependencies deeper than their parents', () => {
+  const layers = L.computeLayers(fifo().nodes, 'target');
+  assert.equal(layers.get('target'), 0);
+  assert.equal(layers.get('d_k'), 1);
+  assert.equal(layers.get('s_size'), 1);
+  assert.equal(layers.get('s_occ_dut'), 2);
+  assert.equal(layers.get('s_ptr'), 3);
+  assert.equal(layers.get('s_bound'), 3);
+});
+
+test('placeRow keeps the minimum gaps and follows the desired centres', () => {
+  assert.deepEqual(L.placeRow([0, 100], [50]), [0, 100]);
+  assert.deepEqual(L.placeRow([10, 10], [50]), [-15, 35]);
+  assert.deepEqual(L.placeRow([], []), []);
+});
+
+test('layout: no overlaps, edges run upward, long edges are routed', () => {
+  const nodes = fifo().nodes;
+  const result = L.layout(nodes, 'target', {});
+  const boxes = Object.entries(result.nodes);
+  assert.equal(boxes.length, nodes.length);
+  for (const [a, boxA] of boxes) {
+    for (const [b, boxB] of boxes) {
+      if (a >= b) continue;
+      const apart = boxA.x + boxA.w <= boxB.x || boxB.x + boxB.w <= boxA.x || boxA.y + boxA.h <= boxB.y || boxB.y + boxB.h <= boxA.y;
+      assert.ok(apart, `${a} overlaps ${b}`);
+    }
+  }
+  assert.ok(boxes.every(([, box]) => box.x >= 0 && box.x + box.w <= result.width && box.y + box.h <= result.height));
+  assert.equal(result.nodes.target.layer, 0);
+  assert.ok(result.nodes.target.y < result.nodes.d_k.y);
+  assert.equal(result.edges.length, 11);
+  for (const edge of result.edges) {
+    const first = edge.points[0];
+    const last = edge.points[edge.points.length - 1];
+    assert.ok(first[1] > last[1], `${edge.from}->${edge.to} points upward`);
+    assert.equal(first[1], result.nodes[edge.from].y);
+    assert.equal(last[1], result.nodes[edge.to].y + result.nodes[edge.to].h);
+  }
+  const skipping = result.edges.find((edge) => edge.from === 's_ptr' && edge.to === 'target');
+  assert.equal(skipping.points.length, 4, 'two dummies between layers 3 and 0');
+  assert.equal(result.order[0], 'target');
+});
+
+test('layout uses measured sizes and handles a single node', () => {
+  const single = L.layout([{ id: 't', deps: [] }], 't', { t: { w: 100, h: 40 } });
+  assert.deepEqual(single.nodes.t, { x: 16, y: 16, w: 100, h: 40, layer: 0 });
+  assert.deepEqual(single.edges, []);
+  const tall = L.layout(fifo().nodes, 'target', { target: { w: 248, h: 200 } });
+  assert.ok(tall.nodes.d_k.y >= tall.nodes.target.y + 200);
+});
+
+test('layout spreads parallel edges over distinct ports', () => {
+  const nodes = [{ id: 't', deps: ['a', 'b', 'c'] }, { id: 'a', deps: [] }, { id: 'b', deps: [] }, { id: 'c', deps: [] }];
+  const result = L.layout(nodes, 't', {});
+  const ends = result.edges.map((edge) => edge.points[edge.points.length - 1][0]);
+  assert.equal(new Set(ends).size, 3);
+});
+
+const TWO_512_PLUS_1 = (2n ** 512n + 1n).toString();
+
+test('describeK keeps huge integers exact and compares them as BigInt', () => {
+  const huge = L.describeK({ k: TWO_512_PLUS_1, source: 'reasoned' });
+  assert.equal(huge.exact, TWO_512_PLUS_1);
+  assert.equal(huge.rank, 2n ** 512n + 1n);
+  const nearby = L.describeK({ k: (2n ** 512n + 2n).toString(), source: 'reasoned' });
+  assert.equal(L.compareRank(huge.rank, nearby.rank), 'up', 'a difference of 1 above 2^53 is still seen');
+  assert.equal(L.compareRank(nearby.rank, huge.rank), 'down');
+  const doubles = L.describeK({ k: 9007199254740993n.toString(), source: 'reasoned' });
+  assert.equal(doubles.exact, '9007199254740993');
+});
+
+test('compareRank orders integers below inf and handles unknown', () => {
+  const huge = L.describeK({ k: TWO_512_PLUS_1, source: 'reasoned' }).rank;
+  const inf = L.describeK({ k: 'inf', source: 'checked' }).rank;
+  assert.equal(L.compareRank(huge, inf), 'up');
+  assert.equal(L.compareRank(inf, huge), 'down');
+  assert.equal(L.compareRank(inf, inf), 'same');
+  assert.equal(L.compareRank(huge, huge), 'same');
+  assert.equal(L.compareRank(3n, 11n), 'up');
+  assert.equal(L.compareRank(null, 3n), 'unknown');
+  const unresolved = L.describeK({ k: null, source: 'measured', kmax: 10 }).rank;
+  assert.equal(L.compareRank(10n, unresolved), 'up');
+});
+
+test('formatting: k_display gets superscripts, long integers a compact exact-prefixed form', () => {
+  const shown = L.describeK({ k: TWO_512_PLUS_1, source: 'reasoned', k_display: '2^512 + 1' });
+  assert.deepEqual(shown.parts, [
+    { t: '2', sup: false },
+    { t: '512', sup: true },
+    { t: ' + 1', sup: false },
+  ]);
+  assert.equal(shown.text, '2^512 + 1');
+  assert.equal(shown.display, '2^512 + 1');
+  assert.deepEqual(L.displayParts('3*2^128 - 98').map((part) => part.t), ['3*2', '128', ' - 98']);
+  assert.deepEqual(L.displayParts('2^(n+1)').map((part) => part.t), ['2', '(n+1)']);
+  const compact = L.describeK({ k: TWO_512_PLUS_1, source: 'reasoned' });
+  assert.equal(compact.text, '≈ 1.34 × 10^154');
+  assert.deepEqual(compact.parts[1], { t: '154', sup: true });
+  assert.equal(L.describeK({ k: 12345678, source: 'measured' }).text, '≈ 1.23 × 10^7', 'more than 7 digits is compacted');
+  assert.equal(L.describeK({ k: 1234567, source: 'measured' }).text, '1234567');
+  assert.equal(L.describeK({ k: 7, source: 'measured', k_display: '' }).text, '7', 'empty display is ignored');
+});
+
+test('what-if compares huge k exactly', () => {
+  const k = {
+    target: {
+      's_ptr,s_size': { k: 5, source: 'measured' },
+      'd_k,s_ptr,s_size': { k: TWO_512_PLUS_1, source: 'reasoned', k_display: '2^512 + 1' },
+    },
+  };
+  const instance = fifo(k);
+  const result = L.whatIfToggled(instance, new Set(), 'd_k').filter((item) => !item.after.off);
+  assert.equal(result[0].change, 'down', 'dropping d_k lowers the target from 2^512+1 to 5');
+  assert.equal(result[0].before.info.text, '2^512 + 1');
+  const reverse = L.whatIfToggled(instance, new Set(['d_k']), 'd_k').filter((item) => !item.after.off);
+  assert.equal(reverse[0].change, 'up');
+});
+
+test('hash ids use only letters, digits and hyphens', () => {
+  assert.equal(L.idToHash('lrg_arb_lrg-16'), 'lrg-arb-lrg-16');
+  const tasks = [
+    { id: 'fifo_ref', instances: [{ id: 'fifo_ref-16' }, { id: 'fifo_ref-64' }] },
+    { id: 'dp', instances: [{ id: 'dp' }] },
+  ];
+  assert.deepEqual(L.parseHash('#fifo-ref-64', tasks), { taskId: 'fifo_ref', instanceId: 'fifo_ref-64' });
+  assert.deepEqual(L.parseHash('#fifo-ref', tasks), { taskId: 'fifo_ref', instanceId: 'fifo_ref-16' });
+  assert.deepEqual(L.parseHash('#dp', tasks), { taskId: 'dp', instanceId: 'dp' });
+  assert.equal(L.parseHash('#nothing', tasks), null);
+  assert.equal(L.parseHash('', tasks), null);
+});

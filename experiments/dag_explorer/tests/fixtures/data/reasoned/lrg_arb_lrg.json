@@ -1,0 +1,22 @@
+[
+ {
+  "instance": "lrg_arb_lrg-16",
+  "node": "target",
+  "assumed": [],
+  "k": "inf",
+  "argument": "SYNTHETIC: The assumption set admits a counterexample cycle of any length: the pointers wrap while the data slots stay inconsistent, so no k works.",
+  "evidence": "jasper-checked",
+  "jasper_runs": [
+   "runs/synthetic/k12-check-1"
+  ]
+ },
+ {
+  "instance": "lrg_arb_lrg-16",
+  "node": "dist",
+  "assumed": [],
+  "k": 11,
+  "argument": "SYNTHETIC: The invariant needs 11 steps to rule out the wrapped state; the argument is by hand.",
+  "evidence": "reasoned-only",
+  "jasper_runs": []
+ }
+]

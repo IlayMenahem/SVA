@@ -1,0 +1,277 @@
+{
+ "_note": "SYNTHETIC sample data for developing the explorer; not real sweep results.",
+ "instance": "ex15",
+ "task": "ex15",
+ "kmax": 10,
+ "results": [
+  {
+   "node": "target",
+   "toggles": [
+    "l_done",
+    "l_mx",
+    "l_xn"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "l_mx",
+    "l_xn"
+   ],
+   "assumed": [
+    "l_done"
+   ],
+   "k": 6,
+   "source": "implied",
+   "checks": []
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "l_done",
+    "l_xn"
+   ],
+   "assumed": [
+    "l_mx"
+   ],
+   "k": 6,
+   "source": "implied",
+   "checks": []
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "l_done",
+    "l_mx"
+   ],
+   "assumed": [
+    "l_xn"
+   ],
+   "k": 6,
+   "source": "implied",
+   "checks": []
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "l_xn"
+   ],
+   "assumed": [
+    "l_done",
+    "l_mx"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "l_mx"
+   ],
+   "assumed": [
+    "l_done",
+    "l_xn"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "l_done"
+   ],
+   "assumed": [
+    "l_mx",
+    "l_xn"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "target",
+   "toggles": [],
+   "assumed": [
+    "l_done",
+    "l_mx",
+    "l_xn"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "l_xn",
+   "toggles": [],
+   "assumed": [],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "l_mx",
+   "toggles": [],
+   "assumed": [],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "l_done",
+   "toggles": [],
+   "assumed": [],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  }
+ ]
+}

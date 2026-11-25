@@ -1,0 +1,206 @@
+{
+  "run_dir": "experiments/runs/2026-10-25-claude-opus55-lrgmin-hard-sota-baselines",
+  "instances": [
+    {
+      "id": "buffer-32",
+      "task": "buffer",
+      "label": "SIZE = 32",
+      "ledger": "tasks/buffer/proof-ledger-32.json"
+    },
+    {
+      "id": "buffer-64",
+      "task": "buffer",
+      "label": "SIZE = 64",
+      "ledger": "tasks/buffer/proof-ledger-64.json"
+    },
+    {
+      "id": "buffer-128",
+      "task": "buffer",
+      "label": "SIZE = 128",
+      "ledger": "tasks/buffer/proof-ledger-128.json"
+    },
+    {
+      "id": "lrg_arb_lrg-4",
+      "task": "lrg_arb_lrg",
+      "label": "NUM_REQ = 4",
+      "ledger": "tasks/lrg_arb_lrg/proof-ledger.json",
+      "env": {
+        "N": "4"
+      }
+    },
+    {
+      "id": "lrg_arb_lrg-8",
+      "task": "lrg_arb_lrg",
+      "label": "NUM_REQ = 8",
+      "ledger": "tasks/lrg_arb_lrg/proof-ledger.json",
+      "env": {
+        "N": "8"
+      }
+    },
+    {
+      "id": "lrg_arb_lrg-16",
+      "task": "lrg_arb_lrg",
+      "label": "NUM_REQ = 16",
+      "ledger": "tasks/lrg_arb_lrg/proof-ledger.json",
+      "env": {
+        "N": "16"
+      }
+    },
+    {
+      "id": "fifo_ref-16",
+      "task": "fifo_ref",
+      "label": "DEPTH = 16",
+      "ledger": "tasks/fifo_ref/proof-ledger-16.json",
+      "groups": {
+        "d_k": "^d_\\d+$"
+      }
+    },
+    {
+      "id": "fifo_ref-64",
+      "task": "fifo_ref",
+      "label": "DEPTH = 64",
+      "ledger": "tasks/fifo_ref/proof-ledger-64.json",
+      "groups": {
+        "d_k": "^d_\\d+$"
+      }
+    },
+    {
+      "id": "simple_cam-8",
+      "task": "simple_cam",
+      "label": "SIZE = 8",
+      "ledger": "tasks/simple_cam/proof-ledger-8.json"
+    },
+    {
+      "id": "simple_cam-16",
+      "task": "simple_cam",
+      "label": "SIZE = 16",
+      "ledger": "tasks/simple_cam/proof-ledger-16.json"
+    },
+    {
+      "id": "gulwani_fig1a-1",
+      "task": "gulwani_fig1a",
+      "label": "variant = 1",
+      "ledger": "tasks/gulwani_fig1a/ledgers/v1/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_fig1a-2",
+      "task": "gulwani_fig1a",
+      "label": "variant = 2",
+      "ledger": "tasks/gulwani_fig1a/ledgers/v2/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_fig1a-4",
+      "task": "gulwani_fig1a",
+      "label": "variant = 4",
+      "ledger": "tasks/gulwani_fig1a/ledgers/v4/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_fig1a-5",
+      "task": "gulwani_fig1a",
+      "label": "variant = 5",
+      "ledger": "tasks/gulwani_fig1a/ledgers/v5/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_fig1a-6",
+      "task": "gulwani_fig1a",
+      "label": "variant = 6",
+      "ledger": "tasks/gulwani_fig1a/ledgers/v6/proof-ledger.json"
+    },
+    {
+      "id": "counter_66",
+      "task": "counter_66",
+      "label": "counter_66",
+      "ledger": "tasks/counter_66/proof-ledger.json"
+    },
+    {
+      "id": "dp",
+      "task": "dp",
+      "label": "dp",
+      "ledger": "tasks/dp/proof-ledger.json"
+    },
+    {
+      "id": "ex15",
+      "task": "ex15",
+      "label": "ex15",
+      "ledger": "tasks/ex15/proof-ledger.json"
+    },
+    {
+      "id": "ex3",
+      "task": "ex3",
+      "label": "ex3",
+      "ledger": "tasks/ex3/proof-ledger.json"
+    },
+    {
+      "id": "ex4",
+      "task": "ex4",
+      "label": "ex4",
+      "ledger": "tasks/ex4/proof-ledger.json"
+    },
+    {
+      "id": "ex51",
+      "task": "ex51",
+      "label": "ex51",
+      "ledger": "tasks/ex51/proof-ledger.json"
+    },
+    {
+      "id": "ex51_57_1",
+      "task": "ex51_57_1",
+      "label": "ex51_57_1",
+      "ledger": "tasks/ex51_57_1/proof-ledger.json"
+    },
+    {
+      "id": "ex80",
+      "task": "ex80",
+      "label": "ex80",
+      "ledger": "tasks/ex80/proof-ledger.json"
+    },
+    {
+      "id": "fifo_vis",
+      "task": "fifo_vis",
+      "label": "fifo_vis",
+      "ledger": "tasks/fifo_vis/proof-ledger.json"
+    },
+    {
+      "id": "gr2006",
+      "task": "gr2006",
+      "label": "gr2006",
+      "ledger": "tasks/gr2006/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_cegar2",
+      "task": "gulwani_cegar2",
+      "label": "gulwani_cegar2",
+      "ledger": "tasks/gulwani_cegar2/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_cegar2_1",
+      "task": "gulwani_cegar2_1",
+      "label": "gulwani_cegar2_1",
+      "ledger": "tasks/gulwani_cegar2_1/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_cegar2_2",
+      "task": "gulwani_cegar2_2",
+      "label": "gulwani_cegar2_2",
+      "ledger": "tasks/gulwani_cegar2_2/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_cegar2_3",
+      "task": "gulwani_cegar2_3",
+      "label": "gulwani_cegar2_3",
+      "ledger": "tasks/gulwani_cegar2_3/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_cegar2_4",
+      "task": "gulwani_cegar2_4",
+      "label": "gulwani_cegar2_4",
+      "ledger": "tasks/gulwani_cegar2_4/proof-ledger.json"
+    },
+    {
+      "id": "gulwani_cegar2_5",
+      "task": "gulwani_cegar2_5",
+      "label": "gulwani_cegar2_5",
+      "ledger": "tasks/gulwani_cegar2_5/proof-ledger.json"
+    }
+  ]
+}

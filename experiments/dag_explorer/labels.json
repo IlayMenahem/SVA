@@ -1,0 +1,156 @@
+{
+  "buffer": {
+    "note": "`N` is `SIZE`; the three ledgers differ only in `N`.",
+    "labels": {
+      "cnt_pop": "count == $countones(busy)",
+      "target": "count ≤ N"
+    }
+  },
+  "lrg_arb_lrg": {
+    "note": "`a` and `b` are `arbitrary_requester` and `another_arbitrary_requester`. The ledger was written for N = 16 and is shared by the N = 4, 8 and 16 instances.",
+    "labels": {
+      "rng": "∀i: ranks[i] < N",
+      "dist": "∀i < j: ranks[i] ≠ ranks[j]",
+      "ab": "chosen → a ≠ b ∧ a < N ∧ b < N",
+      "target": "chosen ∧ grant[a] → ¬req[b] ∨ ranks[a] < ranks[b]"
+    }
+  },
+  "fifo_ref": {
+    "note": "`D` is the depth; pointer differences are taken mod `D`. The ledger has one `d_k` node per slot, `k = 0..D-1`; they are shown as one grouped node.",
+    "labels": {
+      "s_size": "fv_env.fifo_size == size",
+      "s_bound": "size ≤ D",
+      "s_ptr": "dut and ref head, tail < D",
+      "s_occ_dut": "dut.tail − dut.head == size",
+      "s_occ_ref": "ref_tail − ref_head == size",
+      "d_k": "k − ref_head < size → ref_fifo[k] == dut.buffer[k − ref_head + dut.head]",
+      "target": "pop ∧ (¬ALLOW_BYPASS ∨ fifo_size > 0) → data_out == ref_fifo[ref_head]"
+    }
+  },
+  "simple_cam": {
+    "labels": {
+      "inv": "chosen ∧ chosen_not_popped → ∃i: cam_valid[i] ∧ cam[i] == chosen_push_id",
+      "target": "chosen ∧ chosen_not_popped ∧ lookup_id == chosen_push_id → |lookup_match"
+    }
+  },
+  "gulwani_fig1a": {
+    "note": "One ledger per instance, all with the same shape. `d = y − Y0`. The labels are shared across variants; the ids differ by the `_v<n>` suffix.",
+    "labels": {
+      "inv": "Y0 ≤ y ≤ YN ∧ x == X0 + d·Y0 + d(d−1)/2 ∧ (state == DONE → y == YN)",
+      "target": "state == DONE → y > 0"
+    },
+    "instance_notes": {
+      "gulwani_fig1a-1": "X0 = −5, Y0 = −2, YN = 5",
+      "gulwani_fig1a-2": "X0 = −50, Y0 = −20, YN = 24",
+      "gulwani_fig1a-4": "X0 = −19, Y0 = −19, YN = 21",
+      "gulwani_fig1a-5": "X0 = −27, Y0 = −2, YN = 9",
+      "gulwani_fig1a-6": "X0 = −100, Y0 = −100, YN = 102"
+    }
+  },
+  "counter_66": {
+    "labels": {
+      "le5000": "c ≤ 5000",
+      "target": "c < 7800"
+    }
+  },
+  "dp": {
+    "note": "Single-node proof: Hp proves the target directly.",
+    "labels": {"target": "y ≤ x"}
+  },
+  "ex15": {
+    "labels": {
+      "l_xn": "x ≤ n",
+      "l_mx": "m == 0 ∨ m < x",
+      "l_done": "state ≠ DONE ∨ x ≥ n",
+      "target": "state ≠ DONE ∨ n ≤ 0 ∨ m < n"
+    }
+  },
+  "ex3": {
+    "labels": {
+      "inv": "(flag == 0 ∧ 0 ≤ x ≤ 99 ∧ ((x ≤ 49 ∧ y == x) ∨ (x ≥ 50 ∧ y == 98 − x))) ∨ (flag == 1 ∧ x == 99 ∧ y == −2)",
+      "target": "flag < 1 ∨ (y == −2 ∧ x == 99)"
+    }
+  },
+  "ex4": {
+    "note": "Single-node proof: Hp proves the target directly.",
+    "labels": {"target": "x > 0 ∨ y == n"}
+  },
+  "ex51": {
+    "note": "Single-node proof: Hp proves the target directly.",
+    "labels": {"target": "c ≤ d"}
+  },
+  "ex51_57_1": {
+    "note": "Single-node proof: Hp proves the target directly.",
+    "labels": {"target": "d == 1 ∨ d == 0 ∨ state ≠ DONE ∨ c ≠ d"}
+  },
+  "ex80": {
+    "labels": {
+      "inv": "(state == IDLE ∧ i == 0) ∨ (state ∈ {LOOP, DONE} ∧ x ≥ y ≥ i ≥ 0)",
+      "target": "state ≠ DONE ∨ i ≤ x"
+    }
+  },
+  "fifo_vis": {
+    "note": "`sr` is the shift-register FIFO and `rb` the ring-buffer FIFO.",
+    "labels": {
+      "L_cnt": "sr.empty == rb.empty ∧ (sr.empty → sr.tail == 0) ∧ rb.head − rb.tail == (sr.empty ? 0 : sr.tail + 1)",
+      "L_data": "∀j < 16: sr.empty ∨ j > sr.tail ∨ sr.mem[j] == rb.mem[rb.head − 1 − j]",
+      "target": "equal == 1"
+    }
+  },
+  "gr2006": {
+    "labels": {
+      "inv": "(0 ≤ x ≤ 50 ∧ y == x) ∨ (50 < x ≤ 101 ∧ y == 100 − x)",
+      "target": "x ≤ 101"
+    }
+  },
+  "gulwani_cegar2": {
+    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
+    "labels": {
+      "m_lt_n": "m < n ∨ m == 0",
+      "done_n_pos": "state ≠ DONE ∨ n > 0",
+      "target": "state ≠ DONE ∨ m < n"
+    }
+  },
+  "gulwani_cegar2_1": {
+    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
+    "labels": {
+      "l_xmax": "x ≤ 800",
+      "l_n2c": "n ≥ 2c (129-bit)",
+      "target": "x > n → c < 400"
+    }
+  },
+  "gulwani_cegar2_2": {
+    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
+    "labels": {
+      "l_x": "x ≤ 800",
+      "l_n2c": "c ≤ n >> 1",
+      "target": "x > n → c < 537"
+    }
+  },
+  "gulwani_cegar2_3": {
+    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
+    "labels": {
+      "l_xc": "x == 2c ∧ c ≤ 2147483646",
+      "l_n": "n > 1200 → c == 0",
+      "target": "x < n → c < 600"
+    }
+  },
+  "gulwani_cegar2_4": {
+    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
+    "labels": {
+      "l_cbound": "c ≤ 0x7FFFFFFE",
+      "l_x2c": "x == c + c",
+      "l_nle": "c == 0 ∨ n ≤ 1300",
+      "target": "x < n → c < 777"
+    }
+  },
+  "gulwani_cegar2_5": {
+    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
+    "labels": {
+      "c_bound": "c ≤ 1073741822",
+      "x_eq_3c": "x == 3c",
+      "n_bound": "n ≤ 359 ∨ (x == 0 ∧ c == 0)",
+      "target": "x < n → c < 139"
+    }
+  }
+}

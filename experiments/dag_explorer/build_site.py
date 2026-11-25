@@ -1,0 +1,572 @@
+"""Build the interactive proof-DAG explorer.
+
+Merges proof ledgers, short labels, k-induction sweep results and reasoned k
+values into one JSON object, embeds it in ``template.html`` and writes two
+pages from the same content: a standalone ``dag-explorer.html`` and the
+Artifact variant ``dag-explorer-data/artifact.html``.
+
+Usage::
+
+    /opt/homebrew/bin/python3.12 build_site.py [--manifest instances.json] [--out-dir RUN]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from itertools import combinations
+from pathlib import Path
+from typing import Any
+
+Json = dict[str, Any]
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_KMAX = 10
+DATA_DIR_NAME = "dag-explorer-data"
+STANDALONE_NAME = "dag-explorer.html"
+ARTIFACT_NAME = "artifact.html"
+LOGIC_PLACEHOLDER = "@@LOGIC@@"
+DATA_PLACEHOLDER = "@@DATA@@"
+HEAD_END = "</style>"
+VARIANT_SUFFIX = re.compile(r"_v\d+$")
+SWEEP_SOURCES = ("measured", "implied")
+REASONED_SOURCE = {"jasper-checked": "checked", "reasoned-only": "reasoned"}
+INFINITE = "inf"
+MAX_SAFE_INTEGER = 2**53 - 1
+STANDALONE_HEAD = (
+    '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+)
+COVERAGE_KEYS = ("measured", "reasoned", "unresolved", "missing")
+
+
+def read_json(path: Path) -> Any | None:
+    """Return the parsed JSON file at ``path``, or None when it does not exist.
+
+    Raises ``ValueError`` naming the file when it holds invalid JSON.
+    """
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{path}: invalid JSON ({error})") from error
+
+
+def resolve_run_dir(run_dir: str, manifest_path: Path) -> Path:
+    """Resolve the manifest's ``run_dir``.
+
+    An absolute path is used as is. A relative path is looked up in each
+    ancestor of the manifest's directory, so the manifest can live anywhere in
+    the repository. Raises ``FileNotFoundError`` when no ancestor holds it.
+    """
+    candidate = Path(run_dir)
+    if candidate.is_absolute():
+        return candidate
+    for ancestor in manifest_path.resolve().parents:
+        if (ancestor / candidate).is_dir():
+            return ancestor / candidate
+    raise FileNotFoundError(f"run_dir {run_dir!r} not found above {manifest_path}")
+
+
+def subset_key(ids: list[str] | tuple[str, ...]) -> str:
+    """Return the table key of an assumption set: sorted ids joined by commas."""
+    return ",".join(sorted(ids))
+
+
+def pick_label(labels: dict[str, str], node_id: str) -> str | None:
+    """Return the short label of ``node_id``, also trying it without a ``_v<n>`` suffix."""
+    return labels.get(node_id) or labels.get(VARIANT_SUFFIX.sub("", node_id))
+
+
+def dedupe(ids: list[str]) -> list[str]:
+    """Return ``ids`` without repeats, keeping first occurrences in order."""
+    return list(dict.fromkeys(ids))
+
+
+def build_nodes(
+    obligations: list[Json],
+    groups: dict[str, str],
+    labels: dict[str, str],
+) -> list[Json]:
+    """Turn ledger obligations into display nodes, collapsing grouped members.
+
+    Args:
+        obligations: ledger ``obligations`` entries (``id``, ``statement``,
+            ``scope``, ``dependencies``).
+        groups: group id -> regular expression selecting the member ids.
+        labels: node id -> short label; ids missing here fall back to the
+            ledger statement.
+
+    Returns:
+        Nodes ``{id, label, statement, scope, deps}`` in ledger order. A group
+        node also carries ``members`` and sits where its first member was.
+
+    Raises:
+        ValueError: a group matches no obligation, or its members disagree on
+            their dependencies.
+    """
+    group_of: dict[str, str] = {}
+    members: dict[str, list[Json]] = {group: [] for group in groups}
+    for obligation in obligations:
+        for group, pattern in groups.items():
+            if re.search(pattern, obligation["id"]):
+                group_of[obligation["id"]] = group
+                members[group].append(obligation)
+                break
+    for group, found in members.items():
+        if not found:
+            raise ValueError(f"group {group!r} matches no obligation")
+
+    def canonical(node_id: str) -> str:
+        return group_of.get(node_id, node_id)
+
+    def mapped_deps(obligation: Json) -> list[str]:
+        own = canonical(obligation["id"])
+        return [
+            dep
+            for dep in dedupe([canonical(d) for d in obligation["dependencies"]])
+            if dep != own
+        ]
+
+    nodes: list[Json] = []
+    emitted: set[str] = set()
+    for obligation in obligations:
+        node_id = canonical(obligation["id"])
+        if node_id in emitted:
+            continue
+        emitted.add(node_id)
+        node: Json = {
+            "id": node_id,
+            "label": None,
+            "statement": obligation["statement"],
+            "scope": obligation["scope"],
+            "deps": mapped_deps(obligation),
+        }
+        if node_id in groups:
+            dep_sets = {tuple(mapped_deps(member)) for member in members[node_id]}
+            if len(dep_sets) > 1:
+                raise ValueError(
+                    f"group {node_id!r} members disagree on their dependencies"
+                )
+            node["members"] = [member["id"] for member in members[node_id]]
+        node["label"] = pick_label(labels, node_id) or " ".join(
+            obligation["statement"].split()
+        )
+        nodes.append(node)
+    return nodes
+
+
+def reachable_nodes(nodes: list[Json], target: str) -> tuple[list[Json], list[str]]:
+    """Split ``nodes`` into those reachable from ``target`` and the omitted ids.
+
+    Raises ``ValueError`` when ``target`` or a dependency is not a node.
+    """
+    by_id = {node["id"]: node for node in nodes}
+    if target not in by_id:
+        raise ValueError(f"target {target!r} is not a ledger node")
+    seen: set[str] = set()
+    stack = [target]
+    while stack:
+        current = stack.pop()
+        if current in seen:
+            continue
+        if current not in by_id:
+            raise ValueError(f"dependency {current!r} is not a ledger node")
+        seen.add(current)
+        stack.extend(by_id[current]["deps"])
+    kept = [node for node in nodes if node["id"] in seen]
+    return kept, [node["id"] for node in nodes if node["id"] not in seen]
+
+
+def sweep_entry(result: Json, kmax: int) -> Json:
+    """Convert one sweep result into a k-table entry."""
+    return {
+        "k": result["k"],
+        "source": result["source"],
+        "kmax": kmax,
+        "checks": result.get("checks", []),
+    }
+
+
+def group_entry(member_entries: list[Json]) -> Json:
+    """Combine member entries into the group entry: the maximum k over members.
+
+    The group is unresolved (k None) when any member is unresolved, and
+    ``implied`` when any member is. ``checks`` come from the critical member,
+    the one with the largest k (the first unresolved one when there is any).
+    """
+    unresolved = [entry for entry in member_entries if entry["k"] is None]
+    critical = (
+        unresolved[0]
+        if unresolved
+        else max(member_entries, key=lambda entry: entry["k"])
+    )
+    implied = any(entry["source"] == "implied" for entry in member_entries)
+    return {
+        "k": None if unresolved else critical["k"],
+        "source": "implied" if implied else "measured",
+        "kmax": critical["kmax"],
+        "checks": critical["checks"],
+        "critical": critical["member"],
+    }
+
+
+def merge_sweep(
+    nodes: list[Json], all_ids: set[str], results: list[Json], kmax: int
+) -> dict[str, dict[str, Json]]:
+    """Build node -> assumption-set key -> entry from the sweep results.
+
+    A group node takes, per assumption set, the maximum k over its members; a
+    set that some member lacks is left out unless a member is unresolved.
+
+    Raises:
+        ValueError: a result names an unknown node, repeats a (node, set) with a
+            different k, or uses a source other than measured or implied.
+    """
+    member_nodes = {
+        member: node["id"] for node in nodes for member in node.get("members", [])
+    }
+    per_node: dict[str, dict[str, Json]] = {}
+    for result in results:
+        node = result["node"]
+        if node not in all_ids and node not in member_nodes:
+            raise ValueError(f"sweep result for unknown node {node!r}")
+        if result["source"] not in SWEEP_SOURCES:
+            raise ValueError(
+                f"sweep result for {node!r} has unknown source {result['source']!r}"
+            )
+        entries = per_node.setdefault(node, {})
+        key = subset_key(result["assumed"])
+        entry = {**sweep_entry(result, kmax), "member": node}
+        if key in entries and entries[key]["k"] != entry["k"]:
+            raise ValueError(f"conflicting sweep k for {node!r} assuming [{key}]")
+        entries.setdefault(key, entry)
+
+    table: dict[str, dict[str, Json]] = {}
+    for node in nodes:
+        if "members" not in node:
+            table[node["id"]] = {
+                key: strip_member(entry)
+                for key, entry in per_node.get(node["id"], {}).items()
+            }
+            continue
+        member_tables = [per_node.get(member, {}) for member in node["members"]]
+        keys = sorted({key for member_table in member_tables for key in member_table})
+        merged: dict[str, Json] = {}
+        for key in keys:
+            present = [
+                member_table[key]
+                for member_table in member_tables
+                if key in member_table
+            ]
+            complete = len(present) == len(member_tables)
+            if complete or any(entry["k"] is None for entry in present):
+                merged[key] = group_entry(present)
+        table[node["id"]] = merged
+    return table
+
+
+def strip_member(entry: Json) -> Json:
+    """Return ``entry`` without the bookkeeping ``member`` field."""
+    return {key: value for key, value in entry.items() if key != "member"}
+
+
+def apply_reasoned(
+    table: dict[str, dict[str, Json]],
+    node_ids: set[str],
+    entries: list[Json],
+    kmax: int,
+) -> None:
+    """Fill unresolved or missing table cells from reasoned entries, in place.
+
+    A reasoned entry never replaces a measured integer k.
+
+    Raises:
+        ValueError: an entry names an unknown node, has an unknown evidence
+            kind, or contradicts an integer k already in the table.
+    """
+    for entry in entries:
+        node = entry["node"]
+        if node not in node_ids:
+            raise ValueError(f"reasoned entry for unknown node {node!r}")
+        if any(item not in node_ids for item in entry["assumed"]):
+            raise ValueError(f"reasoned entry for {node!r} assumes an unknown node")
+        if entry["k"] != INFINITE and (
+            not isinstance(entry["k"], int) or isinstance(entry["k"], bool)
+        ):
+            raise ValueError(
+                f"reasoned entry for {node!r} has invalid k {entry['k']!r}"
+            )
+        display = entry.get("k_display")
+        if "k_display" in entry and (
+            not isinstance(display, str) or not display.strip()
+        ):
+            raise ValueError(
+                f"reasoned entry for {node!r} has invalid k_display {display!r}"
+            )
+        if entry["evidence"] not in REASONED_SOURCE:
+            raise ValueError(
+                f"reasoned entry for {node!r} has unknown evidence {entry['evidence']!r}"
+            )
+        key = subset_key(entry["assumed"])
+        existing = table[node].get(key)
+        if existing is not None and existing["k"] is not None:
+            if existing["k"] != entry["k"]:
+                raise ValueError(
+                    f"reasoned k={entry['k']} contradicts {existing['source']} k={existing['k']} "
+                    f"for node {node!r} assuming [{key}]"
+                )
+            continue
+        table[node][key] = {
+            "k": entry["k"],
+            "source": REASONED_SOURCE[entry["evidence"]],
+            "kmax": existing["kmax"] if existing else kmax,
+            "checks": existing["checks"] if existing else [],
+            "argument": entry["argument"],
+            "evidence": entry["evidence"],
+            "jasper_runs": entry.get("jasper_runs", []),
+            **({"k_display": display} if display else {}),
+        }
+
+
+def encode_k(k: Any) -> Any:
+    """Return ``k`` in embeddable form: integers above 2^53 become decimal strings.
+
+    JavaScript reads JSON numbers as doubles, so only integers up to
+    ``MAX_SAFE_INTEGER`` stay numbers. ``None`` and ``"inf"`` pass through.
+    """
+    if isinstance(k, int) and not isinstance(k, bool) and k > MAX_SAFE_INTEGER:
+        return str(k)
+    return k
+
+
+def encode_table(table: dict[str, dict[str, Json]]) -> dict[str, dict[str, Json]]:
+    """Return the non-empty part of ``table`` with every k passed through ``encode_k``."""
+    return {
+        node: {key: {**cell, "k": encode_k(cell["k"])} for key, cell in cells.items()}
+        for node, cells in table.items()
+        if cells
+    }
+
+
+def coverage(nodes: list[Json], table: dict[str, dict[str, Json]]) -> dict[str, int]:
+    """Count every (node, subset of its dependencies) pair by how its k is known.
+
+    Returns counts under ``measured`` (sweep integer k, including implied),
+    ``reasoned``, ``unresolved`` (sweep k above kmax with no reasoned value),
+    ``missing`` and ``total``.
+    """
+    counts = {key: 0 for key in COVERAGE_KEYS}
+    for node in nodes:
+        deps = sorted(node["deps"])
+        for size in range(len(deps) + 1):
+            for subset in combinations(deps, size):
+                entry = table[node["id"]].get(subset_key(subset))
+                if entry is None:
+                    counts["missing"] += 1
+                elif entry["source"] in ("checked", "reasoned"):
+                    counts["reasoned"] += 1
+                elif entry["k"] is None:
+                    counts["unresolved"] += 1
+                else:
+                    counts["measured"] += 1
+    counts["total"] = sum(counts[key] for key in COVERAGE_KEYS)
+    return counts
+
+
+def build_instance(
+    spec: Json,
+    run_dir: Path,
+    data_dir: Path,
+    task_labels: Json,
+    reasoned: list[Json],
+) -> Json:
+    """Merge one manifest instance with its ledger, labels and k data.
+
+    Raises ``FileNotFoundError`` when the ledger is missing and ``ValueError``
+    on inconsistent data (see ``merge_sweep`` and ``apply_reasoned``).
+    """
+    ledger = read_json(run_dir / spec["ledger"])
+    if ledger is None:
+        raise FileNotFoundError(f"ledger {run_dir / spec['ledger']} not found")
+    all_nodes = build_nodes(
+        ledger["obligations"], spec.get("groups", {}), task_labels.get("labels", {})
+    )
+    nodes, omitted = reachable_nodes(all_nodes, ledger["target"])
+    node_ids = {node["id"] for node in nodes}
+
+    kind = read_json(data_dir / "kind" / f"{spec['id']}.json")
+    if kind is not None and kind.get("instance", spec["id"]) != spec["id"]:
+        raise ValueError(
+            f"kind file for {spec['id']} declares instance {kind['instance']!r}"
+        )
+    kmax = kind.get("kmax", DEFAULT_KMAX) if kind else DEFAULT_KMAX
+    table = merge_sweep(
+        nodes, node_ids | set(omitted), kind["results"] if kind else [], kmax
+    )
+    apply_reasoned(
+        table,
+        node_ids,
+        [entry for entry in reasoned if entry["instance"] == spec["id"]],
+        kmax,
+    )
+
+    instance: Json = {
+        "id": spec["id"],
+        "label": spec["label"],
+        "target": ledger["target"],
+        "nodes": nodes,
+        "omitted": omitted,
+        "kmax": kmax,
+        "k": encode_table(table),
+        "coverage": coverage(nodes, table),
+    }
+    note = task_labels.get("instance_notes", {}).get(spec["id"])
+    if note:
+        instance["note"] = note
+    if "env" in spec:
+        instance["env"] = spec["env"]
+    return instance
+
+
+def check_reasoned_instances(task: str, reasoned: list[Json], known: set[str]) -> None:
+    """Raise ``ValueError`` when a reasoned entry names an instance outside the manifest."""
+    unknown = {entry["instance"] for entry in reasoned} - known
+    if unknown:
+        raise ValueError(
+            f"reasoned/{task}.json names unknown instances {sorted(unknown)}"
+        )
+
+
+def build_data(manifest: Json, run_dir: Path, data_dir: Path, labels: Json) -> Json:
+    """Merge all manifest instances into the embedded data object.
+
+    Returns ``{"tasks": [{"id", "note"?, "instances": [...]}]}`` with tasks in
+    manifest order.
+    """
+    by_task: dict[str, list[Json]] = {}
+    for spec in manifest["instances"]:
+        by_task.setdefault(spec["task"], []).append(spec)
+    tasks: list[Json] = []
+    for task, specs in by_task.items():
+        task_labels = labels.get(task, {})
+        reasoned = read_json(data_dir / "reasoned" / f"{task}.json") or []
+        check_reasoned_instances(task, reasoned, {spec["id"] for spec in specs})
+        task_data: Json = {
+            "id": task,
+            "instances": [
+                build_instance(spec, run_dir, data_dir, task_labels, reasoned)
+                for spec in specs
+            ],
+        }
+        if task_labels.get("note"):
+            task_data["note"] = task_labels["note"]
+        tasks.append(task_data)
+    return {"tasks": tasks}
+
+
+def coverage_report(data: Json) -> str:
+    """Format one coverage line per instance plus a total line."""
+    lines = []
+    totals = {key: 0 for key in (*COVERAGE_KEYS, "total")}
+    for task in data["tasks"]:
+        for instance in task["instances"]:
+            counts = instance["coverage"]
+            totals = {key: totals[key] + counts[key] for key in totals}
+            lines.append(format_coverage(instance["id"], counts))
+    lines.append(format_coverage("TOTAL", totals))
+    return "\n".join(lines)
+
+
+def format_coverage(name: str, counts: dict[str, int]) -> str:
+    """Format one coverage line."""
+    return (
+        f"{name:<22} measured {counts['measured']:>4}  reasoned {counts['reasoned']:>4}  "
+        f"unresolved {counts['unresolved']:>4}  missing {counts['missing']:>4}  (of {counts['total']})"
+    )
+
+
+def script_safe_json(data: Json) -> str:
+    """Serialise ``data`` for a ``<script type="application/json">`` block."""
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    for char, escape in (
+        ("<", "\\u003c"),
+        (">", "\\u003e"),
+        ("&", "\\u0026"),
+        (" ", "\\u2028"),
+        (" ", "\\u2029"),
+    ):
+        text = text.replace(char, escape)
+    return text
+
+
+def fill_template(template: str, logic: str, data: Json) -> str:
+    """Return the Artifact page: the template with logic and data inlined."""
+    if LOGIC_PLACEHOLDER not in template or DATA_PLACEHOLDER not in template:
+        raise ValueError("template lacks the logic or data placeholder")
+    return template.replace(LOGIC_PLACEHOLDER, logic).replace(
+        DATA_PLACEHOLDER, script_safe_json(data)
+    )
+
+
+def standalone_page(artifact: str) -> str:
+    """Wrap the Artifact page (title, meta, style, body content) into a full document."""
+    head_end = artifact.index(HEAD_END) + len(HEAD_END)
+    return f"{STANDALONE_HEAD}{artifact[:head_end]}\n</head>\n<body>\n{artifact[head_end:].strip()}\n</body>\n</html>\n"
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    """Parse the command line."""
+    parser = argparse.ArgumentParser(description="Build the proof-DAG explorer pages.")
+    parser.add_argument("--manifest", type=Path, default=HERE / "instances.json")
+    parser.add_argument(
+        "--out-dir", type=Path, default=None, help="default: the manifest's run_dir"
+    )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="input k data (kind/, reasoned/); default: OUT/dag-explorer-data",
+    )
+    parser.add_argument("--labels", type=Path, default=HERE / "labels.json")
+    parser.add_argument("--template", type=Path, default=HERE / "template.html")
+    parser.add_argument("--logic", type=Path, default=HERE / "dag_logic.js")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str]) -> int:
+    """Build both pages and print the coverage summary. Returns the exit status."""
+    args = parse_args(argv)
+    manifest = read_json(args.manifest)
+    if manifest is None:
+        print(f"manifest {args.manifest} not found", file=sys.stderr)
+        return 1
+    run_dir = resolve_run_dir(manifest["run_dir"], args.manifest)
+    out_dir = args.out_dir or run_dir
+    data_dir = args.data_dir or out_dir / DATA_DIR_NAME
+    labels = read_json(args.labels) or {}
+    try:
+        data = build_data(manifest, run_dir, data_dir, labels)
+    except (ValueError, FileNotFoundError) as error:
+        print(f"build failed: {error}", file=sys.stderr)
+        return 1
+    artifact = fill_template(
+        args.template.read_text(encoding="utf-8"),
+        args.logic.read_text(encoding="utf-8"),
+        data,
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    artifact_dir = out_dir / DATA_DIR_NAME
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / STANDALONE_NAME).write_text(standalone_page(artifact), encoding="utf-8")
+    (artifact_dir / ARTIFACT_NAME).write_text(artifact, encoding="utf-8")
+    print(coverage_report(data))
+    print(f"wrote {out_dir / STANDALONE_NAME}\nwrote {artifact_dir / ARTIFACT_NAME}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

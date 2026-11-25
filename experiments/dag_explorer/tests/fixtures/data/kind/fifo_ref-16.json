@@ -1,0 +1,12115 @@
+{
+ "_note": "SYNTHETIC sample data for developing the explorer; not real sweep results.",
+ "instance": "fifo_ref-16",
+ "task": "fifo_ref",
+ "kmax": 10,
+ "results": [
+  {
+   "node": "target",
+   "toggles": [
+    "d_k",
+    "s_ptr",
+    "s_size"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "s_ptr",
+    "s_size"
+   ],
+   "assumed": [
+    "d_k"
+   ],
+   "k": 6,
+   "source": "implied",
+   "checks": []
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "d_k",
+    "s_size"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "implied",
+   "checks": []
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "d_k",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_size"
+   ],
+   "k": 6,
+   "source": "implied",
+   "checks": []
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "s_size"
+   ],
+   "assumed": [
+    "d_k",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "d_k",
+    "s_size"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "target",
+   "toggles": [
+    "d_k"
+   ],
+   "assumed": [
+    "s_ptr",
+    "s_size"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "target",
+   "toggles": [],
+   "assumed": [
+    "d_k",
+    "s_ptr",
+    "s_size"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_size",
+   "toggles": [],
+   "assumed": [],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_bound",
+   "toggles": [],
+   "assumed": [],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_ptr",
+   "toggles": [],
+   "assumed": [],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_occ_dut",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_occ_dut",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_occ_dut",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_occ_dut",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_occ_ref",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_occ_ref",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_occ_ref",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "s_occ_ref",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_0",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_1",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_2",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_3",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_4",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_5",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_6",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_7",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_8",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_9",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_10",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_11",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_12",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_13",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 5,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 3,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_14",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 1,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_ref"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_ptr"
+   ],
+   "k": null,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.4
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.8
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.6
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 2.0
+    },
+    {
+     "k": 6,
+     "status": "fail",
+     "time_s": 2.4
+    },
+    {
+     "k": 7,
+     "status": "fail",
+     "time_s": 2.8
+    },
+    {
+     "k": 8,
+     "status": "fail",
+     "time_s": 3.2
+    },
+    {
+     "k": 9,
+     "status": "fail",
+     "time_s": 3.6
+    },
+    {
+     "k": 10,
+     "status": "fail",
+     "time_s": 4.0
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_bound",
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_bound",
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_bound",
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 6,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "fail",
+     "time_s": 1.2
+    },
+    {
+     "k": 5,
+     "status": "fail",
+     "time_s": 1.5
+    },
+    {
+     "k": 6,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_ptr"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_occ_ref"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_occ_dut"
+   ],
+   "assumed": [
+    "s_bound",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [
+    "s_bound"
+   ],
+   "assumed": [
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 4,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "fail",
+     "time_s": 0.6
+    },
+    {
+     "k": 3,
+     "status": "fail",
+     "time_s": 0.9
+    },
+    {
+     "k": 4,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  },
+  {
+   "node": "d_15",
+   "toggles": [],
+   "assumed": [
+    "s_bound",
+    "s_occ_dut",
+    "s_occ_ref",
+    "s_ptr"
+   ],
+   "k": 2,
+   "source": "measured",
+   "checks": [
+    {
+     "k": 1,
+     "status": "fail",
+     "time_s": 0.3
+    },
+    {
+     "k": 2,
+     "status": "pass",
+     "time_s": 0.9
+    }
+   ]
+  }
+ ]
+}

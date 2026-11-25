@@ -1,0 +1,895 @@
+<title>Proof DAG Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: task index on the left, one layered DAG per instance in the middle, details of the selected node on the right (below the DAG when narrow). */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-off: #eceff4;
+  --canvas: #eaedf2;
+  --ink: #141922;
+  --ink-2: #444f60;
+  --ink-3: #596475;
+  --line: #d3d9e2;
+  --line-strong: #aeb7c4;
+  --accent: #1a5ccc;
+  --accent-soft: #e1ebfc;
+  --accent-ink: #ffffff;
+  --edge: #3d4757;
+  --edge-dim: #a3adbb;
+  --flash: #ffe9a3;
+  --m-bg: #18202c;
+  --m-fg: #ffffff;
+  --c-bg: #5a3db3;
+  --c-fg: #ffffff;
+  --u-ink: #8a4700;
+  --u-fill: #fdf0dc;
+  --u-stripe: #f2c88e;
+  --i-bg: #b3261e;
+  --i-fg: #ffffff;
+  --i-fill: #fdecea;
+  --n-ink: #596475;
+  --switch-off: #8c97a8;
+  --switch-knob: #ffffff;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1319;
+    --surface: #171d27;
+    --surface-off: #121821;
+    --canvas: #111720;
+    --ink: #e8ecf3;
+    --ink-2: #b4bdcc;
+    --ink-3: #909bad;
+    --line: #29323f;
+    --line-strong: #435063;
+    --accent: #6fa3ff;
+    --accent-soft: #1b2b49;
+    --accent-ink: #0a1020;
+    --edge: #aab4c4;
+    --edge-dim: #4a5567;
+    --flash: #4a3f12;
+    --m-bg: #e7ecf4;
+    --m-fg: #101620;
+    --c-bg: #a690f2;
+    --c-fg: #140d2c;
+    --u-ink: #f0b565;
+    --u-fill: #2f2412;
+    --u-stripe: #4d3a1b;
+    --i-bg: #ff8f85;
+    --i-fg: #2a0905;
+    --i-fill: #3b1815;
+    --n-ink: #909bad;
+    --switch-off: #566274;
+    --switch-knob: #e8ecf3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1319;
+  --surface: #171d27;
+  --surface-off: #121821;
+  --canvas: #111720;
+  --ink: #e8ecf3;
+  --ink-2: #b4bdcc;
+  --ink-3: #909bad;
+  --line: #29323f;
+  --line-strong: #435063;
+  --accent: #6fa3ff;
+  --accent-soft: #1b2b49;
+  --accent-ink: #0a1020;
+  --edge: #aab4c4;
+  --edge-dim: #4a5567;
+  --flash: #4a3f12;
+  --m-bg: #e7ecf4;
+  --m-fg: #101620;
+  --c-bg: #a690f2;
+  --c-fg: #140d2c;
+  --u-ink: #f0b565;
+  --u-fill: #2f2412;
+  --u-stripe: #4d3a1b;
+  --i-bg: #ff8f85;
+  --i-fg: #2a0905;
+  --i-fill: #3b1815;
+  --n-ink: #909bad;
+  --switch-off: #566274;
+  --switch-knob: #e8ecf3;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 var(--font-ui);
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+code, pre, .mono { font-family: var(--font-mono); }
+code { font-size: 0.92em; background: var(--surface-off); padding: 0 4px; border-radius: 3px; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.page { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.masthead { display: grid; gap: 4px 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: end; }
+.masthead h1 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.masthead .sub { margin: 4px 0 0; color: var(--ink-2); }
+.definition { margin: 0; color: var(--ink-2); max-width: 70ch; }
+.definition b { color: var(--ink); font-weight: 600; }
+
+.app { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 24px; align-items: start; }
+.tasks { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.tasks h2 { margin: 0 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+.task-btn {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  width: 100%; text-align: left; padding: 5px 8px; border: 0; border-radius: 4px; background: none; cursor: pointer;
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2);
+}
+.task-btn:hover { background: var(--surface-off); color: var(--ink); }
+.task-btn[aria-current="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.task-btn .count { font-size: 11px; color: var(--ink-3); font-weight: 400; }
+.task-select-wrap { display: none; }
+.task-select-wrap label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); display: block; margin-bottom: 4px; }
+select {
+  width: 100%; padding: 8px 10px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: 4px; font: 13px var(--font-mono);
+}
+
+.main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.task-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.task-head h2 { margin: 0; font: 600 18px/1.2 var(--font-mono); }
+.instances { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg {
+  padding: 4px 10px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 4px; cursor: pointer;
+  font: 12.5px var(--font-mono); color: var(--ink-2);
+}
+.seg:hover { border-color: var(--ink-3); color: var(--ink); }
+.seg[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+.btn {
+  margin-left: auto; padding: 5px 12px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); cursor: pointer; font-weight: 500;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { cursor: default; color: var(--ink-3); opacity: 0.6; }
+.notes { margin: 0; color: var(--ink-2); font-size: 13px; display: grid; gap: 2px; }
+.notes p { margin: 0; }
+.notes .muted { color: var(--ink-3); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-2); font-size: 12px; align-items: center; }
+.legend .item { display: inline-flex; align-items: center; gap: 6px; }
+
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.dag-col { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.dag-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); }
+.canvas { position: relative; }
+.canvas svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.edge.off { stroke: var(--edge-dim); stroke-dasharray: 5 4; stroke-width: 1.25; }
+.arrow { fill: var(--edge); }
+.arrow-off { fill: var(--edge-dim); }
+.live { margin: 0; min-height: 1.5em; font-size: 13px; color: var(--ink-2); }
+
+.node {
+  position: absolute; left: 0; top: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px;
+}
+.node.is-target { border: 2px solid var(--ink); }
+.node.is-selected { box-shadow: 0 0 0 3px var(--accent); }
+.node.is-off { background: var(--surface-off); }
+.node.is-unused { border-style: dashed; }
+.node.is-off .node-id, .node.is-off .node-label { color: var(--ink-3); }
+.node.is-off .kbadge { opacity: 0.6; }
+.node.flash { animation: flash 1.4s ease-out; }
+@keyframes flash { from { background: var(--flash); } }
+.node-main { display: block; width: 100%; padding: 8px 10px 9px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 5px; }
+.node-id { display: block; padding-right: 48px; font: 600 12.5px/1.3 var(--font-mono); overflow-wrap: anywhere; }
+.node-id .group { font-weight: 500; color: var(--ink-3); margin-left: 4px; }
+.node-label { display: block; margin-top: 3px; font: 11.5px/1.4 var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.node-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 7px; min-height: 22px; }
+.tag { font-size: 10.5px; line-height: 1; padding: 3px 5px; border-radius: 3px; border: 1px solid var(--line-strong); color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.tag.unused { border-style: dashed; }
+.tag.target { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.tag.matters { border-color: var(--u-ink); color: var(--u-ink); text-transform: none; letter-spacing: 0; }
+.was { font: 11px var(--font-mono); color: var(--ink-2); }
+.was s { text-decoration-thickness: 1.5px; }
+
+.switch {
+  position: absolute; top: 7px; right: 8px; width: 38px; height: 22px; padding: 0; border: 0; border-radius: 11px; cursor: pointer;
+  background: var(--switch-off); transition: background 0.12s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--switch-knob); transition: transform 0.12s;
+}
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.switch[aria-disabled="true"] { cursor: not-allowed; opacity: 0.55; }
+
+.kbadge {
+  display: inline-flex; align-items: baseline; gap: 4px; min-height: 20px; max-width: 100%; padding: 3px 7px; border-radius: 4px; border: 1.5px solid transparent;
+  font: 600 12px/1.15 var(--font-mono);
+}
+.kbadge .k-val { min-width: 0; overflow-wrap: anywhere; }
+.kbadge sup { font-size: 0.7em; line-height: 0; margin-left: 1px; }
+.kbadge .k-name { font-weight: 400; opacity: 0.75; }
+.kbadge.large { min-height: 28px; padding: 4px 11px; font-size: 16px; }
+.k-confirmed { background: var(--m-bg); color: var(--m-fg); border-color: var(--m-bg); }
+.k-argued { background: transparent; color: var(--c-bg); border-color: var(--c-bg); border-style: dashed; }
+.k-unresolved { color: var(--u-ink); border-color: var(--u-ink); background: repeating-linear-gradient(135deg, var(--u-fill) 0 4px, var(--u-stripe) 4px 6px); }
+.k-inf { background: var(--i-fill); color: var(--i-bg); border-color: var(--i-bg); border-style: dashed; }
+.k-unknown { color: var(--n-ink); border-color: var(--n-ink); border-style: dotted; background: transparent; }
+
+.details {
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+}
+.details h3 { margin: 0; font: 600 15px/1.3 var(--font-mono); overflow-wrap: anywhere; }
+.details h4 { margin: 0 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+.details .role { font: 500 12px var(--font-ui); color: var(--ink-3); margin-left: 6px; }
+.details .block { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.details pre { margin: 0; padding: 8px 10px; background: var(--surface-off); border-radius: 4px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.details p { margin: 0; overflow-wrap: anywhere; }
+.details .label { font-size: 12.5px; color: var(--ink-2); }
+.details .scope { color: var(--ink-2); font-size: 12.5px; }
+.kline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); font: 12px var(--font-mono); cursor: pointer; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip.off { color: var(--ink-3); text-decoration: line-through; border-style: dashed; }
+.none { color: var(--ink-3); font-style: italic; }
+table.checks { border-collapse: collapse; font: 12px var(--font-mono); width: 100%; }
+table.checks th, table.checks td { padding: 2px 8px 2px 0; text-align: left; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+table.checks th { color: var(--ink-3); font-weight: 500; }
+.checks-wrap { overflow-x: auto; }
+.whatif { display: flex; flex-direction: column; gap: 6px; }
+.whatif .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font: 12px var(--font-mono); }
+.whatif .arrow-sym { color: var(--ink-3); }
+.whatif .up { color: var(--i-bg); font-weight: 600; }
+.whatif .down { color: var(--ink-2); font-weight: 600; }
+.argument { white-space: pre-wrap; }
+.exact { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; word-break: break-all; padding: 6px 8px; background: var(--surface-off); border-radius: 4px; }
+.runs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+
+@media (min-width: 1200px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) 320px; }
+  .details { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+}
+@media (max-width: 760px) {
+  .masthead { grid-template-columns: minmax(0, 1fr); }
+  .app { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tasks { display: none; }
+  .task-select-wrap { display: block; }
+  .btn { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node.flash { animation: none; }
+  .switch, .switch::after { transition: none; }
+}
+</style>
+
+<div class="page">
+  <header class="masthead">
+    <div>
+      <h1>Proof DAG Explorer</h1>
+      <p class="sub" id="masthead-sub"></p>
+    </div>
+    <p class="definition"><b>k-inductive.</b> A node is k-inductive if any k+1 consecutive states, with the enabled lemmas on all of them and the node on the first k, satisfy the node on the last. The k on a card is the smallest k for which this holds when the node assumes only its enabled dependencies.</p>
+  </header>
+
+  <div class="app">
+    <nav class="tasks" aria-label="Tasks">
+      <h2>Tasks</h2>
+      <div id="task-list"></div>
+    </nav>
+
+    <div class="main">
+      <div class="task-select-wrap">
+        <label for="task-select">Task</label>
+        <select id="task-select"></select>
+      </div>
+
+      <div class="task-head">
+        <h2 id="task-title"></h2>
+        <div class="instances" id="instances" role="group" aria-label="Instance"></div>
+        <button type="button" class="btn" id="reset">All lemmas on</button>
+      </div>
+      <div class="notes" id="notes"></div>
+
+      <div class="legend" id="legend" aria-label="Legend"></div>
+
+      <div class="workspace">
+        <div class="dag-col">
+          <div class="dag-scroll" id="dag-scroll" tabindex="0" role="region" aria-label="Proof DAG">
+            <div class="canvas" id="canvas"></div>
+          </div>
+          <p class="live" id="live" aria-live="polite"></p>
+        </div>
+        <aside class="details" id="details" aria-label="Selected node"></aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="dag-data">@@DATA@@</script>
+<script>
+@@LOGIC@@
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const DATA = JSON.parse(document.getElementById('dag-data').textContent);
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const TASKS = DATA.tasks;
+  const KIND_TITLE = {
+    confirmed: 'Confirmed by Jasper',
+    argued: 'By argument',
+    unresolved: 'Unresolved: no k up to the sweep limit passed',
+    inf: 'Not k-inductive for any k, by argument',
+    unknown: 'No k data for this assumption set',
+  };
+  const KIND_SHORT = {
+    confirmed: 'confirmed by Jasper',
+    argued: 'by argument',
+    unresolved: 'unresolved',
+    inf: 'not k-inductive for any k',
+    unknown: 'no data',
+  };
+  const PROVENANCE_LABEL = { confirmed: 'confirmed by Jasper', argued: 'by argument' };
+  const EXACT_SHORT = 7;
+  const LEGEND_BASE = [
+    { kind: 'confirmed', text: '2' },
+    { kind: 'argued', text: '3' },
+    { kind: 'inf', text: '∞' },
+  ];
+  const LEGEND_UNRESOLVED = { kind: 'unresolved', text: '> 10' };
+  const LEGEND_UNKNOWN = { kind: 'unknown', text: '?' };
+
+  const $ = (id) => document.getElementById(id);
+  const view = {
+    task: null,
+    instance: null,
+    selected: null,
+    userOff: new Map(),
+    computed: null,
+    cards: new Map(),
+    edgeEls: [],
+  };
+
+  /** Create an element: `attrs.class`, `attrs.text`, other keys become attributes. */
+  function h(tag, attrs = {}, ...children) {
+    const element = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (value === false || value === null || value === undefined) continue;
+      if (key === 'class') element.className = value;
+      else if (key === 'text') element.textContent = value;
+      else element.setAttribute(key, value === true ? '' : value);
+    }
+    element.append(...children.flat().filter((child) => child !== null && child !== undefined));
+    return element;
+  }
+
+  /** Text with `code` spans from backticks. */
+  function richText(text) {
+    return text.split('`').map((part, i) => (i % 2 ? h('code', { text: part }) : part));
+  }
+
+  /** Text and `<sup>` nodes for the display parts of a k description. */
+  function partNodes(info) {
+    const parts = info.parts || [{ t: info.text, sup: false }];
+    return parts.map((part) => (part.sup ? h('sup', { text: part.t }) : part.t));
+  }
+
+  function kBadge(info, large = false) {
+    const badge = h('span', { class: `kbadge k-${info.kind}${large ? ' large' : ''}`, title: KIND_TITLE[info.kind] });
+    badge.append(h('span', { class: 'k-name', text: 'k' }));
+    badge.append(h('span', { class: 'k-val', title: info.exact || null }, ...partNodes(info)), h('span', { class: 'sr', text: ` (${KIND_SHORT[info.kind]})` }));
+    return badge;
+  }
+
+  /** The legend names each form in text beside the badge, so the badge needs no hidden copy. */
+  function withoutScreenReaderText(badge) {
+    badge.querySelector('.sr').remove();
+    return badge;
+  }
+
+  const instanceUserOff = () => {
+    if (!view.userOff.has(view.instance.id)) view.userOff.set(view.instance.id, new Set());
+    return view.userOff.get(view.instance.id);
+  };
+  const nodeById = (id) => view.instance.nodes.find((node) => node.id === id);
+  const parentsOf = (id) => view.instance.nodes.filter((node) => node.deps.includes(id));
+
+  // ---------- navigation ----------
+
+  function renderTaskNav() {
+    $('task-list').replaceChildren(
+      ...TASKS.map((task) =>
+        h(
+          'button',
+          { type: 'button', class: 'task-btn', 'data-task': task.id, id: `task-${task.id}` },
+          h('span', { text: task.id }),
+          task.instances.length > 1 ? h('span', { class: 'count', text: `×${task.instances.length}` }) : null,
+        ),
+      ),
+    );
+    $('task-select').replaceChildren(...TASKS.map((task) => h('option', { value: task.id, text: task.id })));
+    const total = TASKS.reduce((sum, task) => sum + task.instances.length, 0);
+    $('masthead-sub').textContent = `${total} proofs in ${TASKS.length} tasks. Switch lemmas off and see how deep each node's induction must go.`;
+  }
+
+  function setHash(instance) {
+    const wanted = `#${DagLogic.idToHash(instance.id)}`;
+    if (location.hash === wanted) return;
+    try {
+      location.hash = wanted;
+    } catch (error) {
+      /* the hash is a convenience only */
+    }
+  }
+
+  function show(taskId, instanceId, { writeHash = true } = {}) {
+    const task = TASKS.find((item) => item.id === taskId) || TASKS[0];
+    const instance = task.instances.find((item) => item.id === instanceId) || task.instances[0];
+    const sameInstance = view.instance === instance;
+    const sameTask = view.task === task;
+    view.task = task;
+    view.instance = instance;
+    if (!sameInstance) {
+      if (!sameTask || !view.selected || !nodeById(view.selected)) view.selected = instance.target;
+      $('live').textContent = '';
+    }
+    for (const button of document.querySelectorAll('.task-btn')) button.setAttribute('aria-current', String(button.dataset.task === task.id));
+    $('task-select').value = task.id;
+    renderHead();
+    if (!sameInstance) buildDag();
+    update(null);
+    if (writeHash) setHash(instance);
+  }
+
+  function renderHead() {
+    const { task, instance } = view;
+    const hadFocus = $('instances').contains(document.activeElement);
+    $('task-title').textContent = task.id;
+    $('instances').replaceChildren(
+      ...(task.instances.length > 1
+        ? task.instances.map((item) =>
+            h('button', {
+              type: 'button',
+              class: 'seg',
+              id: `inst-${item.id}`,
+              'data-instance': item.id,
+              'aria-pressed': String(item.id === instance.id),
+              text: item.label,
+            }),
+          )
+        : []),
+    );
+    const focusTarget = $(`inst-${instance.id}`);
+    if (hadFocus && focusTarget) focusTarget.focus();
+    const notes = [];
+    if (task.instances.length === 1 && instance.label !== task.id) notes.push(h('p', { class: 'muted mono', text: instance.label }));
+    if (instance.note) notes.push(h('p', { class: 'mono', text: instance.note }));
+    if (task.note) notes.push(h('p', {}, ...richText(task.note)));
+    if (instance.omitted.length) {
+      notes.push(h('p', { class: 'muted', text: `Not drawn (not a lemma of the target): ${instance.omitted.join(', ')}.` }));
+    }
+    $('notes').replaceChildren(...notes);
+  }
+
+  function renderLegend() {
+    const instances = TASKS.flatMap((task) => task.instances);
+    const cells = instances.flatMap((instance) => Object.values(instance.k).flatMap((byKey) => Object.values(byKey)));
+    const samples = [...LEGEND_BASE];
+    if (cells.some((cell) => cell.k === null)) samples.push(LEGEND_UNRESOLVED);
+    if (instances.some((instance) => instance.coverage.missing > 0)) samples.push(LEGEND_UNKNOWN);
+    const badge = (sample) =>
+      h('span', { class: 'item' }, withoutScreenReaderText(kBadge({ kind: sample.kind, text: sample.text })), h('span', { text: KIND_SHORT[sample.kind] }));
+    const [confirmed, argued, infinite, ...conditional] = samples.map(badge);
+    $('legend').replaceChildren(
+      confirmed,
+      argued,
+      infinite,
+      h('span', { class: 'item' }, h('span', { class: 'tag unused', text: 'unused' }), h('span', { text: 'every dependent is off' })),
+      h('span', { class: 'item' }, h('span', { class: 'tag matters', text: 'k↑ if off' }), h('span', { text: 'switching it off raises a dependent’s k' })),
+      ...conditional,
+    );
+  }
+
+  // ---------- DAG ----------
+
+  function buildDag() {
+    const { instance } = view;
+    const canvas = $('canvas');
+    view.cards = new Map();
+    view.edgeEls = [];
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(markerDefs());
+    canvas.replaceChildren(svg);
+    const userOff = instanceUserOff();
+    for (const node of instance.nodes) {
+      const isTarget = node.id === instance.target;
+      const main = h(
+        'button',
+        { type: 'button', class: 'node-main', 'aria-pressed': 'false', id: `node-${instance.id}-${node.id}`, 'data-id': node.id },
+        h(
+          'span',
+          { class: 'node-id' },
+          node.id,
+          node.members ? h('span', { class: 'group', text: `×${node.members.length}` }) : null,
+        ),
+        h('span', { class: 'node-label', text: node.label }),
+        h('span', { class: 'node-foot' }),
+      );
+      const card = h('article', { class: `node${isTarget ? ' is-target' : ''}`, 'data-id': node.id }, main);
+      let toggle = null;
+      if (!isTarget) {
+        toggle = h('button', {
+          type: 'button',
+          class: 'switch',
+          role: 'switch',
+          id: `sw-${instance.id}-${node.id}`,
+          'aria-checked': String(!userOff.has(node.id)),
+          'aria-label': `Use ${node.id} as an assumption`,
+          'data-id': node.id,
+        });
+        card.append(toggle);
+      }
+      card.style.width = `${DagLogic.NODE_W}px`;
+      canvas.append(card);
+      view.cards.set(node.id, { card, main, toggle, foot: main.querySelector('.node-foot') });
+    }
+    for (const node of instance.nodes) {
+      for (const dep of node.deps) {
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('class', 'edge');
+        path.dataset.from = dep;
+        path.dataset.to = node.id;
+        svg.append(path);
+        view.edgeEls.push(path);
+      }
+    }
+    layoutDag();
+    if (document.fonts && document.fonts.ready) {
+      const built = instance;
+      document.fonts.ready.then(() => {
+        if (view.instance === built) layoutDag();
+      });
+    }
+  }
+
+  function markerDefs() {
+    const defs = document.createElementNS(SVG_NS, 'defs');
+    for (const cls of ['arrow', 'arrow-off']) {
+      const marker = document.createElementNS(SVG_NS, 'marker');
+      marker.setAttribute('id', cls);
+      marker.setAttribute('viewBox', '0 0 10 10');
+      marker.setAttribute('refX', '9');
+      marker.setAttribute('refY', '5');
+      marker.setAttribute('markerWidth', '8');
+      marker.setAttribute('markerHeight', '8');
+      marker.setAttribute('orient', 'auto');
+      const tip = document.createElementNS(SVG_NS, 'path');
+      tip.setAttribute('d', 'M0 0 L10 5 L0 10 z');
+      tip.setAttribute('class', cls);
+      marker.append(tip);
+      defs.append(marker);
+    }
+    return defs;
+  }
+
+  function edgePath(points) {
+    let d = `M${points[0][0]} ${points[0][1]}`;
+    for (let i = 1; i < points.length; i += 1) {
+      const [x0, y0] = points[i - 1];
+      const [x1, y1] = points[i];
+      const mid = (y0 + y1) / 2;
+      d += ` C${x0} ${mid} ${x1} ${mid} ${x1} ${y1}`;
+    }
+    return d;
+  }
+
+  function layoutDag() {
+    const { instance } = view;
+    const sizes = {};
+    for (const [id, item] of view.cards) {
+      item.card.style.height = '';
+      sizes[id] = { w: DagLogic.NODE_W, h: item.card.offsetHeight };
+    }
+    const result = DagLogic.layout(instance.nodes, instance.target, sizes);
+    for (const [id, box] of Object.entries(result.nodes)) {
+      const item = view.cards.get(id);
+      item.card.style.left = `${box.x}px`;
+      item.card.style.top = `${box.y}px`;
+    }
+    const canvas = $('canvas');
+    canvas.style.width = `${result.width}px`;
+    canvas.style.height = `${result.height}px`;
+    const svg = canvas.querySelector('svg');
+    svg.setAttribute('width', result.width);
+    svg.setAttribute('height', result.height);
+    for (const path of view.edgeEls) {
+      const edge = result.edges.find((item) => item.from === path.dataset.from && item.to === path.dataset.to);
+      path.setAttribute('d', edgePath(edge.points));
+    }
+    for (const id of result.order) canvas.append(view.cards.get(id).card);
+  }
+
+  // ---------- state to DOM ----------
+
+  const infoChanged = (before, after) => before.info.text !== after.info.text || before.info.kind !== after.info.kind;
+
+  function update(previous, cause = '') {
+    const { instance } = view;
+    const userOff = instanceUserOff();
+    const computed = DagLogic.computeState(instance, userOff);
+    view.computed = computed;
+    const changed = [];
+    for (const node of instance.nodes) {
+      const item = computed.nodes.get(node.id);
+      const parts = view.cards.get(node.id);
+      const before = previous && previous.nodes.get(node.id);
+      const differs = Boolean(before) && infoChanged(before, item);
+      if (differs) changed.push({ id: node.id, before, after: item });
+      renderCard(node, item, parts, differs ? before : null);
+    }
+    for (const path of view.edgeEls) {
+      const off = computed.off.has(path.dataset.from);
+      path.setAttribute('class', off ? 'edge off' : 'edge');
+      path.setAttribute('marker-end', `url(#${off ? 'arrow-off' : 'arrow'})`);
+    }
+    renderDetails();
+    $('reset').disabled = userOff.size === 0;
+    if (previous) announce(cause, changed);
+  }
+
+  function raisesK(node, computed) {
+    if (node.id === view.instance.target || computed.off.has(node.id)) return false;
+    return DagLogic.whatIfToggled(view.instance, instanceUserOff(), node.id).some((item) => !item.after.off && item.change === 'up');
+  }
+
+  function renderCard(node, item, parts, was) {
+    const { card, main, toggle, foot } = parts;
+    const isTarget = node.id === view.instance.target;
+    card.classList.toggle('is-off', item.off);
+    card.classList.toggle('is-unused', item.unused);
+    card.classList.toggle('is-selected', view.selected === node.id);
+    main.setAttribute('aria-pressed', String(view.selected === node.id));
+    if (toggle) {
+      toggle.setAttribute('aria-checked', String(!item.off));
+      toggle.toggleAttribute('data-unused', item.unused);
+      toggle.setAttribute('aria-disabled', String(item.unused));
+      toggle.title = item.unused ? 'Unused: every node that assumes it is off. Switch one of them on first.' : item.off ? 'Switch on' : 'Switch off';
+    }
+    const children = [kBadge(item.info)];
+    if (was) children.push(h('span', { class: 'was' }, 'was ', h('s', {}, ...partNodes(was.info))));
+    if (isTarget) children.push(h('span', { class: 'tag target', text: 'target' }));
+    if (item.unused) children.push(h('span', { class: 'tag unused', text: 'unused' }));
+    else if (item.switchedOff) children.push(h('span', { class: 'tag', text: 'off' }));
+    if (raisesK(node, view.computed)) children.push(h('span', { class: 'tag matters', text: 'k↑ if off' }));
+    foot.replaceChildren(...children);
+    if (was) {
+      card.classList.remove('flash');
+      void card.offsetWidth;
+      card.classList.add('flash');
+    }
+  }
+
+  function announce(cause, changed) {
+    const live = $('live');
+    if (!changed.some((item) => !view.computed.nodes.get(item.id).off)) {
+      live.textContent = cause ? `${cause}. No k changed.` : '';
+      return;
+    }
+    const list = changed.filter((item) => !view.computed.nodes.get(item.id).off).map((item) => `${item.id} ${item.before.info.text} → ${item.after.info.text}`).join(', ');
+    live.textContent = `${cause}. k changed: ${list}.`;
+  }
+
+  // ---------- details ----------
+
+  function chipList(ids, offSet) {
+    if (!ids.length) return h('span', { class: 'none', text: 'none' });
+    return h(
+      'div',
+      { class: 'chips' },
+      ...ids.map((id) => h('button', { type: 'button', class: `chip${offSet && offSet.has(id) ? ' off' : ''}`, 'data-select': id, text: id })),
+    );
+  }
+
+  function provenanceText(entry, info, node, item) {
+    if (info.kind === 'unresolved') return `No k up to ${entry.kmax || view.instance.kmax} passed in the sweep, and no value by argument fills the gap.`;
+    if (info.kind === 'unknown') return 'No k data exists for this assumption set yet.';
+    if (info.kind === 'inf') {
+      return entry.source === 'checked'
+        ? 'By argument. Jasper traced the witness (the repeating state and the exit) at a finite depth, which supports but does not prove it.'
+        : 'By argument only, not from a direct Jasper result.';
+    }
+    switch (entry.source) {
+      case 'implied': {
+        const subset = DagLogic.impliedFrom(view.instance, node.id, item.assumed, entry.k);
+        const which = subset ? `a subset of these assumptions (${subset.length ? subset.join(', ') : 'none of them'})` : 'a subset of these assumptions';
+        return `Confirmed by Jasper indirectly: ${which} already gives k = ${info.text}, and adding assumptions cannot raise k.`;
+      }
+      case 'checked':
+        return 'Derived by argument, then confirmed by Jasper: a counterexample at k − 1 and a pass at k.';
+      case 'reasoned':
+        return 'By argument only, not from a direct Jasper result.';
+      default:
+        return 'Measured: the induction check passed at this k and failed at the smaller values tried.';
+    }
+  }
+
+  function block(title, ...content) {
+    return h('div', { class: 'block' }, h('h4', { text: title }), ...content);
+  }
+
+  function checksTable(checks) {
+    const rows = checks.map((check) => h('tr', {}, h('td', { text: String(check.k) }), h('td', { text: String(check.status) }), h('td', { text: check.time_s === undefined ? '' : String(check.time_s) })));
+    return h(
+      'div',
+      { class: 'checks-wrap' },
+      h('table', { class: 'checks' }, h('thead', {}, h('tr', {}, h('th', { text: 'k' }), h('th', { text: 'status' }), h('th', { text: 'time (s)' }))), h('tbody', {}, ...rows)),
+    );
+  }
+
+  function whatIfBlock(node, item) {
+    if (node.id === view.instance.target) return null;
+    if (item.unused) {
+      return block('If switched', h('p', { class: 'none', text: 'Unused: every node that assumes it is off.' }));
+    }
+    const turningOn = item.switchedOff;
+    const rows = DagLogic.whatIfToggled(view.instance, instanceUserOff(), node.id).filter((entry) => !entry.after.off && entry.id !== node.id);
+    const title = turningOn ? 'If switched on' : 'If switched off';
+    if (!rows.length) return block(title, h('p', { class: 'none', text: 'No dependent changes its assumption set.' }));
+    return block(
+      title,
+      h(
+        'div',
+        { class: 'whatif' },
+        ...rows.map((entry) =>
+          h(
+            'div',
+            { class: 'row' },
+            h('button', { type: 'button', class: 'chip', 'data-select': entry.id, text: entry.id }),
+            kBadge(entry.before.info),
+            h('span', { class: 'arrow-sym', 'aria-hidden': 'true', text: '→' }),
+            kBadge(entry.after.info),
+            entry.change === 'up' ? h('span', { class: 'up', text: 'higher' }) : entry.change === 'down' ? h('span', { class: 'down', text: 'lower' }) : null,
+          ),
+        ),
+      ),
+    );
+  }
+
+  function renderDetails() {
+    const { instance, computed } = view;
+    const node = nodeById(view.selected) || nodeById(instance.target);
+    const item = computed.nodes.get(node.id);
+    const entry = item.entry;
+    const isTarget = node.id === instance.target;
+    const role = isTarget ? 'target' : node.members ? `lemma group, ${node.members.length} members` : 'lemma';
+    const status = isTarget ? '' : item.unused ? ', unused' : item.switchedOff ? ', switched off' : ', on';
+    const parts = [
+      h('div', { class: 'block' }, h('h3', {}, node.id, h('span', { class: 'role', text: role + status })), h('p', { class: 'mono label', text: node.label })),
+    ];
+
+    const kBlock = [
+      h('div', { class: 'kline' }, kBadge(item.info, true), h('span', { text: PROVENANCE_LABEL[item.info.provenance] || KIND_SHORT[item.info.kind] })),
+      h('p', { text: provenanceText(entry, item.info, node, item) }),
+    ];
+    if (item.info.exact && (item.info.display || item.info.exact.length > EXACT_SHORT)) {
+      kBlock.push(
+        h('p', { class: 'scope' }, item.info.display ? 'Short form ' : 'Compact form ', h('span', { class: 'mono' }, ...partNodes(item.info))),
+        h('p', { class: 'scope' }, `Exact value (${item.info.exact.length} digits)`),
+        h('p', { class: 'exact mono', text: item.info.exact }),
+      );
+    }
+    if (entry.critical) kBlock.push(h('p', { class: 'scope', text: `Largest k over the ${node.members.length} members, reached at ${entry.critical}.` }));
+    if (entry.argument) kBlock.push(h('p', { class: 'argument', text: entry.argument }));
+    if (item.off) kBlock.push(h('p', { class: 'scope', text: 'This node is off; the value shown is its k for the dependencies that are on.' }));
+    parts.push(block('Induction depth', ...kBlock));
+    if (entry.jasper_runs && entry.jasper_runs.length) {
+      parts.push(block('Related Jasper runs', h('ul', { class: 'runs' }, ...entry.jasper_runs.map((run) => h('li', {}, h('code', { text: run }))))));
+    }
+    parts.push(block('Assumes (on)', chipList(item.assumed)));
+    const dropped = node.deps.filter((id) => !item.assumed.includes(id));
+    if (dropped.length) parts.push(block('Dependencies off', chipList(dropped, new Set(dropped))));
+    if (entry.checks && entry.checks.length) parts.push(block(entry.critical ? `Checks (member ${entry.critical})` : 'Checks', checksTable(entry.checks)));
+
+    const what = whatIfBlock(node, item);
+    if (what) parts.push(what);
+    parts.push(block('Assumed by', chipList(parentsOf(node.id).map((parent) => parent.id), computed.off)));
+    parts.push(
+      block(
+        'Statement',
+        h('pre', { text: node.statement }),
+        node.members ? h('p', { class: 'scope', text: `Shown for ${node.members[0]}; the other ${node.members.length - 1} members have the same shape at their own slot (${node.members[0]} … ${node.members[node.members.length - 1]}).` }) : null,
+      ),
+    );
+    parts.push(block('Scope', h('p', { class: 'scope', text: node.scope })));
+    $('details').replaceChildren(...parts);
+  }
+
+  // ---------- events ----------
+
+  function select(id) {
+    view.selected = id;
+    for (const [nodeId, parts] of view.cards) {
+      parts.card.classList.toggle('is-selected', nodeId === id);
+      parts.main.setAttribute('aria-pressed', String(nodeId === id));
+    }
+    renderDetails();
+  }
+
+  function toggle(id) {
+    if (id === view.instance.target) return;
+    const item = view.computed.nodes.get(id);
+    if (item.unused) return;
+    const userOff = instanceUserOff();
+    const previous = view.computed;
+    const turningOff = !userOff.has(id);
+    if (turningOff) userOff.add(id);
+    else userOff.delete(id);
+    update(previous, `${id} switched ${turningOff ? 'off' : 'on'}`);
+  }
+
+  function reset() {
+    const userOff = instanceUserOff();
+    if (!userOff.size) return;
+    const previous = view.computed;
+    userOff.clear();
+    update(previous, 'All lemmas on');
+  }
+
+  function wire() {
+    $('task-list').addEventListener('click', (event) => {
+      const button = event.target.closest('.task-btn');
+      if (button) show(button.dataset.task, null);
+    });
+    $('task-select').addEventListener('change', (event) => show(event.target.value, null));
+    $('instances').addEventListener('click', (event) => {
+      const button = event.target.closest('.seg');
+      if (button) show(view.task.id, button.dataset.instance);
+    });
+    $('reset').addEventListener('click', reset);
+    $('canvas').addEventListener('click', (event) => {
+      const sw = event.target.closest('.switch');
+      if (sw) {
+        toggle(sw.dataset.id);
+        return;
+      }
+      const main = event.target.closest('.node-main');
+      if (main) select(main.dataset.id);
+    });
+    $('details').addEventListener('click', (event) => {
+      const chip = event.target.closest('[data-select]');
+      if (chip) select(chip.dataset.select);
+    });
+    window.addEventListener('hashchange', () => {
+      const target = DagLogic.parseHash(location.hash, TASKS);
+      if (target && target.instanceId !== view.instance.id) show(target.taskId, target.instanceId, { writeHash: false });
+    });
+  }
+
+  function init() {
+    renderTaskNav();
+    renderLegend();
+    wire();
+    const start = DagLogic.parseHash(location.hash, TASKS) || { taskId: TASKS[0].id, instanceId: TASKS[0].instances[0].id };
+    show(start.taskId, start.instanceId, { writeHash: false });
+    if (!location.hash) {
+      try {
+        history.replaceState(null, '', `#${DagLogic.idToHash(view.instance.id)}`);
+      } catch (error) {
+        /* the hash is a convenience only */
+      }
+    }
+  }
+
+  init();
+})();
+</script>

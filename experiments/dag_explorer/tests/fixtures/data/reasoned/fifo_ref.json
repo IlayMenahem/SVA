@@ -1,0 +1,61 @@
+[
+ {
+  "instance": "fifo_ref-16",
+  "node": "d_k",
+  "assumed": [],
+  "k": 11,
+  "argument": "SYNTHETIC: The invariant needs 11 steps to rule out the wrapped state; the argument is by hand.",
+  "evidence": "reasoned-only",
+  "jasper_runs": []
+ },
+ {
+  "instance": "fifo_ref-16",
+  "node": "d_k",
+  "assumed": [
+   "s_bound"
+  ],
+  "k": 12,
+  "argument": "SYNTHETIC: Without the occupancy lemmas the pointer relation is unconstrained, so a 12-step history is needed before the data lemma becomes inductive.",
+  "evidence": "jasper-checked",
+  "jasper_runs": [
+   "runs/synthetic/k12-check-1"
+  ]
+ },
+ {
+  "instance": "fifo_ref-16",
+  "node": "d_k",
+  "assumed": [
+   "s_occ_dut"
+  ],
+  "k": "inf",
+  "argument": "SYNTHETIC: The assumption set admits a counterexample cycle of any length: the pointers wrap while the data slots stay inconsistent, so no k works.",
+  "evidence": "jasper-checked",
+  "jasper_runs": [
+   "runs/synthetic/k12-check-1"
+  ]
+ },
+ {
+  "instance": "fifo_ref-16",
+  "node": "d_k",
+  "assumed": [
+   "s_occ_ref"
+  ],
+  "k": 11,
+  "argument": "SYNTHETIC: The invariant needs 11 steps to rule out the wrapped state; the argument is by hand.",
+  "evidence": "reasoned-only",
+  "jasper_runs": []
+ },
+ {
+  "instance": "fifo_ref-16",
+  "node": "d_k",
+  "assumed": [
+   "s_ptr"
+  ],
+  "k": 12,
+  "argument": "SYNTHETIC: Without the occupancy lemmas the pointer relation is unconstrained, so a 12-step history is needed before the data lemma becomes inductive.",
+  "evidence": "jasper-checked",
+  "jasper_runs": [
+   "runs/synthetic/k12-check-1"
+  ]
+ }
+]
