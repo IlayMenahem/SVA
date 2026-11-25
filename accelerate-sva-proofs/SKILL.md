@@ -57,10 +57,12 @@ Examples:
 
 Use [recording and validation](references/recording.md) for the bundled run recorder and proof validator.
 
+Write every report, for one task or for a suite of tasks, in the [report format](references/reporting.md).
+
 Report the dependency DAG, abstractions, and replay commands.
 Include a render of the proof DAG: a diagram with one node per obligation and an edge from each obligation to every helper it assumes, with abstractions marked on the obligations they apply to.
 
-At the top of the report there should be listed the following statistics:
+The report's headline table should list the following statistics:
 - Whether the target was proved
 - Agent time cost: the API cost, or an estimate from API pricing and token usage.
 - wall time: the total time from the start of your run to the end of the replay, or of the baseline if it settles the target.
