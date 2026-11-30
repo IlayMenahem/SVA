@@ -1,6 +1,8 @@
 #!/usr/bin/env python3.12
 """Run one headless agent (Claude Code or agy) per task of a run, then one agent that writes the suite report.
 
+A comparison of Claude with and without the harness runs two of these at once; see compare.py.
+
 Usage, from experiments/ after writing runs/<run>/run.json:
 
     nohup ./orchestrate.py runs/<run> > runs/<run>/orchestrator.out 2>&1 &
@@ -12,10 +14,12 @@ are required):
 
     {
       "dataset": "Large Lemma Miners (hard subset)",   # fills <Dataset name>
-      "prompt": "... in <Task name> from <Dataset name> ... use \\"ssh <Host>\\" ...",
+      "prompt": "... in <Task name> from <Dataset name> ... use \\"ssh <Host>\\" ...",  # prompts/*.md
       "backend": "claude",                              # "claude" (default) or "agy"
       "model": "claude-opus-5-5",                       # default per backend
       "effort": "high",                                 # default per backend
+      "harness": true,                                  # default; false: no skill, no jasper-utils,
+                                                        # and no context may mention them
       "hosts": ["vlsi", "vlsi-72"],                     # default ["vlsi"]; tasks go round-robin
       "max_per_host": 3,                                # default; the other tasks queue
       "remote_root": "~/llm_hard_1101",                 # task t works in <remote_root>/t
@@ -34,9 +38,10 @@ are required):
       }
     }
 
-Each task directory runs/<run>/tasks/<task>/ gets bench/, copies of accelerate-sva-proofs/ and
-jasper-utils/, prompt.md (the run prompt with its placeholders filled, plus the isolation and
-reporting rules) and CONTEXT.md. The agent writes log.jsonl (its transcript) and REPORT.md there.
+Each task directory runs/<run>/tasks/<task>/ gets bench/, prompt.md (the run prompt with its
+placeholders filled, plus the isolation and reporting rules), CONTEXT.md and, when harness is
+true, copies of accelerate-sva-proofs/ and jasper-utils/. The agent writes log.jsonl (its
+transcript) and REPORT.md there.
 
 Scheduling: at most max_per_host agents run per host, and resumed agents go before fresh ones.
 The 5-hour usage is fetched every USAGE_POLL_S seconds, because the endpoint answers 429 at 60 s.
@@ -48,10 +53,13 @@ and its last result is not an API error. Otherwise it is resumed, up to MAX_LAUN
 in all. When every task of run.json is finished, a suite agent reads the run directory and writes
 SUITE_REPORT.md. The orchestrator then exits.
 
-The run directory also holds state.json (adopted on restart), events.log, .bin/python3 (a
-python3.12 shim that jasper-utils needs), suite_prompt.md and suite.log.jsonl.
+The run directory also holds state.json (adopted on restart), events.log, orchestrator.pid
+(a second orchestrator on the same run exits while this pid lives), .bin/python3 (a python3.12
+shim that jasper-utils needs), reporting.md (the suite report's format), suite_prompt.md and
+suite.log.jsonl.
 
-Errors: ValueError for a malformed run.json, FileNotFoundError for a missing design file or a
+Errors: ValueError for a malformed run.json, RuntimeError when another orchestrator runs on
+the run, FileNotFoundError for a missing design file or a
 missing python3.12, and subprocess.CalledProcessError when git or the keychain lookup fails.
 """
 
@@ -86,12 +94,15 @@ BACKEND_DEFAULTS: Mapping[str, tuple[str, str]] = {
 FINISHED: tuple[str, ...] = ("done", "failed")
 RESUMABLE: tuple[str, ...] = ("pending", "paused", "exited")
 REQUIRED_RUN_KEYS: tuple[str, ...] = ("dataset", "prompt", "remote_root", "tasks")
+REPORT_FORMAT: str = "accelerate-sva-proofs/references/reporting.md"
+HARNESS_FOLDERS: tuple[str, ...] = ("accelerate-sva-proofs", "jasper-utils")
 RUN_KEYS: frozenset[str] = frozenset(
     {
         *REQUIRED_RUN_KEYS,
         "backend",
         "model",
         "effort",
+        "harness",
         "hosts",
         "max_per_host",
         "remote_sources",
@@ -122,8 +133,7 @@ Context (read CONTEXT.md in this directory for details):
 {bench}- Work only inside this local directory and your own fresh remote directory {remote} on {host}.
 - Do not read the runs of any other agent or any benchmark results, locally or on any vlsi host.
 - Do not benchmark the baseline; compare against the reference baseline in CONTEXT.md if it gives one.
-- Reusable Jasper utilities are in `jasper-utils/` (read its README.md); prefer them over writing your own runners and parsers.
-- Write your final report to REPORT.md in this directory.
+{harness}- Write your final report to REPORT.md in this directory.
 """
 
 CONTEXT_TEMPLATE: str = """# Task context: {name}
@@ -138,19 +148,45 @@ Dataset: {dataset}. {sweep_note}
 
 ## Local
 - Never read outside this directory: the rest of the repository holds other agents' runs and benchmark results.
-
-## jasper-utils
-- Already set in your environment: `JGU_HOST={host}`, `JGU_ROOT={jgu_root}` (relative to the host's $HOME), `JGU_SSH_MUX=0` (keep it: several agents share each host alias).
-- `python3` on your PATH is 3.12 (jgu needs it); run `jasper-utils/bin/jgu ...`. Report effective_cpu_s.
-
+{jgu}
 ## Reference baseline (do not re-run)
 {baselines}
 
 ## Rules
 - Jasper only.
-- Do not benchmark the baseline: no long unaccelerated runs of the original design. The skill's short (about 60 s) triviality/diagnostic run is allowed.
+- Do not benchmark the baseline: no long unaccelerated runs of the original design. {short_run} short (about 60 s) triviality/diagnostic run is allowed.
 - You may be stopped and resumed (usage-limit pauses, host outages); keep notes in this directory so you can continue.
 """
+
+HARNESS_RULE: Mapping[bool, str] = {
+    True: (
+        "- Reusable Jasper utilities are in `jasper-utils/` (read its README.md); "
+        "prefer them over writing your own runners and parsers.\n"
+    ),
+    False: (
+        "- Your report must give, for every instance: the final status of the target, the "
+        "commands that replay the proof, the Jasper CPU time of that replay, and the total "
+        "Jasper CPU time you used.\n"
+    ),
+}
+
+JGU_CONTEXT: str = """
+## jasper-utils
+- Already set in your environment: `JGU_HOST={host}`, `JGU_ROOT={jgu_root}` (relative to the host's $HOME), `JGU_SSH_MUX=0` (keep it: several agents share each host alias).
+- `python3` on your PATH is 3.12 (jgu needs it); run `jasper-utils/bin/jgu ...`. Report effective_cpu_s.
+"""
+
+SUITE_HARNESS_NOTES: Mapping[bool, str] = {
+    True: (
+        "The agents worked with the harness: the accelerate-sva-proofs skill and jasper-utils, "
+        "copied into each tasks/<experiment>/."
+    ),
+    False: (
+        "The agents worked without the harness (no skill, no jasper-utils), so there are no "
+        "proof ledgers: rebuild each DAG and take each number from REPORT.md and the "
+        "experiment's scripts and logs, and name what the format asks for that an experiment lacks."
+    ),
+}
 
 SUITE_LOG_NOTES: Mapping[str, str] = {
     "claude": (
@@ -172,9 +208,10 @@ This directory holds one finished run on {dataset}: experiments/orchestrate.py l
 - tasks/<experiment>/REPORT.md is each agent's final report; the rest of tasks/<experiment>/ holds its ledgers, scripts and fetched Jasper runs.
 - tasks/<experiment>/log.jsonl is its transcript. {log_note}
 - events.log records the orchestrator's starts (with the repository commit), launches, resumes, usage pauses and host outages; state.json has each experiment's status, launches and agent_wall_s.
+- {harness_note}
 
-Write SUITE_REPORT.md in this directory in the report format of tasks/<experiment>/accelerate-sva-proofs/references/reporting.md (every experiment has the same copy), including its DAGs section with the proof DAG of every experiment. The report must also give, in the format's Notes where no other section fits:
-- the setup: dates, backend, model and effort, prompt, skill and jasper-utils commits, hosts, and how the benchmarks were merged into experiments;
+Write SUITE_REPORT.md in this directory in the report format of reporting.md in this directory, including its DAGs section with the proof DAG of every experiment. The report must also give, in the format's Notes where no other section fits:
+- the setup: dates, backend, model and effort, prompt, with or without the harness, repository commit, hosts, and how the benchmarks were merged into experiments;
 - a summary of the results, then one table row per experiment (targets and their final status, method, Jasper CPU, agent time, cost, comparison with the reference baseline when CONTEXT.md gives one) and the suite totals;
 - pauses, outages, failed experiments, and any claim in a report that its own evidence does not support.
 Take every number from the reports, logs and ledgers, and say where a report lacks one. Read only files inside this directory.
@@ -209,6 +246,7 @@ class Run:
     backend: str
     model: str
     effort: str
+    harness: bool
     hosts: tuple[str, ...]
     max_per_host: int
     remote_root: str
@@ -291,8 +329,9 @@ def parse_task(
 def load_run(run_dir: Path) -> Run:
     """Parse and check <run_dir>/run.json (schema in the module docstring).
 
-    Raises ValueError for unknown or missing keys, an unknown backend, a prompt without
-    <Task name>, or several hosts with a prompt without <Host>, plus the errors of parse_task.
+    Raises ValueError for unknown or missing keys, an unknown backend, a non-boolean harness,
+    a run without the harness whose context mentions it, a prompt without <Task name>, or
+    several hosts with a prompt without <Host>, plus the errors of parse_task.
     """
     raw: dict[str, Any] = json.loads((run_dir / "run.json").read_text())
     unknown = raw.keys() - RUN_KEYS
@@ -308,6 +347,9 @@ def load_run(run_dir: Path) -> Run:
             f"run.json: unknown backend {backend!r}, expected one of {BACKENDS}"
         )
     default_model, default_effort = BACKEND_DEFAULTS[backend]
+    harness = raw.get("harness", True)
+    if harness not in (True, False):
+        raise ValueError(f"run.json: harness must be true or false, got {harness!r}")
 
     hosts = tuple(raw.get("hosts", ["vlsi"]))
     if "<Task name>" not in raw["prompt"]:
@@ -319,6 +361,14 @@ def load_run(run_dir: Path) -> Run:
         name: parse_task(name, spec, hosts[i % len(hosts)], raw)
         for i, (name, spec) in enumerate(raw["tasks"].items())
     }
+    if not harness:
+        contexts = [raw.get("context", ""), *(t.context for t in tasks.values())]
+        named = sorted({f for c in contexts for f in HARNESS_FOLDERS if f in c})
+        if named:
+            raise ValueError(
+                f"run.json: harness is false but a context mentions {named}; "
+                "state what the agents need directly"
+            )
     return Run(
         dir=run_dir.resolve(),
         dataset=raw["dataset"],
@@ -326,6 +376,7 @@ def load_run(run_dir: Path) -> Run:
         backend=backend,
         model=raw.get("model", default_model),
         effort=raw.get("effort", default_effort),
+        harness=harness,
         hosts=hosts,
         max_per_host=raw.get("max_per_host", 3),
         remote_root=raw["remote_root"],
@@ -365,6 +416,7 @@ def render_prompt(run: Run, task: Task) -> str:
         else "",
         remote=remote_dir(run, task),
         host=task.host,
+        harness=HARNESS_RULE[run.harness],
     )
     return f"{filled.rstrip()}\n{rules}"
 
@@ -383,7 +435,7 @@ def render_baselines(run: Run, task: Task) -> str:
 
 
 def render_context(run: Run, task: Task) -> str:
-    """The task's CONTEXT.md: remote, isolation, jasper-utils, baselines, rules, extra context."""
+    """The task's CONTEXT.md: remote, isolation, jasper-utils (with the harness), baselines, rules, extra context."""
     files = ", ".join(Path(f).name for f in task.files)
     sources = "".join(f"\n  - {source}" for source in run.remote_sources)
     extras = "\n\n".join(c for c in (run.context, task.context) if c)
@@ -399,7 +451,12 @@ def render_context(run: Run, task: Task) -> str:
             if run.remote_sources
             else ""
         ),
-        jgu_root=remote_dir(run, task).removeprefix("~/"),
+        jgu=JGU_CONTEXT.format(
+            host=task.host, jgu_root=remote_dir(run, task).removeprefix("~/")
+        )
+        if run.harness
+        else "",
+        short_run="The skill's" if run.harness else "A",
         baselines=render_baselines(run, task),
     )
     return f"{body}\n{extras}\n" if extras else body
@@ -413,6 +470,7 @@ def render_suite_prompt(run: Run) -> str:
         model=run.model,
         effort=run.effort,
         log_note=SUITE_LOG_NOTES[run.backend],
+        harness_note=SUITE_HARNESS_NOTES[run.harness],
     )
 
 
@@ -461,7 +519,7 @@ def save_state(run: Run, state: dict[str, Any]) -> None:
 
 
 def prepare_task(run: Run, task: Task) -> None:
-    """Create tasks/<task>/ with bench/, the skill, jasper-utils, prompt.md and CONTEXT.md.
+    """Create tasks/<task>/ with bench/, prompt.md, CONTEXT.md and, with the harness, the skill and jasper-utils.
 
     An existing task directory is kept as is, so a restart never overwrites an agent's work.
     """
@@ -479,10 +537,9 @@ def prepare_task(run: Run, task: Task) -> None:
             shutil.copytree(src, dst, ignore=COPY_IGNORE)
         else:
             shutil.copy2(src, dst)
-    shutil.copytree(
-        REPO / "accelerate-sva-proofs", d / "accelerate-sva-proofs", ignore=COPY_IGNORE
-    )
-    shutil.copytree(REPO / "jasper-utils", d / "jasper-utils", ignore=COPY_IGNORE)
+    if run.harness:
+        for folder in HARNESS_FOLDERS:
+            shutil.copytree(REPO / folder, d / folder, ignore=COPY_IGNORE)
 
     (d / "prompt.md").write_text(render_prompt(run, task))
     (d / "CONTEXT.md").write_text(render_context(run, task))
@@ -639,7 +696,7 @@ def agent_env(run: Run, ag: Agent) -> dict[str, str]:
     env["PATH"] = f"{run.dir / '.bin'}:{env.get('PATH', '')}"
     if run.backend == "claude":
         env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
-    if ag.host and ag.jgu_root:
+    if run.harness and ag.host and ag.jgu_root:
         env.update(JGU_HOST=ag.host, JGU_ROOT=ag.jgu_root, JGU_SSH_MUX="0")
 
     return env
@@ -712,6 +769,21 @@ def launch(run: Run, ag: Agent, rec: dict[str, Any]) -> None:
         f"launch {ag.name} backend={run.backend} host={ag.host} pid={proc.pid} "
         f"resume={bool(sid)} launch#{rec['launches']}",
     )
+
+
+def orchestrator_pid(run_dir: Path) -> int | None:
+    """The pid in <run_dir>/orchestrator.pid when it is a live orchestrate.py process, else None."""
+    path = run_dir / "orchestrator.pid"
+    if not path.exists():
+        return None
+    pid = int(path.read_text().strip() or 0)
+    command = subprocess.run(
+        ["ps", "-o", "command=", "-p", str(pid)],
+        check=False,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return pid if alive(pid) and "orchestrate.py" in command else None
 
 
 def alive(pid: int | None) -> bool:
@@ -953,7 +1025,13 @@ def main() -> None:
         print(f"prepared {len(names)} task(s) in {run.dir / 'tasks'}")
         return
 
+    other = orchestrator_pid(run.dir)
+    if other is not None and other != os.getpid():
+        raise RuntimeError(f"another orchestrator (pid {other}) runs on {run.dir}")
+    (run.dir / "orchestrator.pid").write_text(f"{os.getpid()}\n")
+
     ensure_python_shim(run)
+    shutil.copy2(REPO / REPORT_FORMAT, run.dir / "reporting.md")
     (run.dir / "suite_prompt.md").write_text(render_suite_prompt(run))
     state = load_state(run)
     records: Records = state.setdefault("agents", {})
@@ -963,7 +1041,10 @@ def main() -> None:
         records,
         state.get("down_since", {}),
     )
-    log(run, f"orchestrator up pid={os.getpid()} {provenance()} tasks={names}")
+    log(
+        run,
+        f"orchestrator up pid={os.getpid()} {provenance()} harness={run.harness} tasks={names}",
+    )
 
     gate = UsageGate(paused_until=None, last_ok=0.0, next_poll=0.0)
     down_since: dict[str, float] = {}

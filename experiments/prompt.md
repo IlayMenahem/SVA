@@ -1,17 +1,17 @@
-Call claude opus 5.5 (thinking high) using my claude code cli for each of the tasks in <Dataset name>.
-with the following prompt template:
+Compare three ways of proving the asserts of the tasks in <Dataset name>:
 
-```
-Use @accelerate-sva-proofs/SKILL.md to accelerate the proof of the assert in <Task name> from <Dataset name>, you can use any engine in jasper and only jasper; to connect to jasper use "ssh vlsi".
+1. Plain Jasper: the previous baseline results.
+2. Claude with the harness: the accelerate-sva-proofs skill and `jasper-utils/`, prompt template `experiments/prompts/harness.md`.
+3. Claude without the harness: prompt template `experiments/prompts/plain.md`.
 
-Have a 900 second time limit for each engine run.
-```
-
-At the end of the run write a report summarizing the reports of the subagents.
+Arms 2 and 3 call claude opus 5.5 (thinking high) using my claude code cli for each of the tasks, with a 900 second time limit for each engine run.
 
 - !!! Don't read or let the subagents read, the runs of any other agent or any benchmark results !!!
 - If several tasks are the same but with different sizes of the same module, merge them into a single experiment with a sweep over the required parameters.
-- Monitor Claude's /status and if the 5 hour usage limit reaches 75% stop the agent and resume it when the limit resets.
-- Copy `jasper-utils/` into each subagent's task directory and tell the subagent to use it (see "For orchestrators" in jasper-utils/README.md).
 - The subagents shouldn't benchmark the baselines, use previous baseline results for comparison if available.
-- Run the subagents with `experiments/orchestrate.py <run dir>` (see its docstring): write `<run dir>/run.json` with the dataset, the tasks (sweeps merged), hosts, remote root and any previous baselines, and set its `prompt` to the template above with `ssh vlsi` written as `ssh <Host>`. The script does the usage-limit pauses, the jasper-utils copies, the isolation rules and the final report.
+
+Run it with `experiments/compare.py` (see its docstring), which does the rest: both arms concurrently, the usage-limit pauses, the jasper-utils copies, the isolation rules, a report per arm and the final comparison in `COMPARISON.md`.
+
+1. Pick a previous run of <Dataset name> whose `run.json` already has the merged sweeps and the baselines. If there is none, write one as the `experiments/orchestrate.py` docstring describes; its `context` must not mention the skill or jasper-utils.
+2. From `experiments/`: `mkdir -p runs/<run> && nohup ./compare.py runs/<run> --from runs/<previous run> > runs/<run>/compare.out 2>&1 &`, with `<run>` named `<date>-claude-opus55-<dataset>-compare`.
+3. When it exits, summarize `runs/<run>/COMPARISON.md`.
