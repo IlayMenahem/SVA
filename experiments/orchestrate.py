@@ -1,5 +1,5 @@
 #!/usr/bin/env python3.12
-"""Run one headless Claude agent per task of a run, then one agent that writes the suite report.
+"""Run one headless agent (Claude Code or agy) per task of a run, then one agent that writes the suite report.
 
 Usage, from experiments/ after writing runs/<run>/run.json:
 
@@ -13,8 +13,9 @@ are required):
     {
       "dataset": "Large Lemma Miners (hard subset)",   # fills <Dataset name>
       "prompt": "... in <Task name> from <Dataset name> ... use \\"ssh <Host>\\" ...",
-      "model": "claude-opus-5-5",                       # default
-      "effort": "high",                                 # default
+      "backend": "claude",                              # "claude" (default) or "agy"
+      "model": "claude-opus-5-5",                       # default per backend
+      "effort": "high",                                 # default per backend
       "hosts": ["vlsi", "vlsi-72"],                     # default ["vlsi"]; tasks go round-robin
       "max_per_host": 3,                                # default; the other tasks queue
       "remote_root": "~/llm_hard_1101",                 # task t works in <remote_root>/t
@@ -25,7 +26,7 @@ are required):
         "buffer": {
           "title": "buffer",                            # fills <Task name>; default: the key
           "variants": ["buffer_32", "buffer_64"],       # sizes merged into one sweep; default [key]
-          "files": ["datasets/raw/.../buffer_32.sv"],   # repo-relative, copied to bench/
+          "files": ["datasets/raw/.../buffer_32.sv"],   # repo-relative files or dirs copied to bench/
           "baselines": {"buffer_32": "12.1 s"},         # previous results; agents never re-run them
           "host": "vlsi",                               # default: round-robin over hosts
           "context": "Markdown appended to this task's CONTEXT.md."
@@ -76,12 +77,19 @@ USAGE_STALE_S: int = 900
 MAX_LAUNCHES: int = 30
 HOST_DOWN_PAUSE_S: int = 600
 SUITE: str = "_suite"
+BACKENDS: tuple[str, ...] = ("claude", "agy")
+DEFAULT_BACKEND: str = "claude"
+BACKEND_DEFAULTS: Mapping[str, tuple[str, str]] = {
+    "claude": ("claude-opus-5-5", "high"),
+    "agy": ("gemini-4-neon-xhigh", "xhigh"),
+}
 FINISHED: tuple[str, ...] = ("done", "failed")
 RESUMABLE: tuple[str, ...] = ("pending", "paused", "exited")
 REQUIRED_RUN_KEYS: tuple[str, ...] = ("dataset", "prompt", "remote_root", "tasks")
 RUN_KEYS: frozenset[str] = frozenset(
     {
         *REQUIRED_RUN_KEYS,
+        "backend",
         "model",
         "effort",
         "hosts",
@@ -99,7 +107,7 @@ PROVENANCE_PATHS: tuple[str, ...] = (
     "accelerate-sva-proofs",
     "jasper-utils",
 )
-COPY_IGNORE = shutil.ignore_patterns("__pycache__", ".DS_Store")
+COPY_IGNORE = shutil.ignore_patterns("__pycache__", ".DS_Store", ".git")
 
 Records = dict[str, dict[str, Any]]
 
@@ -144,15 +152,29 @@ Dataset: {dataset}. {sweep_note}
 - You may be stopped and resumed (usage-limit pauses, host outages); keep notes in this directory so you can continue.
 """
 
+SUITE_LOG_NOTES: Mapping[str, str] = {
+    "claude": (
+        'Each launch appends a "result" line with total_cost_usd and duration_ms; '
+        "check whether a resumed launch reports cumulative values before summing them."
+    ),
+    "agy": (
+        'Each launch appends a "result" line ({"event":"result","result":{...}}) with '
+        "status, duration_seconds, num_turns, and usage (input_tokens, output_tokens, "
+        "thinking_tokens, cache_read_tokens, total_tokens); resumed launches report "
+        "cumulative values, so take the final result line per task rather than summing "
+        "launches (report token usage and note where billed USD cost is unavailable)."
+    ),
+}
+
 SUITE_PROMPT: str = """At the end of the run write a report summarizing the reports of the subagents.
 
-This directory holds one finished run on {dataset}: experiments/orchestrate.py launched one headless agent ({model}, effort {effort}) per experiment from run.json, with the per-task prompt in tasks/<experiment>/prompt.md and CONTEXT.md.
+This directory holds one finished run on {dataset}: experiments/orchestrate.py launched one headless {backend} agent ({model}, effort {effort}) per experiment from run.json, with the per-task prompt in tasks/<experiment>/prompt.md and CONTEXT.md.
 - tasks/<experiment>/REPORT.md is each agent's final report; the rest of tasks/<experiment>/ holds its ledgers, scripts and fetched Jasper runs.
-- tasks/<experiment>/log.jsonl is its transcript. Each launch appends a "result" line with total_cost_usd and duration_ms; check whether a resumed launch reports cumulative values before summing them.
+- tasks/<experiment>/log.jsonl is its transcript. {log_note}
 - events.log records the orchestrator's starts (with the repository commit), launches, resumes, usage pauses and host outages; state.json has each experiment's status, launches and agent_wall_s.
 
-Write SUITE_REPORT.md in this directory with:
-- the setup: dates, model and effort, prompt, skill and jasper-utils commits, hosts, and how the benchmarks were merged into experiments;
+Write SUITE_REPORT.md in this directory in the report format of tasks/<experiment>/accelerate-sva-proofs/references/reporting.md (every experiment has the same copy), including its DAGs section with the proof DAG of every experiment. The report must also give, in the format's Notes where no other section fits:
+- the setup: dates, backend, model and effort, prompt, skill and jasper-utils commits, hosts, and how the benchmarks were merged into experiments;
 - a summary of the results, then one table row per experiment (targets and their final status, method, Jasper CPU, agent time, cost, comparison with the reference baseline when CONTEXT.md gives one) and the suite totals;
 - pauses, outages, failed experiments, and any claim in a report that its own evidence does not support.
 Take every number from the reports, logs and ledgers, and say where a report lacks one. Read only files inside this directory.
@@ -184,6 +206,7 @@ class Run:
     dir: Path
     dataset: str
     prompt: str
+    backend: str
     model: str
     effort: str
     hosts: tuple[str, ...]
@@ -259,7 +282,7 @@ def parse_task(
         raise ValueError(f"task {name}: baselines for unknown variants {sorted(stray)}")
     if task.baselines and not run_raw.get("baseline_source"):
         raise ValueError(f"task {name}: baselines need a run-level baseline_source")
-    missing = [f for f in task.files if not (REPO / f).is_file()]
+    missing = [f for f in task.files if not (REPO / f).exists()]
     if missing:
         raise FileNotFoundError(f"task {name}: missing design files {missing}")
     return task
@@ -268,8 +291,8 @@ def parse_task(
 def load_run(run_dir: Path) -> Run:
     """Parse and check <run_dir>/run.json (schema in the module docstring).
 
-    Raises ValueError for unknown or missing keys, a prompt without <Task name>, or several
-    hosts with a prompt without <Host>, plus the errors of parse_task.
+    Raises ValueError for unknown or missing keys, an unknown backend, a prompt without
+    <Task name>, or several hosts with a prompt without <Host>, plus the errors of parse_task.
     """
     raw: dict[str, Any] = json.loads((run_dir / "run.json").read_text())
     unknown = raw.keys() - RUN_KEYS
@@ -278,6 +301,13 @@ def load_run(run_dir: Path) -> Run:
         raise ValueError(
             f"run.json: unknown keys {sorted(unknown)}, missing keys {missing}"
         )
+
+    backend = raw.get("backend", DEFAULT_BACKEND)
+    if backend not in BACKENDS:
+        raise ValueError(
+            f"run.json: unknown backend {backend!r}, expected one of {BACKENDS}"
+        )
+    default_model, default_effort = BACKEND_DEFAULTS[backend]
 
     hosts = tuple(raw.get("hosts", ["vlsi"]))
     if "<Task name>" not in raw["prompt"]:
@@ -293,8 +323,9 @@ def load_run(run_dir: Path) -> Run:
         dir=run_dir.resolve(),
         dataset=raw["dataset"],
         prompt=raw["prompt"],
-        model=raw.get("model", "claude-opus-5-5"),
-        effort=raw.get("effort", "high"),
+        backend=backend,
+        model=raw.get("model", default_model),
+        effort=raw.get("effort", default_effort),
         hosts=hosts,
         max_per_host=raw.get("max_per_host", 3),
         remote_root=raw["remote_root"],
@@ -376,7 +407,13 @@ def render_context(run: Run, task: Task) -> str:
 
 def render_suite_prompt(run: Run) -> str:
     """The suite agent's prompt."""
-    return SUITE_PROMPT.format(dataset=run.dataset, model=run.model, effort=run.effort)
+    return SUITE_PROMPT.format(
+        dataset=run.dataset,
+        backend=run.backend,
+        model=run.model,
+        effort=run.effort,
+        log_note=SUITE_LOG_NOTES[run.backend],
+    )
 
 
 def agent(run: Run, name: str) -> Agent:
@@ -436,7 +473,12 @@ def prepare_task(run: Run, task: Task) -> None:
     if task.files:
         (d / "bench").mkdir()
     for f in task.files:
-        shutil.copy2(REPO / f, d / "bench" / Path(f).name)
+        src = REPO / f
+        dst = d / "bench" / src.name
+        if src.is_dir():
+            shutil.copytree(src, dst, ignore=COPY_IGNORE)
+        else:
+            shutil.copy2(src, dst)
     shutil.copytree(
         REPO / "accelerate-sva-proofs", d / "accelerate-sva-proofs", ignore=COPY_IGNORE
     )
@@ -510,70 +552,143 @@ def five_hour_usage(run: Run) -> tuple[float, datetime | None] | None:
         return None
 
 
+def event_session_id(event: Mapping[str, Any]) -> str | None:
+    """Extract a Claude session_id or agy conversation_id from one transcript event."""
+    sid = event.get("session_id") or event.get("conversation_id")
+    if isinstance(sid, str) and sid:
+        return sid
+
+    result = event.get("result")
+    if isinstance(result, Mapping):
+        nested = result.get("conversation_id")
+        if isinstance(nested, str) and nested:
+            return nested
+
+    return None
+
+
+def is_init_event(event: Mapping[str, Any]) -> bool:
+    """True when event marks the start of a new Claude or agy launch."""
+    return event.get("event") == "init" or (
+        event.get("type") == "system" and event.get("subtype") == "init"
+    )
+
+
+def result_event_ok(event: Mapping[str, Any]) -> bool | None:
+    """Return True/False for a Claude or agy result event, or None for other events."""
+    if event.get("type") == "result":
+        return not event.get("is_error")
+
+    if event.get("event") == "result":
+        res = event.get("result")
+        return (
+            isinstance(res, Mapping)
+            and res.get("status") == "SUCCESS"
+            and not res.get("error")
+        )
+
+    return None
+
+
 def session_id(ag: Agent) -> str | None:
-    """The first session id in the agent's transcript, or None before its first launch."""
+    """The first session or conversation id in the agent's transcript, or None before launch."""
     if not ag.log.exists():
         return None
+
     for line in ag.log.open():
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if event.get("session_id"):
-            return event["session_id"]
+        if isinstance(event, Mapping):
+            sid = event_session_id(event)
+            if sid:
+                return sid
+
     return None
 
 
 def last_result_ok(ag: Agent) -> bool:
-    """False when the agent's last result is missing or an API/network error."""
-    last: dict[str, Any] | None = None
+    """False when the agent's latest launch has no result event or ended in an error."""
+    if not ag.log.exists():
+        return False
+
+    last_ok: bool | None = None
     for line in ag.log.open():
-        if '"type":"result"' in line:
-            try:
-                last = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-    return bool(last) and not last.get("is_error")
+        if "result" not in line and "init" not in line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, Mapping):
+            continue
+        if is_init_event(event):
+            last_ok = None
+            continue
+        ok = result_event_ok(event)
+        if ok is not None:
+            last_ok = ok
+
+    return bool(last_ok)
 
 
 def agent_env(run: Run, ag: Agent) -> dict[str, str]:
-    """The environment for an agent: the python3.12 shim first on PATH, and its jgu defaults."""
+    """The agent's environment: the python3.12 shim first on PATH and its jgu defaults."""
     env = dict(os.environ)
     env["PATH"] = f"{run.dir / '.bin'}:{env.get('PATH', '')}"
+    if run.backend == "claude":
+        env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
     if ag.host and ag.jgu_root:
         env.update(JGU_HOST=ag.host, JGU_ROOT=ag.jgu_root, JGU_SSH_MUX="0")
+
     return env
+
+
+def build_cmd(
+    run: Run, ag: Agent, sid: str | None, resume_note: str | None
+) -> list[str]:
+    """Build the CLI invocation for run.backend, resuming sid when present."""
+    if run.backend == "agy":
+        base = [
+            "agy",
+            "--model",
+            run.model,
+            "--effort",
+            run.effort,
+            "--dangerously-skip-permissions",
+            "--output-format",
+            "stream-json",
+            "--disable-slash-commands",
+        ]
+    else:
+        base = [
+            "claude",
+            "--model",
+            run.model,
+            "--effort",
+            run.effort,
+            "--dangerously-skip-permissions",
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--strict-mcp-config",
+            "--mcp-config",
+            '{"mcpServers":{}}',
+            "--settings",
+            '{"disableAllHooks":true}',
+        ]
+
+    if sid:
+        return [*base, "--resume", sid, "-p", resume_note or RESUME_NOTE]
+
+    return [*base, "-p", ag.prompt.read_text()]
 
 
 def launch(run: Run, ag: Agent, rec: dict[str, Any]) -> None:
     """Start the agent, resuming its session when it has one, and mark rec running."""
     sid = rec.get("session_id") or session_id(ag)
-    base = [
-        "claude",
-        "--model",
-        run.model,
-        "--effort",
-        run.effort,
-        "--dangerously-skip-permissions",
-        "--output-format",
-        "stream-json",
-        "--verbose",
-        "--strict-mcp-config",
-        "--mcp-config",
-        '{"mcpServers":{}}',
-        "--settings",
-        '{"disableAllHooks":true}',
-    ]
-    if sid:
-        cmd = [
-            *base,
-            "--resume",
-            sid,
-            "-p",
-            rec.pop("resume_note", None) or RESUME_NOTE,
-        ]
-    else:
-        cmd = [*base, "-p", ag.prompt.read_text()]
+    cmd = build_cmd(run, ag, sid, rec.pop("resume_note", None))
 
     with ag.log.open("a") as out:
         proc = subprocess.Popen(
@@ -594,7 +709,8 @@ def launch(run: Run, ag: Agent, rec: dict[str, Any]) -> None:
     )
     log(
         run,
-        f"launch {ag.name} host={ag.host} pid={proc.pid} resume={bool(sid)} launch#{rec['launches']}",
+        f"launch {ag.name} backend={run.backend} host={ag.host} pid={proc.pid} "
+        f"resume={bool(sid)} launch#{rec['launches']}",
     )
 
 
@@ -711,8 +827,13 @@ def activate(run: Run, names: list[str], records: Records) -> list[str]:
 
 
 def poll_usage(run: Run, gate: UsageGate, records: Records) -> UsageGate:
-    """Fetch the usage when due, stop every agent at PAUSE_AT, and end a pause after the reset."""
+    """Fetch Claude usage when due, stop every agent at PAUSE_AT, and end a pause after reset.
+
+    Non-Claude backends have no Claude OAuth usage endpoint and are treated as always open.
+    """
     now = time.time()
+    if run.backend != "claude":
+        return replace(gate, last_ok=now, next_poll=now + USAGE_POLL_S)
     if now < gate.next_poll:
         return gate
     gate = replace(gate, next_poll=now + USAGE_POLL_S)
@@ -806,7 +927,7 @@ def schedule(run: Run, active: list[str], records: Records, down: set[str]) -> N
 def parse_args() -> argparse.Namespace:
     """Command-line arguments: run_dir, optional task prefixes and --prepare-only."""
     parser = argparse.ArgumentParser(
-        description="Run one Claude agent per task of a run, then the suite report agent."
+        description="Run one headless agent per task of a run, then the suite report agent."
     )
     parser.add_argument("run_dir", type=Path, help="run directory holding run.json")
     parser.add_argument(

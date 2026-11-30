@@ -2,6 +2,7 @@
 
 Every report uses the layout below: a report of one task, and a suite report that summarizes several tasks.
 Fill the template, keep its section order and table shapes, and drop a section only when it has nothing to say.
+Never drop the DAGs section: every report, including the final suite report, shows the proof DAG of every task it covers.
 
 ## Template
 
@@ -86,7 +87,8 @@ flowchart BT
 - **Headline:** a two-column table with an empty header row, holding the statistics required by the skill. Bold the values a reader looks for first.
 - **Per task:** one row per task in a suite report, one row per instance in a task report. A `Key` defines every column before the table. Separate the values of a parameter sweep with ` / `, write `TO` for a timeout, and use thousands separators.
 - **What the proofs look like:** classify the proofs, one bullet per category with a bold name, and name the lemma that carries each proof.
-- **DAGs:** one `###` subsection and one `flowchart BT` per proof, with node ids taken from the ledger.
+- **DAGs:** required in every report. A suite report draws the DAG of every task it summarizes, rebuilt from that task's `proof-ledger*.json`; pointing to the task reports is not enough.
+  - One `###` subsection and one `flowchart BT` per proof, with node ids taken from the ledger.
   - Label each node `id: statement`, abbreviated with `≤ ≠ ∧ ∨ ¬ → ∀ ∃`.
   - Draw a family of lemmas as a single `[[id (×N): statement]]` node.
   - Mark an abstraction on the obligation it applies to, as a last label line `abs: <kind> <signal>`.
