@@ -18,9 +18,9 @@ and executable SHA-256.
 
 ```sh
 .venv/bin/python -m unittest discover -s tests -v
-.venv/bin/python -m unittest discover -s ../../accelerate-sva-proofs/tests -v
+.venv/bin/python -m unittest discover -s ../../harness/accelerate-sva-proofs/tests -v
 .venv/bin/python validation/validate_pi.py
-python3 campaign.py prepare --run-root ../runs/campaign
+python3 campaign.py prepare --run-root ../../results/campaign
 ```
 
 For the lean-ctx compression round trip, verify the probe:
@@ -33,8 +33,8 @@ node validation/lean_ctx_roundtrip.mjs
 
 ```sh
 export OPENROUTER_API_KEY='...'
-python3 campaign.py run --run-root ../runs/campaign
-python3 report.py --checkpoint ../runs/campaign/checkpoint.json
+python3 campaign.py run --run-root ../../results/campaign
+python3 report.py --checkpoint ../../results/campaign/checkpoint.json
 ```
 
 The runner uses two task workers, 12 minutes per task, 120 seconds per verifier

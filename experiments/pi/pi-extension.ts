@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 
 type Json = Record<string, any>;
 const here=resolve(import.meta.dirname);
-const runRoot=resolve(process.env.SVA_RUN_ROOT || join(here,"../runs"));
+const runRoot=resolve(process.env.SVA_RUN_ROOT || join(here,"../../results"));
 const task=process.env.SVA_TASK_ID || "";
 const cfg=JSON.parse(readFileSync(join(runRoot,"checkpoint.json"),"utf8")).config;
 const python=join(here,".venv/bin/python");

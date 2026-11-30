@@ -35,6 +35,6 @@ __pycache__/
 tools/
 
 # Original upstream dataset snapshots
-/datasets/raw/
+/data/raw/
 
-experiments/runs/
+/results/

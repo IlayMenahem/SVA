@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
-JGLIB = PACKAGE_ROOT.parents[1] / "jasper-utils" / "tcl" / "jglib.tcl"
+JGLIB = PACKAGE_ROOT.parents[1] / "harness" / "jasper-utils" / "tcl" / "jglib.tcl"
 KIND_TCL = PACKAGE_ROOT / "kind.tcl"
 sys.path.insert(0, str(PACKAGE_ROOT))
 

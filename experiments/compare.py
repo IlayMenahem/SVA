@@ -6,9 +6,9 @@ Claude with the harness (the accelerate-sva-proofs skill and jasper-utils) and C
 
 Usage, from experiments/:
 
-    nohup ./compare.py runs/<run> --from runs/<previous run> > runs/<run>/compare.out 2>&1 &
-    ./compare.py runs/<run>                       # restart: keeps run.json files and live runs
-    ./compare.py runs/<run> --from runs/<prev> --hosts vlsi-72 vlsi-75 --prepare-only
+    nohup ./compare.py ../results/<run> --from ../results/<previous run> > ../results/<run>/compare.out 2>&1 &
+    ./compare.py ../results/<run>                       # restart: keeps run.json files and live runs
+    ./compare.py ../results/<run> --from ../results/<prev> --hosts vlsi-72 vlsi-75 --prepare-only
 
 The first call copies dataset, tasks (with their merged sweeps and baselines), hosts,
 max_per_host, remote_sources, baseline_source and context from <previous run>/run.json, and

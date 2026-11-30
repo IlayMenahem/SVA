@@ -1,5 +1,5 @@
 {
-  "run_dir": "experiments/runs/2026-10-25-claude-opus55-lrgmin-hard-sota-baselines",
+  "run_dir": "results/2026-10-25-claude-opus55-lrgmin-hard-sota-baselines",
   "instances": [
     {
       "id": "buffer-32",

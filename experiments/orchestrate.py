@@ -3,11 +3,11 @@
 
 A comparison of Claude with and without the harness runs two of these at once; see compare.py.
 
-Usage, from experiments/ after writing runs/<run>/run.json:
+Usage, from experiments/ after writing ../results/<run>/run.json:
 
-    nohup ./orchestrate.py runs/<run> > runs/<run>/orchestrator.out 2>&1 &
-    ./orchestrate.py runs/<run> --prepare-only   # build tasks/ only, launch nothing
-    ./orchestrate.py runs/<run> buffer ex1       # only tasks whose names start with these
+    nohup ./orchestrate.py ../results/<run> > ../results/<run>/orchestrator.out 2>&1 &
+    ./orchestrate.py ../results/<run> --prepare-only   # build tasks/ only, launch nothing
+    ./orchestrate.py ../results/<run> buffer ex1       # only tasks whose names start with these
 
 run.json (the # notes are explanation, not JSON; only dataset, prompt, remote_root and tasks
 are required):
@@ -30,7 +30,7 @@ are required):
         "buffer": {
           "title": "buffer",                            # fills <Task name>; default: the key
           "variants": ["buffer_32", "buffer_64"],       # sizes merged into one sweep; default [key]
-          "files": ["datasets/raw/.../buffer_32.sv"],   # repo-relative files or dirs copied to bench/
+          "files": ["data/raw/.../buffer_32.sv"],   # repo-relative files or dirs copied to bench/
           "baselines": {"buffer_32": "12.1 s"},         # previous results; agents never re-run them
           "host": "vlsi",                               # default: round-robin over hosts
           "context": "Markdown appended to this task's CONTEXT.md."
@@ -38,9 +38,9 @@ are required):
       }
     }
 
-Each task directory runs/<run>/tasks/<task>/ gets bench/, prompt.md (the run prompt with its
+Each task directory results/<run>/tasks/<task>/ gets bench/, prompt.md (the run prompt with its
 placeholders filled, plus the isolation and reporting rules), CONTEXT.md and, when harness is
-true, copies of accelerate-sva-proofs/ and jasper-utils/. The agent writes log.jsonl (its
+true, copies of harness/accelerate-sva-proofs/ and harness/jasper-utils/. The agent writes log.jsonl (its
 transcript) and REPORT.md there.
 
 Scheduling: at most max_per_host agents run per host, and resumed agents go before fresh ones.
@@ -94,7 +94,7 @@ BACKEND_DEFAULTS: Mapping[str, tuple[str, str]] = {
 FINISHED: tuple[str, ...] = ("done", "failed")
 RESUMABLE: tuple[str, ...] = ("pending", "paused", "exited")
 REQUIRED_RUN_KEYS: tuple[str, ...] = ("dataset", "prompt", "remote_root", "tasks")
-REPORT_FORMAT: str = "accelerate-sva-proofs/references/reporting.md"
+REPORT_FORMAT: str = "harness/accelerate-sva-proofs/references/reporting.md"
 HARNESS_FOLDERS: tuple[str, ...] = ("accelerate-sva-proofs", "jasper-utils")
 RUN_KEYS: frozenset[str] = frozenset(
     {
@@ -115,8 +115,7 @@ TASK_KEYS: frozenset[str] = frozenset(
 )
 PROVENANCE_PATHS: tuple[str, ...] = (
     "experiments/orchestrate.py",
-    "accelerate-sva-proofs",
-    "jasper-utils",
+    "harness",
 )
 COPY_IGNORE = shutil.ignore_patterns("__pycache__", ".DS_Store", ".git")
 
@@ -539,7 +538,7 @@ def prepare_task(run: Run, task: Task) -> None:
             shutil.copy2(src, dst)
     if run.harness:
         for folder in HARNESS_FOLDERS:
-            shutil.copytree(REPO / folder, d / folder, ignore=COPY_IGNORE)
+            shutil.copytree(REPO / "harness" / folder, d / folder, ignore=COPY_IGNORE)
 
     (d / "prompt.md").write_text(render_prompt(run, task))
     (d / "CONTEXT.md").write_text(render_context(run, task))

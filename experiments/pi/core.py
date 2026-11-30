@@ -15,10 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
-BENCH = REPO / "datasets/raw/large-lemma-miners/benchmarks/hard"
-SKILL = REPO / "accelerate-sva-proofs"
+BENCH = REPO / "data/raw/large-lemma-miners/benchmarks/hard"
+SKILL = REPO / "harness/accelerate-sva-proofs"
 EBMC = ROOT.parent / "ebmc/hw-cbmc/src/ebmc/ebmc"
-RUNS = ROOT.parent / "runs"
+RUNS = REPO / "results"
 
 
 def digest(path):

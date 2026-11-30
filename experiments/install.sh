@@ -5,7 +5,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EBMC_DIR="$HERE/ebmc/hw-cbmc"
 EBMC_TAG="ebmc-6.0"
-BENCH_DIR="$HERE/../datasets/raw/large-lemma-miners"
+BENCH_DIR="$HERE/../data/raw/large-lemma-miners"
 BENCH_REV="ffc5b03e28b7b352621ff4811fa1dfd4edfad989"
 BREW="${HOMEBREW_PREFIX:-/opt/homebrew}"
 
