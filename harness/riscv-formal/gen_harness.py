@@ -90,29 +90,6 @@ CHECKER_PATCHES: dict[str, tuple[tuple[str, str], ...]] = {
     "rvfi_fault_check.sv": (("\t\t\t\telse begin end\n", ""),),
 }
 
-# Unbounded property for checks whose stock assertion is only meaningful with a bounded
-# `check` cycle (a free `check` right after reset trivially falsifies it).
-LIVE_ASSERTS: dict[str, tuple[tuple[str, str], ...]] = {
-    "liveness": (
-        (
-            "live_next_insn",
-            (
-                "@(posedge clock) disable iff (checker_inst.reset) "
-                "trig |-> s_eventually checker_inst.found_next_insn"
-            ),
-        ),
-    ),
-    "hang": (
-        (
-            "live_retire",
-            (
-                "@(posedge clock) disable iff (checker_inst.reset) "
-                "1'b1 |-> s_eventually checker_inst.okay"
-            ),
-        ),
-    ),
-}
-
 RAND_CONST = re.compile(r"`rvformal_rand_const_reg\s*(?:\[[^\]]*\])?\s*(\w+)\s*;")
 SECTION = re.compile(r"^\[(.*)\]$")
 FILE_SECTION = re.compile(r"file (.+)$")
@@ -129,7 +106,6 @@ set rvf_clock {clock}
 set rvf_reset {reset}
 set rvf_rigid {{{rigid}}}
 set rvf_target_kind {kind}
-set rvf_live {{{live}}}
 set rvf_home $::env(RVF_HARNESS)
 source $rvf_home/common.tcl
 """
@@ -194,7 +170,6 @@ class Instance:
     checker: str
     rigid: tuple[str, ...]
     target_kind: str
-    live: tuple[tuple[str, str], ...]
     top: str
     clock: str
 
@@ -391,7 +366,6 @@ def run_genchecks(rvf_src: Path, core: str, work: Path) -> list[Path]:
 
 def write_setup(directory: Path, core: str, instance: Instance) -> None:
     """Write the instance's setup.tcl."""
-    live = " ".join(f"{{{name}}} {{{expr}}}" for name, expr in instance.live)
     directory.joinpath("setup.tcl").write_text(
         SETUP_TCL.format(
             core=core,
@@ -402,7 +376,6 @@ def write_setup(directory: Path, core: str, instance: Instance) -> None:
             reset="reset",
             rigid=" ".join(instance.rigid),
             kind=instance.target_kind,
-            live=live,
         )
     )
 
@@ -437,15 +410,13 @@ def genchecks_instance(
         patched_text = patched(checker_text, CHECKER_PATCHES[checker], checker)
         directory.joinpath(checker).write_text(patched_text)
 
-    live = LIVE_ASSERTS.get(CHANNEL_SUFFIX.sub("", name), ())
     is_cover = sections["options"].startswith("mode cover") or name == "cover"
     instance = Instance(
         name=name,
         group=group,
         checker=checker,
         rigid=rigid_signals(checker_text),
-        target_kind="cover" if is_cover and not live else "assert",
-        live=live,
+        target_kind="cover" if is_cover else "assert",
         top="rvfi_testbench",
         clock="clock",
     )
@@ -494,7 +465,6 @@ def testbench_instance(
         checker=checker,
         rigid=rigid_signals(checker_text),
         target_kind="assert",
-        live=(),
         top="testbench",
         clock=bench.clock,
     )
@@ -540,7 +510,6 @@ def generate(core: str, rvf_src: Path, out: Path) -> list[Instance]:
             "checker": i.checker,
             "rigid": list(i.rigid),
             "target_kind": i.target_kind,
-            "live": [name for name, _ in i.live],
             "top": i.top,
         }
         for i in instances

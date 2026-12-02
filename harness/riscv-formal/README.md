@@ -12,8 +12,8 @@ Inputs: YosysHQ/riscv-formal @c992aa61, lowRISC/ibex @4dd3932a (CHERIoT-merged s
 
 - `gen_harness.py --core <core> --rvf-src <riscv-formal checkout> --out <dir>`: (re)writes `<dir>` with
   `common.tcl`, the core's files, `instances/<name>/` and `instances.json` (group, checker, rigid
-  signals, target kind, liveness assertions, top module). Needs Python >= 3.9 (genchecks.py).
-- `common.tcl`: analyze, elaborate, clock, reset, rigid constants, liveness assertions, `rvf_targets`.
+  signals, target kind, top module). Needs Python >= 3.9 (genchecks.py).
+- `common.tcl`: analyze, elaborate, clock, reset, rigid constants, `rvf_targets`.
 - `cores/<core>/checks.cfg`: genchecks configuration. `cores/<core>/core.tcl`: `rvf_core_incdirs` and
   `rvf_analyze_core`. Ibex also has `wrapper.sv` and `ibex.f`.
 
@@ -28,8 +28,7 @@ prove -property [rvf_targets]
 ```
 
 `setup.tcl` never calls `prove` and sets no engines or limits. `rvf_targets` returns the instance's
-asserts; for `cover` and `csrc_hpm_*` (no assertion) the checker's covers; for `liveness` and `hang` the
-liveness assertion of `common.tcl`.
+stock asserts; for `cover` and `csrc_hpm_*` (no assertion) the checker's covers.
 
 ## Semantics
 
@@ -46,15 +45,14 @@ liveness assertion of `common.tcl`.
 
 ## Deviations from stock riscv-formal
 
-1. `liveness` and `hang` use an unbounded liveness assertion instead of the stock bounded one, which a free
-   `check` right after reset falsifies:
-   `trig |-> s_eventually checker_inst.found_next_insn` and `1'b1 |-> s_eventually checker_inst.okay`,
-   under `disable iff (checker_inst.reset)` and the core's fairness define.
-2. `rvfi_hang_check.sv` and `rvfi_fault_check.sv` are patched copies (Jasper parser; logic unchanged).
-3. Hand-written testbenches (`imem`, `dmem`, `complete`) take `reset` as an input instead of an
+The checks, their assertions and assumptions are the stock ones (YosysHQ/riscv-formal @c992aa61, a fresh
+clone; no premises are added). The harness differs only where Jasper or the generator requires it:
+
+1. `rvfi_hang_check.sv` and `rvfi_fault_check.sv` are patched copies (Jasper parser; logic unchanged).
+2. Hand-written testbenches (`imem`, `dmem`, `complete`) take `reset` as an input instead of an
    initial-value register. PicoRV32's `complete.sv` also loses a trailing port comma.
-4. Added `[depth]` entries so genchecks emits every applicable check (e.g. `ill`, `hang`,
-   `causal_mem`, `causal_io` for PicoRV32; `[defines hang]` with the core's fairness define).
+3. Added `[depth]` entries so genchecks emits every applicable check (e.g. `ill`, `hang`, `causal_mem`,
+   `causal_io` for PicoRV32); `mode prove` in `[options]` selects the unbounded form.
 
 ## Cores
 
@@ -86,6 +84,8 @@ Not generated for Ibex: `complete`, `imem`, `dmem` (riscv-formal has no Ibex tes
 Found in a 15 s smoke run of every instance (2026-12-02). They come from the cores' RVFI or from the stock
 checkers in unbounded mode, not from Jasper's engines:
 
+- `liveness`, `hang` (all cores): falsified at depth 1; the stock assertions are meant for a `check` at
+  cycle N, and in unbounded mode `check` may be high right after reset.
 - `unique` (all cores): `check` is a free input in unbounded mode and may be high before any `trig`.
 - `csrc_any` (NERV, Ibex): a CSR write in one `check` cycle is not shadowed for a later `check` cycle; on
   Ibex also a trapping `csrrw mscratch` in U-mode, which the checker shadows as executed.

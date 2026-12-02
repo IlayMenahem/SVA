@@ -1,8 +1,8 @@
 # common.tcl: shared setup of every riscv-formal instance of one core.
 # Sourced by instances/<name>/setup.tcl, which first sets rvf_core, rvf_inst, rvf_group, rvf_top,
-# rvf_clock, rvf_reset, rvf_rigid, rvf_target_kind, rvf_live and rvf_home (the core's harness
-# directory). It analyzes, elaborates, sets clock and reset, holds the anyconst registers rigid and
-# declares the unbounded liveness assertions. It never calls prove.
+# rvf_clock, rvf_reset, rvf_rigid, rvf_target_kind and rvf_home (the core's harness
+# directory). It analyzes, elaborates, sets clock and reset and holds the anyconst registers rigid.
+# It never calls prove.
 #
 # Environment:
 #   RVF_HARNESS   the core's harness directory (contains this file, core.tcl, instances/)
@@ -38,26 +38,16 @@ foreach sig $rvf_rigid {
     lappend rvf_rigid_names [jgu::rigid $sig]
 }
 
-# Unbounded liveness assertions (liveness, hang); see README.
-foreach {name expr} $rvf_live {
-    assert -name $name $expr
-}
-
-# Target properties of this instance: the asserts (the covers for cover and csrc_hpm, whose
-# checkers have no assertion; the rvf_live assertions for liveness and hang).
+# Target properties of this instance: the stock asserts (the covers for cover and csrc_hpm, whose
+# checkers have no assertion).
 proc rvf_targets {} {
-    global rvf_target_kind rvf_live
+    global rvf_target_kind
     if {$rvf_target_kind eq "cover"} {
         set covers {}
         foreach c [jgu::props cover] {
             if {![string match *:precondition* $c]} { lappend covers $c }
         }
         return $covers
-    }
-    if {[llength $rvf_live]} {
-        set targets {}
-        foreach {name expr} $rvf_live { lappend targets [lindex [jgu::props assert $name] 0] }
-        return $targets
     }
     return [jgu::props assert]
 }
