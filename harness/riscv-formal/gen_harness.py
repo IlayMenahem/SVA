@@ -113,6 +113,53 @@ LIVE_ASSERTS: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
+# Extra premises (premises.sv) per check: the stock checkers assume a single check cycle after
+# the trigger, and a proof of the unbounded form also needs the order or counter not to wrap.
+PREMISES: dict[str, tuple[str, ...]] = {
+    "unique": ("check_after_trig", "order_nowrap"),
+    "csrc_any": ("check_once", "csr_no_trap"),
+    "csrc_zero": ("check_once",),
+    "csrc_inc": ("check_once", "csr_no_trap", "csr_monotonic", "counter_nowrap"),
+    "csrc_upcnt": ("check_once", "csr_no_trap", "counter_nowrap", "counter_enabled"),
+}
+
+PREMISE_BINDS: dict[str, str] = {
+    "check_once": (
+        "bind rvfi_testbench rvf_check_once rvf_p_check_once "
+        "(.clock(clock), .reset(checker_inst.reset), .check(check));"
+    ),
+    "check_after_trig": (
+        "bind rvfi_testbench rvf_check_after_trig rvf_p_check_after_trig "
+        "(.clock(clock), .reset(checker_inst.reset), .check(check), .trig(trig));"
+    ),
+    "order_nowrap": (
+        "bind rvfi_testbench rvf_order_nowrap rvf_p_order_nowrap "
+        "(.clock(clock), .order(rvfi_order[63:0]));"
+    ),
+    "csr_monotonic": (
+        "bind rvfi_testbench rvf_csr_monotonic #(.WIDTH(`RISCV_FORMAL_XLEN)) rvf_p_csr_monotonic "
+        "(.clock(clock), .reset(checker_inst.reset), "
+        ".write(checker_inst.csr_write_valid && checker_inst.csr_insn_under_test), "
+        ".wdata(checker_inst.csr_insn_wdata), .rdata(checker_inst.csr_insn_rdata));"
+    ),
+    "csr_no_trap": (
+        "bind rvfi_testbench rvf_csr_no_trap rvf_p_csr_no_trap "
+        "(.clock(clock), .reset(checker_inst.reset), "
+        ".csr_insn(checker_inst.csr_insn_valid && checker_inst.csr_insn_under_test), "
+        ".trap(rvfi_trap[0]));"
+    ),
+    "counter_enabled": (
+        "bind rvfi_testbench rvf_assume_condition rvf_p_counter_enabled "
+        "(.clock(clock), .condition({enabled}));"
+    ),
+    "counter_nowrap": (
+        "bind rvfi_testbench rvf_counter_nowrap #(.WIDTH(`RISCV_FORMAL_XLEN)) rvf_p_counter_nowrap "
+        "(.clock(clock), .counter({counter}));"
+    ),
+}
+
+CSRC_NAME = re.compile(r"^csrc_[a-z]+_(\w+?)_ch\d+$")
+
 RAND_CONST = re.compile(r"`rvformal_rand_const_reg\s*(?:\[[^\]]*\])?\s*(\w+)\s*;")
 SECTION = re.compile(r"^\[(.*)\]$")
 FILE_SECTION = re.compile(r"file (.+)$")
@@ -177,12 +224,18 @@ class CoreSpec:
         unit_includes: files included at the end of every genchecks top file (wrapper, core).
         excluded_groups: property groups not applicable to the core.
         testbenches: hand-written testbench instances.
+        counters: low XLEN bits of each counter CSR under test, as an expression in the scope of
+            rvfi_testbench (for the counter_nowrap premise).
+        counter_enables: per counter CSR, an expression that is true while the counter is not
+            inhibited (counter_enabled premise; omitted for cores without mcountinhibit).
     """
 
     name: str
     unit_includes: tuple[str, ...]
     excluded_groups: frozenset[int]
     testbenches: tuple[Testbench, ...]
+    counters: dict[str, str]
+    counter_enables: dict[str, str]
 
 
 @dataclass(frozen=True)
@@ -197,6 +250,7 @@ class Instance:
     live: tuple[tuple[str, str], ...]
     top: str
     clock: str
+    premises: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -229,6 +283,11 @@ CORES: dict[str, CoreSpec] = {
         name="nerv",
         unit_includes=("wrapper.sv", "nerv.sv"),
         excluded_groups=frozenset({MULDIV_GROUP, INSN_COMPRESSED_GROUP}),
+        counters={
+            csr: f"wrapper.uut.csr_{csr}_value"
+            for csr in ("mcycle", "minstret", "mhpmcounter5")
+        },
+        counter_enables={},
         testbenches=(
             Testbench(
                 name="imem",
@@ -255,6 +314,14 @@ CORES: dict[str, CoreSpec] = {
         unit_includes=("wrapper.sv",),
         excluded_groups=frozenset({INSN_BITMANIP_GROUP}),
         testbenches=(),
+        counters={
+            csr: f"wrapper.uut.u_ibex_core.cs_registers_i.mhpmcounter[{index}][31:0]"
+            for csr, index in (("mcycle", 0), ("minstret", 2), ("mhpmcounter3", 3))
+        },
+        counter_enables={
+            csr: f"!wrapper.uut.u_ibex_core.cs_registers_i.mcountinhibit[{index}]"
+            for csr, index in (("mcycle", 0), ("minstret", 2), ("mhpmcounter3", 3))
+        },
     ),
     "picorv32": CoreSpec(
         name="picorv32",
@@ -286,6 +353,8 @@ CORES: dict[str, CoreSpec] = {
                 ("@isa_rv32ic", "complete_tb.sv", "picorv32.v"),
             ),
         ),
+        counters={},
+        counter_enables={},
     ),
 }
 
@@ -389,6 +458,39 @@ def run_genchecks(rvf_src: Path, core: str, work: Path) -> list[Path]:
     return sorted((core_dir / "checks").glob("*.sby"))
 
 
+def premise_binds(name: str, spec: CoreSpec) -> tuple[tuple[str, ...], str]:
+    """The premises of an instance and the SystemVerilog that binds them (empty if none).
+
+    Raises:
+        SystemExit: a counter premise for a CSR without a counter expression in the core spec.
+    """
+    base = CHANNEL_SUFFIX.sub("", name)
+    premises = next(
+        (
+            p
+            for check, p in PREMISES.items()
+            if base == check or base.startswith(f"{check}_")
+        ),
+        (),
+    )
+    if not premises:
+        return (), ""
+    csr_match = CSRC_NAME.match(name)
+    csr = csr_match.group(1) if csr_match else ""
+    if "counter_nowrap" in premises and csr not in spec.counters:
+        raise SystemExit(f"{spec.name}: no counter expression for {csr} ({name})")
+    if csr not in spec.counter_enables:
+        premises = tuple(p for p in premises if p != "counter_enabled")
+    binds = [
+        PREMISE_BINDS[p]
+        .replace("{counter}", spec.counters.get(csr, ""))
+        .replace("{enabled}", spec.counter_enables.get(csr, ""))
+        for p in premises
+    ]
+
+    return premises, includes_text(("premises.sv",)) + "\n".join(binds) + "\n"
+
+
 def write_setup(directory: Path, core: str, instance: Instance) -> None:
     """Write the instance's setup.tcl."""
     live = " ".join(f"{{{name}}} {{{expr}}}" for name, expr in instance.live)
@@ -427,8 +529,9 @@ def genchecks_instance(
     top_text = files.pop(f"{name}.sv")
     for file_name, body in files.items():
         directory.joinpath(file_name).write_text(body)
+    premises, binds = premise_binds(name, spec)
     directory.joinpath(f"{name}.sv").write_text(
-        top_text + includes_text(spec.unit_includes)
+        top_text + includes_text(spec.unit_includes) + binds
     )
 
     checker = next(i for i in INCLUDE.findall(top_text) if i.endswith("_check.sv"))
@@ -448,6 +551,7 @@ def genchecks_instance(
         live=live,
         top="rvfi_testbench",
         clock="clock",
+        premises=premises,
     )
     write_setup(directory, spec.name, instance)
 
@@ -497,6 +601,7 @@ def testbench_instance(
         live=(),
         top="testbench",
         clock=bench.clock,
+        premises=(),
     )
     write_setup(directory, spec.name, instance)
 
@@ -504,8 +609,9 @@ def testbench_instance(
 
 
 def copy_core_files(core: str, out: Path) -> None:
-    """Copy common.tcl and the core's files (except checks.cfg) into the harness root."""
-    shutil.copy(HERE / "common.tcl", out / "common.tcl")
+    """Copy common.tcl, premises.sv and the core's files (except checks.cfg) into the harness root."""
+    for shared in ("common.tcl", "premises.sv"):
+        shutil.copy(HERE / shared, out / shared)
     for source in (HERE / "cores" / core).iterdir():
         if source.name != "checks.cfg":
             shutil.copy(source, out / source.name)
@@ -542,6 +648,7 @@ def generate(core: str, rvf_src: Path, out: Path) -> list[Instance]:
             "target_kind": i.target_kind,
             "live": [name for name, _ in i.live],
             "top": i.top,
+            "premises": list(i.premises),
         }
         for i in instances
     }
