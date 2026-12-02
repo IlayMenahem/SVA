@@ -5,6 +5,7 @@ install.sh   installs EBMC 6.0, the Pi harness, and the Large Lemma Miners bench
 ebmc/        EBMC build (hw-cbmc, gitignored) and the recorded setup (setup.json)
 pi/          Pi + lean-ctx campaign harness, its config, tests, and validation probes
 dag_explorer/  builds the proof DAG website
+rvf_baseline/  plain-Jasper baseline of the riscv-formal hard checks, one session per instance
 ```
 
 Run outputs go in `../results/`, one folder per run (gitignored).
