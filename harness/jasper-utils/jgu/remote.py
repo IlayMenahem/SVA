@@ -52,6 +52,7 @@ MULTIPLEX_OPTIONS = (
     "-o",
     "ControlPath=~/.ssh/jgu-%C",
 )
+KEEPALIVE_OPTIONS = ("-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=6")
 
 
 @dataclass(frozen=True)
@@ -123,7 +124,12 @@ def parse_env(pairs: Sequence[str]) -> tuple[tuple[str, str], ...]:
 
 def ssh_options() -> tuple[str, ...]:
     multiplex = os.environ.get("JGU_SSH_MUX", "1") != "0"
-    return ("-o", "BatchMode=yes", *(MULTIPLEX_OPTIONS if multiplex else ()))
+    return (
+        "-o",
+        "BatchMode=yes",
+        *KEEPALIVE_OPTIONS,
+        *(MULTIPLEX_OPTIONS if multiplex else ()),
+    )
 
 
 def ssh_argv(host: str, remote: Sequence[str], stdin_null: bool = True) -> list[str]:

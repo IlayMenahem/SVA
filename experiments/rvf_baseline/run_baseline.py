@@ -53,6 +53,7 @@ DEFAULT_MIN_MEM_GB = 8.0
 DEFAULT_REMOTE_ROOT = "rvf_baseline_1202"
 MEMORY_RETRY_S = 60
 SSH_TIMEOUT_S = 20
+JGU_GRACE_S = 600
 FREE_AVAILABLE_COLUMN = 6
 SESSION_TIMEOUT_EXIT = 124
 
@@ -304,18 +305,26 @@ def run_session(job: Job, host: str, settings: Settings) -> SessionResult:
         "--out",
         str(out.relative_to(settings.run_dir)),
     ]
-    completed = subprocess.run(
-        command,
-        cwd=settings.run_dir,
-        env=jgu_env(host, settings.remote_root),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=settings.run_dir,
+            env=jgu_env(host, settings.remote_root),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=settings.session_timeout_s + JGU_GRACE_S,
+        )
+        stdout, stderr = completed.stdout, completed.stderr
+    except subprocess.TimeoutExpired:
+        stdout, stderr = (
+            "",
+            f"jgu run did not return within the session limit + {JGU_GRACE_S} s",
+        )
     log_path = out / "jg.log"
     log = log_path.read_text(errors="replace") if log_path.exists() else ""
 
-    return session_result(job, host, run, log, completed.stdout, completed.stderr)
+    return session_result(job, host, run, log, stdout, stderr)
 
 
 def acquire_host(
