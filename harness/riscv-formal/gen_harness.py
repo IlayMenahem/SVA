@@ -262,6 +262,21 @@ CORES: dict[str, CoreSpec] = {
             ),
         ),
     ),
+    "toooba": CoreSpec(
+        name="toooba",
+        unit_includes=("wrapper.sv",),
+        excluded_groups=frozenset(
+            {
+                CSR_GROUP,
+                BUS_GROUP,
+                INSN_BITMANIP_GROUP,
+                FAULT_GROUP,
+                CSR_ILL_CONST_GROUP,
+                BUS_IO_GROUP,
+            }
+        ),
+        testbenches=(),
+    ),
 }
 
 

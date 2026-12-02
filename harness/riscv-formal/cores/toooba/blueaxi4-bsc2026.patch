@@ -1,0 +1,64 @@
+diff --git a/AXI4/AXI4_Utils_Basics.bsv b/AXI4/AXI4_Utils_Basics.bsv
+index 671b85d..26429e3 100644
+--- a/AXI4/AXI4_Utils_Basics.bsv
++++ b/AXI4/AXI4_Utils_Basics.bsv
+@@ -181,12 +181,13 @@ endmodule
+ module monitorAXI4_Master #(AXI4_Master#(a, b, c, d, e, f, g, h) master)
+                            (Monitored#( AXI4_Master#(a, b, c, d, e, f, g, h)
+                                       , AXI4_Events));
+-  function f (x) = tuple2(True, isLast(x));
++  function fw (x) = tuple2(True, isLast(x));
++  function fr (x) = tuple2(True, isLast(x));
+   let awMonitor <- monitorSource(master.aw);
+-  let  wMonitor <- monitorSourceWith(master.w, f);
++  let  wMonitor <- monitorSourceWith(master.w, fw);
+   let  bMonitor <- monitorSink(master.b);
+   let arMonitor <- monitorSource(master.ar);
+-  let  rMonitor <- monitorSinkWith(master.r, f);
++  let  rMonitor <- monitorSinkWith(master.r, fr);
+   interface ifc = interface AXI4_Master;
+     interface aw = awMonitor.ifc;
+     interface  w = wMonitor.ifc;
+@@ -208,12 +209,13 @@ endmodule
+ module monitorAXI4_Slave #(AXI4_Slave#(a, b, c, d, e, f, g, h) slave)
+                           (Monitored#( AXI4_Slave#(a, b, c, d, e, f, g, h)
+                                      , AXI4_Events));
+-  function f (x) = tuple2(True, isLast(x));
++  function fw (x) = tuple2(True, isLast(x));
++  function fr (x) = tuple2(True, isLast(x));
+   let awMonitor <- monitorSink(slave.aw);
+-  let  wMonitor <- monitorSinkWith(slave.w, f);
++  let  wMonitor <- monitorSinkWith(slave.w, fw);
+   let  bMonitor <- monitorSource(slave.b);
+   let arMonitor <- monitorSink(slave.ar);
+-  let  rMonitor <- monitorSourceWith(slave.r, f);
++  let  rMonitor <- monitorSourceWith(slave.r, fr);
+   interface ifc = interface AXI4_Slave;
+     interface aw = awMonitor.ifc;
+     interface  w = wMonitor.ifc;
+diff --git a/AXI4Lite/AXI4Lite_Interconnect.bsv b/AXI4Lite/AXI4Lite_Interconnect.bsv
+index b717a92..dffc3c1 100644
+--- a/AXI4Lite/AXI4Lite_Interconnect.bsv
++++ b/AXI4Lite/AXI4Lite_Interconnect.bsv
+@@ -112,13 +112,16 @@ module mkAXI4LiteBus #(
+   end
+ 
+   // connect with TwoWay buses
+-  let wrapMaster = composeMWithInteger ( wrapMaster_SingleReq
+-                                       , wrapMaster_WithIndex );
+-  let wrapSlave = wrapSlave_HandleRouteBack;
++  let wrapMasterW = composeMWithInteger ( wrapMaster_SingleReq
++                                        , wrapMaster_WithIndex );
++  let wrapMasterR = composeMWithInteger ( wrapMaster_SingleReq
++                                        , wrapMaster_WithIndex );
++  let wrapSlaveW = wrapSlave_HandleRouteBack;
++  let wrapSlaveR = wrapSlave_HandleRouteBack;
+   mkTwoWayBusNoRoute
+-    (route, indexToOneHot, wrapMaster, wrapSlave, write_masters, write_slaves);
++    (route, indexToOneHot, wrapMasterW, wrapSlaveW, write_masters, write_slaves);
+   mkTwoWayBusNoRoute
+-    (route, indexToOneHot, wrapMaster, wrapSlave, read_masters, read_slaves);
++    (route, indexToOneHot, wrapMasterR, wrapSlaveR, read_masters, read_slaves);
+ 
+ endmodule
+ 

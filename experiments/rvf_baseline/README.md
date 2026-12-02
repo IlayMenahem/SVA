@@ -14,13 +14,17 @@ must contain the read-only sources:
 src/riscv-formal   YosysHQ/riscv-formal @c992aa61
 src/ibex           lowRISC/ibex @4dd3932a (CHERIoT-merged snapshot)
 src/picorv32       picorv32.v from YosysHQ/picorv32 @ef203c2b
+src/toooba         Verilog_RTL/ and bsc_lib/ from harness/riscv-formal/cores/toooba/build_verilog.sh
 ```
+
+A Toooba session needs about 10 GB of memory and 1 min of elaboration, and its prove wall time can exceed
+the limit (a 120 s limit gave about 260 s).
 
 Generate the harnesses into the run directory (from the repository root):
 
 ```sh
 RUN=results/2026-12-02-rvf-baseline
-for core in nerv ibex picorv32; do
+for core in nerv ibex picorv32 toooba; do
   python3.12 harness/riscv-formal/gen_harness.py --core $core \
       --rvf-src <local riscv-formal checkout @c992aa61> --out $RUN/harness/$core
 done
@@ -30,7 +34,7 @@ done
 
 ```sh
 nohup python3.12 experiments/rvf_baseline/run_baseline.py --run-dir $RUN \
-    --cores nerv,ibex,picorv32 > $RUN/driver.out 2>&1 &
+    --cores nerv,ibex,picorv32,toooba > $RUN/driver.out 2>&1 &
 ```
 
 Defaults: `--time-limit 900`, session wall limit 900 + `--setup-allowance 1800` s, hosts

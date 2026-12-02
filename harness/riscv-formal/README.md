@@ -1,12 +1,12 @@
 # riscv-formal: unbounded JasperGold harness per core
 
 `gen_harness.py` turns the stock riscv-formal checks of one core into JasperGold instances, one per
-generated `.sby` plus the core's hand-written testbenches. Cores: NERV, Ibex, PicoRV32. Property
+generated `.sby` plus the core's hand-written testbenches. Cores: NERV, Ibex, PicoRV32, Toooba. Property
 groups are numbered as in `data/riscv-formal-hard-checks.md`; groups not applicable to a core are not
 generated.
 
 Inputs: YosysHQ/riscv-formal @c992aa61, lowRISC/ibex @4dd3932a (CHERIoT-merged snapshot), YosysHQ/picorv32
-@ef203c2b (`picorv32.v` only).
+@ef203c2b (`picorv32.v` only), CTSRD-CHERI/Toooba @190774cf (Verilog built by `cores/toooba/build_verilog.sh`).
 
 ## Files
 
@@ -79,6 +79,21 @@ The wrapper adds what Ibex's RVFI lacks:
 Not generated for Ibex: `complete`, `imem`, `dmem` (riscv-formal has no Ibex testbench for them) and
 `csrc_const`.
 
+**Toooba** (`cores/toooba/wrapper.sv`): CTSRD-CHERI/Toooba, the only Toooba with RVFI. Its builds are all
+CHERI (RV64ACDFIMSUxCHERI, capability instructions legal); checked against riscv-formal's rv64imc model,
+`nret 2` (superscalar width 2, CORE_SMALL, CACHE_TEST). The DUT is the bsc-generated `mkProc`, unchanged
+(including the two 2048-entry FIFOs of the RVFI-DII bridge, 2.8M of its 3.0M flop bits; elaboration takes
+about 1 min and 10 GB). RVFI is Toooba's RVFI-DII trace mapped field by field to riscv-formal channels;
+instructions are injected through RVFI-DII with free parcels. Memory and MMIO AXI4 ports see a subordinate
+with free timing, data and response codes that answers in request order; interrupt requests are free.
+RVFI-DII has no CSR, privilege-mode or memory-fault fields, so groups 6, 15 and 16 are not generated (8, 12
+and 18 are not applicable); `rvfi_mode`/`rvfi_ixl` are constants that no generated check reads. Not
+generated: `complete`, `imem`, `dmem` (no Toooba testbench).
+
+`build_verilog.sh` pins the Toooba commit and its submodules; with bsc 2026.07.1 it needs
+`blueaxi4-bsc2026.patch` (duplicated local functions in BlueAXI4) and `-incoherent-instance-matches` for
+`Dict.bsv`, neither of which changes the hardware.
+
 ## Known falsifications with the stock checks
 
 Found in a 15 s smoke run of every instance (2026-12-02). They come from the cores' RVFI or from the stock
@@ -95,5 +110,7 @@ checkers in unbounded mode, not from Jasper's engines:
 - `pc_fwd` (Ibex): Ibex records `pc_wdata` of a trapping instruction as the next sequential PC and sets
   `rvfi_intr` only for interrupts (also found in the 2026-10-14 Ibex campaign).
 - `complete` (PicoRV32): a retired FENCE is outside the rv32ic ISA model the stock testbench uses.
+- `insn_c_add_ch0` (Toooba, 120 s smoke run): Toooba traps on `c.add x0, x1`, a HINT the rv64ic model
+  executes.
 
 The 2026-11-26 NERV baseline has the same NERV falsifications.
