@@ -54,6 +54,9 @@ DEFAULT_REMOTE_ROOT = "rvf_baseline_1202"
 MEMORY_RETRY_S = 60
 SSH_TIMEOUT_S = 20
 JGU_GRACE_S = 600
+RESERVED_DIR = ".reserved"
+RUN_NAME_ATTEMPTS = 10
+RUN_NAME_TAKEN = "run names are never reused"
 FREE_AVAILABLE_COLUMN = 6
 SESSION_TIMEOUT_EXIT = 124
 
@@ -274,17 +277,47 @@ def available_memory_gb(host: str) -> float:
     return float(columns[FREE_AVAILABLE_COLUMN])
 
 
-def new_run_name(run_dir: Path, job: Job) -> str:
-    """A run name not used before in this run directory (jgu never reuses names)."""
-    stem = f"{job.core}-{job.instance}"
-    attempt = 1 + len(list((run_dir / "jgu-runs").glob(f"{stem}-r*")))
+def reserve_run_name(run_dir: Path, job: Job) -> str:
+    """Reserve a run name not used before in this run directory (jgu never reuses names).
 
-    return f"{stem}-r{attempt}"
+    A name is recorded under ``jgu-runs/.reserved`` before its session starts, so a
+    session killed before jgu fetches its outputs still uses up its name.
+    """
+    stem = f"{job.core}-{job.instance}"
+    runs = run_dir / "jgu-runs"
+    reserved = runs / RESERVED_DIR
+    reserved.mkdir(parents=True, exist_ok=True)
+    used = [*runs.glob(f"{stem}-r*"), *reserved.glob(f"{stem}-r*")]
+    attempt = 1 + max((int(p.name.rsplit("-r", 1)[1]) for p in used), default=0)
+    run = f"{stem}-r{attempt}"
+    (reserved / run).touch()
+
+    return run
 
 
 def run_session(job: Job, host: str, settings: Settings) -> SessionResult:
-    """Run one instance's Jasper session on a host and parse its outputs."""
-    run = new_run_name(settings.run_dir, job)
+    """Run one instance's Jasper session on a host and parse its outputs.
+
+    A run name already taken on the host (by a session whose outputs were never
+    fetched) is skipped for the next one, up to RUN_NAME_ATTEMPTS names.
+    """
+    result = run_named_session(
+        job, host, settings, reserve_run_name(settings.run_dir, job)
+    )
+    for _ in range(RUN_NAME_ATTEMPTS - 1):
+        if RUN_NAME_TAKEN not in result.error:
+            break
+        result = run_named_session(
+            job, host, settings, reserve_run_name(settings.run_dir, job)
+        )
+
+    return result
+
+
+def run_named_session(
+    job: Job, host: str, settings: Settings, run: str
+) -> SessionResult:
+    """Run one instance's Jasper session as jgu run ``run`` and parse its outputs."""
     out = settings.run_dir / "jgu-runs" / run
     command = [
         PYTHON,
