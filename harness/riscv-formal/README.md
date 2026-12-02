@@ -13,7 +13,6 @@ Inputs: YosysHQ/riscv-formal @c992aa61, lowRISC/ibex @4dd3932a (CHERIoT-merged s
 - `gen_harness.py --core <core> --rvf-src <riscv-formal checkout> --out <dir>`: (re)writes `<dir>` with
   `common.tcl`, the core's files, `instances/<name>/` and `instances.json` (group, checker, rigid
   signals, target kind, liveness assertions, top module). Needs Python >= 3.9 (genchecks.py).
-- `premises.sv`: premise modules (see Premises).
 - `common.tcl`: analyze, elaborate, clock, reset, rigid constants, liveness assertions, `rvf_targets`.
 - `cores/<core>/checks.cfg`: genchecks configuration. `cores/<core>/core.tcl`: `rvf_core_incdirs` and
   `rvf_analyze_core`. Ibex also has `wrapper.sv` and `ibex.f`.
@@ -56,28 +55,6 @@ liveness assertion of `common.tcl`.
    initial-value register. PicoRV32's `complete.sv` also loses a trailing port comma.
 4. Added `[depth]` entries so genchecks emits every applicable check (e.g. `ill`, `hang`,
    `causal_mem`, `causal_io` for PicoRV32; `[defines hang]` with the core's fairness define).
-5. Extra premises for `unique` and the stateful `csrc_*` checks (next section).
-
-## Premises
-
-The stock checkers were written for one `check` cycle N (and one `trig` cycle T <= N). With free `check` and
-`trig` some are false for reasons unrelated to the core, so `gen_harness.py` (`PREMISES`) binds assumptions
-from `premises.sv` into `rvfi_testbench` (listed per instance in `instances.json`, `premises`):
-
-| Premise | Statement | Checks |
-|---|---|---|
-| `check_after_trig` | `check` only at or after a `trig` cycle | unique |
-| `order_nowrap` | `rvfi_order` never reaches 2^64 - 1 | unique |
-| `check_once` | `check` is high in at most one cycle | csrc_any, csrc_zero, csrc_inc, csrc_upcnt |
-| `csr_no_trap` | a CSR instruction on the CSR under test does not trap (the checkers shadow it as executed) | csrc_any, csrc_inc, csrc_upcnt |
-| `csr_monotonic` | a write to the counter under test does not decrease it | csrc_inc |
-| `counter_nowrap` | the counter's low word never reaches all ones | csrc_inc, csrc_upcnt |
-| `counter_enabled` | the counter is not inhibited in `mcountinhibit` (Ibex; NERV has no `mcountinhibit`) | csrc_upcnt |
-
-The premises follow the counterexamples of the 2026-11-26 NERV campaign (unique P1/P2, csrc_any `p_any`,
-csrc_inc `p_mono`/`p_nowrap`, csrc_upcnt `p_nowrap`) and of a 2026-12-02 Ibex smoke run (a trapping CSR write
-in U-mode, `mcountinhibit`). `check_once` replaces the NERV `p_any` premise. A cover of the checked event
-(`check` with a read of the CSR under test, or `check` after `trig`) is reachable under them on every core.
 
 ## Cores
 
@@ -93,7 +70,7 @@ nor `fault` (group 15): PicoRV32 has no memory-fault input and its RVFI has no `
 `MHPMCounterNum = 1`, CHERIoT off. Free memory responses, bus errors and interrupts under the OBI protocol
 (no grant without a request, no response without an outstanding request); debug requests tied off.
 The wrapper adds what Ibex's RVFI lacks:
-- CSR outputs from the CSR file when the instruction leaves ID/EX (wdata = rdata for a trapping instruction) (mcycle, minstret, mhpmcounter3/4,
+- CSR outputs from the CSR file when the instruction leaves ID/EX (mcycle, minstret, mhpmcounter3/4,
   mhpmevent3, mscratch);
 - `rvfi_mem_fault*` (fetch error, or the LSU exception of the instruction);
 - RVFI bus channels (bus 0 instruction port, bus 1 data port), for the bus checks;
@@ -106,12 +83,16 @@ Not generated for Ibex: `complete`, `imem`, `dmem` (riscv-formal has no Ibex tes
 
 ## Known falsifications with the stock checks
 
-Found in a 15 s smoke run of every instance (2026-12-02), with the premises above. They come from the cores'
-RVFI or from the stock checks, not from Jasper's engines:
+Found in a 15 s smoke run of every instance (2026-12-02). They come from the cores' RVFI or from the stock
+checkers in unbounded mode, not from Jasper's engines:
 
+- `unique` (all cores): with free `check` and `trig`, unbounded `unique` is false without premises
+  (`check` only at or after `trig`, `trig` once).
+- `csrc_any`, `csrc_inc` (NERV, Ibex) and `csrc_upcnt` (Ibex): stateful checks whose unbounded form needs
+  `check` high at most once.
 - `bus_dmem` (NERV, Ibex), `bus_dmem_io_order`, `bus_dmem_io_read_fault`, `bus_dmem_io_write_fault` (Ibex).
 - `pc_fwd` (Ibex): Ibex records `pc_wdata` of a trapping instruction as the next sequential PC and sets
   `rvfi_intr` only for interrupts (also found in the 2026-10-14 Ibex campaign).
 - `complete` (PicoRV32): a retired FENCE is outside the rv32ic ISA model the stock testbench uses.
 
-The 2026-11-26 NERV baseline also falsifies `bus_dmem`.
+The 2026-11-26 NERV baseline has the same NERV falsifications.

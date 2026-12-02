@@ -11,7 +11,7 @@
 //
 // RVFI CSR outputs (Ibex has none) are taken from the CSR file in the cycle the instruction
 // leaves ID/EX (rvfi_id_done, the enable of Ibex's RVFI stage): rdata is the CSR value, wdata
-// the value a non-trapping CSR write instruction writes, otherwise rdata; masks are all ones.
+// the value a CSR write instruction writes, otherwise rdata; masks are all ones.
 //
 // RVFI bus observers (RISCV_FORMAL_BUS): bus 0 observes the OBI instruction port, bus 1 the
 // OBI data port. A transfer is reported in its response cycle with the address, byte enables
@@ -378,8 +378,7 @@ module rvfi_wrapper (
 	// ---------------------------------------------------------------- RVFI CSR taps
 	wire [11:0] csr_addr = uut.u_ibex_core.cs_registers_i.csr_addr_i;
 	wire        csr_wr   = uut.u_ibex_core.cs_registers_i.csr_op_en_i &&
-	                       (uut.u_ibex_core.cs_registers_i.csr_op_i inside {CSR_OP_WRITE, CSR_OP_SET, CSR_OP_CLEAR}) &&
-	                       !uut.u_ibex_core.rvfi_trap_id;
+	                       (uut.u_ibex_core.cs_registers_i.csr_op_i inside {CSR_OP_WRITE, CSR_OP_SET, CSR_OP_CLEAR});
 	wire [31:0] csr_wval = uut.u_ibex_core.cs_registers_i.csr_wdata_int;
 
 `define RVFI_CSR64(NAME, TAP, A, AH) \
