@@ -70,7 +70,7 @@ nor `fault` (group 15): PicoRV32 has no memory-fault input and its RVFI has no `
 `MHPMCounterNum = 1`, CHERIoT off. Free memory responses, bus errors and interrupts under the OBI protocol
 (no grant without a request, no response without an outstanding request); debug requests tied off.
 The wrapper adds what Ibex's RVFI lacks:
-- CSR outputs from the CSR file when the instruction leaves ID/EX (mcycle, minstret, mhpmcounter3/4,
+- CSR outputs from the CSR file when the instruction leaves ID/EX (wdata = rdata for a trapping instruction) (mcycle, minstret, mhpmcounter3/4,
   mhpmevent3, mscratch);
 - `rvfi_mem_fault*` (fetch error, or the LSU exception of the instruction);
 - RVFI bus channels (bus 0 instruction port, bus 1 data port), for the bus checks;
@@ -86,10 +86,11 @@ Not generated for Ibex: `complete`, `imem`, `dmem` (riscv-formal has no Ibex tes
 Found in a 15 s smoke run of every instance (2026-12-02). They come from the cores' RVFI or from the stock
 checkers in unbounded mode, not from Jasper's engines:
 
-- `unique` (all cores): with free `check` and `trig`, unbounded `unique` is false without premises
-  (`check` only at or after `trig`, `trig` once).
-- `csrc_any`, `csrc_inc` (NERV, Ibex) and `csrc_upcnt` (Ibex): stateful checks whose unbounded form needs
-  `check` high at most once.
+- `unique` (all cores): `check` is a free input in unbounded mode and may be high before any `trig`.
+- `csrc_any` (NERV, Ibex): a CSR write in one `check` cycle is not shadowed for a later `check` cycle; on
+  Ibex also a trapping `csrrw mscratch` in U-mode, which the checker shadows as executed.
+- `csrc_inc` (NERV, Ibex): a write that decreases the counter.
+- `csrc_upcnt` (Ibex): `mcountinhibit` stops `mcycle`/`minstret`.
 - `bus_dmem` (NERV, Ibex), `bus_dmem_io_order`, `bus_dmem_io_read_fault`, `bus_dmem_io_write_fault` (Ibex).
 - `pc_fwd` (Ibex): Ibex records `pc_wdata` of a trapping instruction as the next sequential PC and sets
   `rvfi_intr` only for interrupts (also found in the 2026-10-14 Ibex campaign).
