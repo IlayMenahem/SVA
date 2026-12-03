@@ -41,7 +41,22 @@ Defaults: `--time-limit 900`, session wall limit 900 + `--setup-allowance 1800` 
 `vlsi,vlsi-72,vlsi-75,vlsi-77`, `--slots 3` sessions per host, and a wait while a host has less than
 `--min-mem-gb 8` available. It uploads `$RUN/harness` first (`--no-push` skips that). A rerun skips
 instances already recorded; `--rerun-errors` repeats the ones without a result, `--only a,b` restricts
-the instances.
+the instances. When the ssh connection of a running session drops, the driver waits for the remote
+session (`jgu wait --fetch`, retried while the host is unreachable) instead of recording an error.
+
+## Reusing results after a harness change
+
+Regenerate the harnesses into a new run directory, then copy the results of instances whose generated
+inputs did not change (see the docstring of `reuse_results.py` for what counts as unchanged):
+
+```sh
+python3.12 experiments/rvf_baseline/reuse_results.py --old <earlier run dir> --new $RUN \
+    --cores nerv,ibex,picorv32,toooba --reviewed common.tcl,wrapper.sv
+```
+
+`--reviewed` names core-level files whose changes were checked by hand to leave the other instances
+unchanged; any other changed core-level file stops the script. The reused instances are listed in
+`$RUN/reused.json`, and `run_baseline.py` then runs only the rest.
 
 ## Outputs (in the run directory)
 

@@ -57,6 +57,9 @@ JGU_GRACE_S = 600
 RESERVED_DIR = ".reserved"
 RUN_NAME_ATTEMPTS = 10
 RUN_NAME_TAKEN = "run names are never reused"
+SSH_LOST = "check `jgu status"
+JGU_FAILED = 2
+REATTACH_POLL_S = 60
 FREE_AVAILABLE_COLUMN = 6
 SESSION_TIMEOUT_EXIT = 124
 
@@ -349,15 +352,64 @@ def run_named_session(
             timeout=settings.session_timeout_s + JGU_GRACE_S,
         )
         stdout, stderr = completed.stdout, completed.stderr
+        lost = completed.returncode == JGU_FAILED and SSH_LOST in stderr
     except subprocess.TimeoutExpired:
         stdout, stderr = (
             "",
             f"jgu run did not return within the session limit + {JGU_GRACE_S} s",
         )
+        lost = True
+    if lost:
+        stdout, reattach_stderr = reattach(run, host, settings, out)
+        stderr += reattach_stderr
     log_path = out / "jg.log"
     log = log_path.read_text(errors="replace") if log_path.exists() else ""
 
     return session_result(job, host, run, log, stdout, stderr)
+
+
+def reattach(run: str, host: str, settings: Settings, out: Path) -> tuple[str, str]:
+    """Wait for a started run whose ``jgu run`` lost its ssh connection, then fetch it.
+
+    The remote session keeps running (and stops at its own wall limit), so ``jgu wait
+    --fetch`` is retried while the host is unreachable, until the session limit +
+    JGU_GRACE_S has passed. Returns the stdout and stderr of the last ``jgu wait``.
+    """
+    deadline = time.monotonic() + settings.session_timeout_s + JGU_GRACE_S
+    stdout, stderr = "", ""
+    while (remaining := int(deadline - time.monotonic())) > 0:
+        shutil.rmtree(out, ignore_errors=True)
+        command = [
+            PYTHON,
+            str(JGU),
+            "wait",
+            run,
+            "--fetch",
+            "--out",
+            str(out.relative_to(settings.run_dir)),
+            "--poll",
+            str(REATTACH_POLL_S),
+            "--max",
+            str(remaining),
+        ]
+        try:
+            completed = subprocess.run(
+                command,
+                cwd=settings.run_dir,
+                env=jgu_env(host, settings.remote_root),
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=remaining + JGU_GRACE_S,
+            )
+        except subprocess.TimeoutExpired:
+            return stdout, f"\njgu wait {run} did not return"
+        stdout, stderr = completed.stdout, completed.stderr
+        if completed.returncode != JGU_FAILED:
+            break
+        time.sleep(REATTACH_POLL_S)
+
+    return stdout, f"\nreattached: {stderr.strip()[-300:]}"
 
 
 def acquire_host(
