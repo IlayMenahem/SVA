@@ -34,6 +34,10 @@ stock asserts; for `cover` and `csrc_hpm_*` (no assertion) the checker's covers.
 
 - **Unbounded.** `mode prove` makes genchecks define `RISCV_FORMAL_UNBOUNDED`: `check` (and `trig`) are
   free inputs and each assertion must hold in every cycle after reset in which `check` is high.
+- **Bounded checks.** `liveness`, `unique`, `hang`, `csrc_any` and `csrc_inc` run in riscv-formal's default
+  bounded form (`BOUNDED_CHECKS` in `gen_harness.py` drops `RISCV_FORMAL_UNBOUNDED` from their
+  `defines.sv`; `"bounded": true` in `instances.json`): `trig` and `check` are high only at the `[depth]`
+  cycles, as their checkers expect. A proof of one of them is a proof for that window only.
 - **Reset.** `clock`/`reset` with Jasper's reset analysis, instead of the YOSYS-only
   `assume (reset == $initstate)`. Registers without reset start free, as with yosys `prep -nordff`.
   `initial` blocks and declaration initializers are ignored by Jasper.
@@ -60,18 +64,25 @@ clone; no premises are added). The harness differs only where Jasper or the gene
    `causal_io` for PicoRV32); `mode prove` in `[options]` selects the unbounded form.
 4. The reset-copy assumption for `bus_dmem` (see Semantics). It constrains only checker state that
    yosys initializes the same way, not the core or its inputs.
+5. `hang` gets the core's stock fairness define (`NERV_FAIRNESS`, `PICORV32_FAIRNESS`), as stock does for
+   `liveness`; Ibex's wrapper has its own (`IBEX_FAIRNESS`, below).
 
 ## Cores
 
 **NERV** (`cores/nerv`): NERV's stock `checks.cfg` with the additions above: `liveness`, `hang`,
 `causal_mem`, `causal_io`, `fault` and the `bus_dmem_io_*` checks, which the stock file does not run.
 `hang` gets `NERV_FAIRNESS` like the stock `liveness` (`[defines hang]`); without it `stall` may stay
-high forever. Same 107 instances as the 2026-11-26 NERV campaign harness.
+high forever. `liveness` (1/5/20) and `hang` (1/20) have windows long enough for a load under
+fairness stalls. Same 107 instances as the 2026-11-26 NERV campaign harness.
 
 **PicoRV32** (`cores/picorv32`): stock `checks.cfg` and wrapper (including `RISCV_FORMAL_ALTOPS`, which
-replaces M results by riscv-formal's alternative operations). CSR checks are not generated (groups 6, 16),
-nor `fault` (group 15): PicoRV32 has no memory-fault input and its RVFI has no `rvfi_mem_fault`.
-`imem`, `dmem` and `complete` come from the stock testbenches in `cores/picorv32`.
+replaces M results by riscv-formal's alternative operations). Group 6 is the stock
+`csrw`, `csrc_inc` and `csrc_upcnt` on `mcycle` and `minstret`, which PicoRV32 reports for reads of
+`cycle`/`instret`. Group 16 is not generated: the stock `csr_ill` checks (U-mode writes) cannot fail, since
+PicoRV32 always reports `rvfi_mode` = 3. Nor is `fault` (group 15): PicoRV32 has no memory-fault input and
+its RVFI has no `rvfi_mem_fault`.
+`imem`, `dmem` and `complete` come from the stock testbenches in `cores/picorv32`. `hang` gets
+`PICORV32_FAIRNESS` like the stock `liveness`.
 
 **Ibex** (`cores/ibex/wrapper.sv`): `ibex_top` defaults (rv32imc, RV32MFast) with `RV32ZC = RV32Zca` and
 `MHPMCounterNum = 1`, CHERIoT off. Free memory responses, bus errors and interrupts under the OBI protocol
@@ -84,6 +95,12 @@ The wrapper adds what Ibex's RVFI lacks:
 - an adapter: `rvfi_insn` is 0 for a fetch-error instruction, and memory masks are 0 unless the
   instruction is a non-trapping load or store (Ibex reports nonzero masks otherwise). For the bus checks
   (`RISCV_FORMAL_ALIGNED_MEM`) memory fields are word aligned.
+- `IBEX_FAIRNESS` (liveness and hang): a request waits at most 2 cycles for its grant and an outstanding
+  request at most 2 cycles for its response, like the stock NERV and PicoRV32 fairness defines.
+
+Ibex's `checks.cfg` is ours (riscv-formal has none). Its bounded windows are longer than NERV's because Ibex
+retires its first instruction at cycle 5 at the earliest and a division takes about 37 cycles: `unique`
+1/10/20, `liveness` 1/10/60, `hang` 1/60, `csrc_any` and `csrc_inc` 1/15.
 
 Not generated for Ibex: `complete`, `imem`, `dmem` (riscv-formal has no Ibex testbench for them) and
 `csrc_const`.
@@ -112,25 +129,30 @@ generated: `complete`, `imem`, `dmem` (no Toooba testbench).
 
 ## Known falsifications with the stock checks
 
-Found in a 15 s smoke run of every instance (2026-12-02). They come from the cores' RVFI or from the stock
-checkers in unbounded mode, not from Jasper's engines. The stock `liveness`, `unique`, `hang` and `csrc_*`
-checkers are written for genchecks' default bounded mode (`trig` and `check` at fixed cycles):
+From the 2026-12-02 baseline and the 2026-12-03 smoke runs of the bounded checks. They come from the
+cores, their RVFI or the stock checkers, not from Jasper's engines:
 
-- `liveness`, `hang` (all cores): falsified at depth 1; the stock assertions are meant for a `check` at
-  cycle N, and in unbounded mode `check` may be high right after reset.
-- `unique` (all cores): `check` is a free input in unbounded mode and may be high before any `trig`.
-- `csrc_any` (NERV, Ibex): a CSR write in one `check` cycle is not shadowed for a later `check` cycle; on
-  Ibex also a trapping `csrrw mscratch` in U-mode, which the checker shadows as executed.
-- `csrc_inc` (NERV, Ibex): a write that decreases the counter, followed by a cycle that clears the
-  checker's `csr_written` before the `check` cycle.
+- `liveness` (NERV): NERV takes an interrupt whenever `irq & mie` is nonzero, ignoring `mstatus.MIE`, so an
+  interrupt input pulsed every cycle re-enters the handler without retiring an instruction.
+- `liveness` (Ibex): a WFI at the `trig` cycle; Ibex sleeps until an interrupt, which the free interrupt
+  inputs need never raise.
+- `csrc_any` (Ibex, `_assert_2`): a `csrrw mscratch` that traps in U-mode, which the checker records as
+  executed (it does not read `rvfi_trap`).
+- `csrc_inc` (Ibex): a write that lowers the counter, then cycles in which nothing retires; the checker
+  clears `csr_written` in every cycle without `check`, so the later read looks like a decrease.
 - `csrc_upcnt` (Ibex): `mcountinhibit` stops `mcycle`/`minstret`.
-- `bus_dmem` (Ibex, depth 9 with the reset-copy assumption; cause not yet inspected), `bus_dmem_io_order`,
-  `bus_dmem_io_read_fault`, `bus_dmem_io_write_fault` (Ibex).
+- `bus_dmem`, `bus_dmem_io_order`, `bus_dmem_io_read_fault`, `bus_dmem_io_write_fault` (Ibex): a misaligned
+  access that crosses a word is two OBI transactions. The word-aligned RVFI form drops the bytes of the
+  second word, and the checkers assume one transaction per access.
 - `pc_fwd` (Ibex): Ibex records `pc_wdata` of a trapping instruction as the next sequential PC and sets
   `rvfi_intr` only for interrupts (also found in the 2026-10-14 Ibex campaign).
+- `insn_div` (Ibex): the spec's `$signed(rs1) / $signed(rs2)` is an operand of a `?:` with unsigned
+  operands, so it is an unsigned division under the LRM (Jasper follows it); Ibex's result is correct.
+  `insn_rem` has the same form.
 - `complete` (PicoRV32): a retired FENCE is outside the rv32ic ISA model the stock testbench uses.
 - `insn_c_add_ch0`, `insn_c_addi_ch0` (Toooba): compressed HINTs, which the rv64ic model executes:
   Toooba traps on `c.add x0, x1` and reports no register write for `c.addi x31, 0`.
 
-The 2026-11-26 NERV baseline has the same NERV falsifications. NERV `bus_dmem`, falsified at depth 4
-without the reset-copy assumption, has no counterexample up to depth 17 with it (120 s).
+The NERV `bus_dmem` counterexample of the 2026-12-02 baseline came from the harness (now the reset-copy
+assumption); with it there is no counterexample up to depth 17 (120 s). `unique` and `hang` (all cores),
+NERV `csrc_any`, NERV and PicoRV32 `csrc_inc`, and PicoRV32 `liveness` hold in their bounded windows.

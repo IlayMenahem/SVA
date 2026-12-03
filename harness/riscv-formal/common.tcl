@@ -1,7 +1,8 @@
 # common.tcl: shared setup of every riscv-formal instance of one core.
 # Sourced by instances/<name>/setup.tcl, which first sets rvf_core, rvf_inst, rvf_group, rvf_top,
-# rvf_clock, rvf_reset, rvf_rigid, rvf_target_kind and rvf_home (the core's harness
-# directory). It analyzes, elaborates, sets clock and reset and holds the anyconst registers rigid.
+# rvf_clock, rvf_reset, rvf_rigid, rvf_reset_copies, rvf_target_kind and rvf_home (the core's
+# harness directory). It analyzes, elaborates, sets clock and reset and holds the anyconst registers
+# rigid.
 # It never calls prove.
 #
 # Environment:
@@ -36,6 +37,14 @@ reset $rvf_reset
 set rvf_rigid_names {}
 foreach sig $rvf_rigid {
     lappend rvf_rigid_names [jgu::rigid $sig]
+}
+
+# Checker registers that the checker's reset branch loads from an anyconst (rvf_reset_copies:
+# register, anyconst, ...). The anyconst is X during Jasper's reset analysis, so each register would
+# start as its own free value; yosys starts it equal to the anyconst. Restore that in the first
+# post-reset cycle (the testbench's `cycle` resets to 1, then counts up and saturates at 255).
+foreach {reg src} $rvf_reset_copies {
+    assume -name rvf_reset_copy_[regsub -all {[^A-Za-z0-9_]} $reg _] "cycle == 1 |-> $reg == $src"
 }
 
 # Target properties of this instance: the stock asserts (the covers for cover and csrc_hpm, whose

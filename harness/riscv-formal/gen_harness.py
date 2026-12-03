@@ -101,6 +101,12 @@ RESET_COPIES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
+# Checks run in riscv-formal's default bounded form (genchecks `mode bmc`): their checkers expect
+# `trig` and `check` at the fixed cycles of the [depth] section, not as the free inputs of the
+# unbounded form. Keyed by check name without the CSR and channel suffixes.
+BOUNDED_CHECKS = frozenset({"liveness", "unique", "hang", "csrc_any", "csrc_inc"})
+UNBOUNDED_DEFINE = (("`define RISCV_FORMAL_UNBOUNDED\n", ""),)
+
 RAND_CONST = re.compile(r"`rvformal_rand_const_reg\s*(?:\[[^\]]*\])?\s*(\w+)\s*;")
 SECTION = re.compile(r"^\[(.*)\]$")
 FILE_SECTION = re.compile(r"file (.+)$")
@@ -182,6 +188,7 @@ class Instance:
     checker: str
     rigid: tuple[str, ...]
     reset_copies: tuple[str, ...]
+    bounded: bool
     target_kind: str
     top: str
     clock: str
@@ -249,7 +256,6 @@ CORES: dict[str, CoreSpec] = {
         unit_includes=("wrapper.sv", "picorv32.v"),
         excluded_groups=frozenset(
             {
-                CSR_GROUP,
                 CSR_ILL_CONST_GROUP,
                 BUS_GROUP,
                 BUS_IO_GROUP,
@@ -376,6 +382,15 @@ def rigid_signals(checker_text: str) -> tuple[str, ...]:
     return tuple(f"checker_inst.{reg}" for reg in RAND_CONST.findall(checker_text))
 
 
+def is_bounded(name: str) -> bool:
+    """Whether an instance runs in the bounded form (see BOUNDED_CHECKS).
+
+    Example: ``is_bounded("csrc_any_mscratch_ch0") is True``.
+    """
+    base = CHANNEL_SUFFIX.sub("", name)
+    return base in BOUNDED_CHECKS or base.startswith(("csrc_any_", "csrc_inc_"))
+
+
 def reset_copies(checker: str) -> tuple[str, ...]:
     """The checker's RESET_COPIES as a flat list of hierarchical names (register, anyconst, ...)."""
     return tuple(
@@ -437,6 +452,11 @@ def genchecks_instance(
         if (match := FILE_SECTION.match(key))
     }
     top_text = files.pop(f"{name}.sv")
+    bounded = is_bounded(name)
+    if bounded:
+        files["defines.sv"] = patched(
+            files["defines.sv"], UNBOUNDED_DEFINE, "defines.sv"
+        )
     for file_name, body in files.items():
         directory.joinpath(file_name).write_text(body)
     directory.joinpath(f"{name}.sv").write_text(
@@ -456,6 +476,7 @@ def genchecks_instance(
         checker=checker,
         rigid=rigid_signals(checker_text),
         reset_copies=reset_copies(checker),
+        bounded=bounded,
         target_kind="cover" if is_cover else "assert",
         top="rvfi_testbench",
         clock="clock",
@@ -505,6 +526,7 @@ def testbench_instance(
         checker=checker,
         rigid=rigid_signals(checker_text),
         reset_copies=reset_copies(checker),
+        bounded=False,
         target_kind="assert",
         top="testbench",
         clock=bench.clock,
@@ -551,6 +573,7 @@ def generate(core: str, rvf_src: Path, out: Path) -> list[Instance]:
             "checker": i.checker,
             "rigid": list(i.rigid),
             "reset_copies": list(i.reset_copies),
+            "bounded": i.bounded,
             "target_kind": i.target_kind,
             "top": i.top,
         }

@@ -8,6 +8,7 @@
 // Environment: memory responses (gnt, rvalid, rdata, err) and interrupts are free inputs,
 // restricted only by the OBI protocol (no grant without a request, no response without an
 // outstanding granted request). Debug requests are tied off.
+// With IBEX_FAIRNESS (liveness and hang) grants and responses come within 2 cycles.
 //
 // RVFI CSR outputs (Ibex has none) are taken from the CSR file in the cycle the instruction
 // leaves ID/EX (rvfi_id_done, the enable of Ibex's RVFI stage): rdata is the CSR value, wdata
@@ -354,6 +355,39 @@ module rvfi_wrapper (
 	env_instr_rvalid: assume property (@(posedge clock) instr_outstanding == 0 |-> !instr_rvalid);
 	env_data_gnt:     assume property (@(posedge clock) !data_req |-> !data_gnt);
 	env_data_rvalid:  assume property (@(posedge clock) data_outstanding == 0 |-> !data_rvalid);
+
+`ifdef IBEX_FAIRNESS
+	// Bounded memory latency, for liveness and hang only (like the stock NERV_FAIRNESS and
+	// PICORV32_FAIRNESS): a request waits at most 2 cycles for its grant, and an outstanding
+	// request at most 2 cycles for its response.
+	wire instr_gnt_waiting    = instr_req && !instr_gnt;
+	wire instr_rvalid_waiting = instr_outstanding != 0 && !instr_rvalid;
+	wire data_gnt_waiting     = data_req && !data_gnt;
+	wire data_rvalid_waiting  = data_outstanding != 0 && !data_rvalid;
+	reg [1:0] instr_gnt_wait, instr_rvalid_wait, data_gnt_wait, data_rvalid_wait;
+	always @(posedge clock) begin
+		if (reset) begin
+			instr_gnt_wait <= 0;
+			instr_rvalid_wait <= 0;
+			data_gnt_wait <= 0;
+			data_rvalid_wait <= 0;
+		end else begin
+			instr_gnt_wait <= {instr_gnt_wait[0], instr_gnt_waiting};
+			instr_rvalid_wait <= {instr_rvalid_wait[0], instr_rvalid_waiting};
+			data_gnt_wait <= {data_gnt_wait[0], data_gnt_waiting};
+			data_rvalid_wait <= {data_rvalid_wait[0], data_rvalid_waiting};
+		end
+	end
+
+	env_fair_instr_gnt: assume property (@(posedge clock) disable iff (reset)
+		&instr_gnt_wait |-> !instr_gnt_waiting);
+	env_fair_instr_rvalid: assume property (@(posedge clock) disable iff (reset)
+		&instr_rvalid_wait |-> !instr_rvalid_waiting);
+	env_fair_data_gnt: assume property (@(posedge clock) disable iff (reset)
+		&data_gnt_wait |-> !data_gnt_waiting);
+	env_fair_data_rvalid: assume property (@(posedge clock) disable iff (reset)
+		&data_rvalid_wait |-> !data_rvalid_waiting);
+`endif
 
 `ifdef RISCV_FORMAL_BUS
 	wire [1:0] instr_bus_outstanding, data_bus_outstanding;
