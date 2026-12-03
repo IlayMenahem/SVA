@@ -3,7 +3,9 @@
 //
 // RVFI comes unchanged from Toooba's RVFI-DII trace (rvfi_dii_server.trace_report): a vector of two
 // Maybe#(RVFI_DII_Execution) entries per dequeue, entry i on riscv-formal channel i (NRET = 2). The
-// trace is dequeued whenever it is available. RVFI-DII has no privilege mode, CSR or memory-fault
+// trace is dequeued whenever it is available. Source register addresses and values are not in the
+// trace (Toooba leaves them unspecified); the wrapper decodes the addresses and reconstructs the
+// values from Toooba's reported writes (see "source operands"). RVFI-DII has no privilege mode, CSR or memory-fault
 // fields: rvfi_mode and rvfi_ixl are constants (the checks generated for Toooba do not read them)
 // and the CSR and fault checks are not generated.
 //
@@ -262,10 +264,6 @@ module rvfi_wrapper (
 		assign rvfi_halt[ch]                = e[576];
 		assign rvfi_intr[ch]                = e[575];
 		assign rvfi_insn[ch*32 +: 32]       = e[574:543];
-		assign rvfi_rs1_addr[ch*5 +: 5]     = e[542:538];
-		assign rvfi_rs2_addr[ch*5 +: 5]     = e[537:533];
-		assign rvfi_rs1_rdata[ch*64 +: 64]  = e[532:469];
-		assign rvfi_rs2_rdata[ch*64 +: 64]  = e[468:405];
 		assign rvfi_pc_rdata[ch*64 +: 64]   = e[404:341];
 		assign rvfi_pc_wdata[ch*64 +: 64]   = e[340:277];
 		assign rvfi_mem_wdata[ch*64 +: 64]  = e[276:213];
@@ -277,5 +275,74 @@ module rvfi_wrapper (
 		assign rvfi_mem_rdata[ch*64 +: 64]  = e[63:0];
 		assign rvfi_mode[ch*2 +: 2]         = 2'd3;
 		assign rvfi_ixl[ch*2 +: 2]          = 2'd2;
+	end endgenerate
+
+	// ---------------------------------------------------------------- source operands
+	// Toooba's trace leaves rs1/rs2 data unspecified (`?` in CommitStage.bsv genRVFI, 0xAAAA... in the
+	// Verilog) and reports insn[19:15]/[24:20] as their addresses, also for compressed instructions. The
+	// wrapper decodes the source registers itself and takes their values from a shadow of x1..x31 built
+	// from Toooba's own reported writes: reset to 0 like Toooba's register file, written by every valid,
+	// non-trapping entry with rd != 0, channel 0 before channel 1.
+	wire [1:0] writes;
+	reg [63:0] shadow [1:31];
+	integer r;
+	always @(posedge clock) begin
+		if (reset) begin
+			for (r = 1; r < 32; r = r + 1)
+				shadow[r] <= 64'd0;
+		end else begin
+			if (writes[0])
+				shadow[rvfi_rd_addr[4:0]] <= rvfi_rd_wdata[63:0];
+			if (writes[1])
+				shadow[rvfi_rd_addr[9:5]] <= rvfi_rd_wdata[127:64];
+		end
+	end
+
+	generate for (ch = 0; ch < 2; ch = ch + 1) begin : operands
+		wire [31:0] insn = rvfi_insn[ch*32 +: 32];
+		reg [4:0] rs1, rs2;
+		always @* begin
+			rs1 = insn[19:15];
+			rs2 = insn[24:20];
+			if (insn[1:0] != 2'b11) begin
+				rs1 = 5'd0;
+				rs2 = 5'd0;
+				case ({insn[1:0], insn[15:13]})
+					5'b00_000: rs1 = 5'd2;                                      // c.addi4spn
+					5'b00_010, 5'b00_011: rs1 = {2'b01, insn[9:7]};             // c.lw, c.ld
+					5'b00_110, 5'b00_111: begin                                 // c.sw, c.sd
+						rs1 = {2'b01, insn[9:7]};
+						rs2 = {2'b01, insn[4:2]};
+					end
+					5'b01_000, 5'b01_001, 5'b01_010, 5'b01_011:                 // c.addi, c.addiw, c.li,
+						rs1 = insn[11:7];                                       // c.addi16sp, c.lui
+					5'b01_100: begin                                            // c.srli ... c.addw
+						rs1 = {2'b01, insn[9:7]};
+						rs2 = {2'b01, insn[4:2]};
+					end
+					5'b01_110, 5'b01_111: rs1 = {2'b01, insn[9:7]};             // c.beqz, c.bnez
+					5'b10_000: rs1 = insn[11:7];                                // c.slli
+					5'b10_010, 5'b10_011: rs1 = 5'd2;                           // c.lwsp, c.ldsp
+					5'b10_100: begin                                            // c.jr, c.mv, c.ebreak,
+						rs1 = insn[11:7];                                       // c.jalr, c.add
+						rs2 = insn[6:2];
+					end
+					5'b10_110, 5'b10_111: begin                                 // c.swsp, c.sdsp
+						rs1 = 5'd2;
+						rs2 = insn[6:2];
+					end
+					default: ;
+				endcase
+			end
+		end
+
+		assign writes[ch] = rvfi_valid[ch] && !rvfi_trap[ch] && rvfi_rd_addr[ch*5 +: 5] != 5'd0;
+		// Channel 1 sees channel 0's write of the same dequeue.
+		wire bypass1 = ch == 1 && writes[0] && rvfi_rd_addr[4:0] == rs1;
+		wire bypass2 = ch == 1 && writes[0] && rvfi_rd_addr[4:0] == rs2;
+		assign rvfi_rs1_addr[ch*5 +: 5]    = rs1;
+		assign rvfi_rs2_addr[ch*5 +: 5]    = rs2;
+		assign rvfi_rs1_rdata[ch*64 +: 64] = rs1 == 5'd0 ? 64'd0 : bypass1 ? rvfi_rd_wdata[63:0] : shadow[rs1];
+		assign rvfi_rs2_rdata[ch*64 +: 64] = rs2 == 5'd0 ? 64'd0 : bypass2 ? rvfi_rd_wdata[63:0] : shadow[rs2];
 	end endgenerate
 endmodule

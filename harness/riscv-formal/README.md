@@ -39,6 +39,11 @@ stock asserts; for `cover` and `csrc_hpm_*` (no assertion) the checker's covers.
   `initial` blocks and declaration initializers are ignored by Jasper.
 - **Anyconst.** `rvformal_rand_const_reg` is an undriven reg outside YOSYS (free every cycle); each one is
   held rigid with `jgu::rigid`. `rvformal_rand_reg` stays free every cycle.
+- **Reset copies of an anyconst.** An anyconst is X during Jasper's reset analysis, so a checker register
+  that the checker's reset branch loads from it would start as its own free value. `setup.tcl` lists
+  these registers (`rvf_reset_copies`, from `RESET_COPIES` in `gen_harness.py`; only `bus_dmem`'s
+  `dmem_shadow` and `bus_shadow`), and `common.tcl` assumes each equal to its anyconst in the first
+  post-reset cycle (`cycle == 1`), the state yosys starts from.
 - **No blackboxing** (`elaborate -disable_auto_bbox`): multipliers and dividers are kept.
 - **No `YOSYS` define.** One compilation unit per instance; Ibex's RTL is analyzed before it with
   `+define+RVFI +define+SYNTHESIS`.
@@ -53,11 +58,15 @@ clone; no premises are added). The harness differs only where Jasper or the gene
    initial-value register. PicoRV32's `complete.sv` also loses a trailing port comma.
 3. Added `[depth]` entries so genchecks emits every applicable check (e.g. `ill`, `hang`, `causal_mem`,
    `causal_io` for PicoRV32); `mode prove` in `[options]` selects the unbounded form.
+4. The reset-copy assumption for `bus_dmem` (see Semantics). It constrains only checker state that
+   yosys initializes the same way, not the core or its inputs.
 
 ## Cores
 
-**NERV** (`cores/nerv`): NERV's stock `checks.cfg` with the additions above. Same 107 instances as the
-2026-11-26 NERV campaign harness.
+**NERV** (`cores/nerv`): NERV's stock `checks.cfg` with the additions above: `liveness`, `hang`,
+`causal_mem`, `causal_io`, `fault` and the `bus_dmem_io_*` checks, which the stock file does not run.
+`hang` gets `NERV_FAIRNESS` like the stock `liveness` (`[defines hang]`); without it `stall` may stay
+high forever. Same 107 instances as the 2026-11-26 NERV campaign harness.
 
 **PicoRV32** (`cores/picorv32`): stock `checks.cfg` and wrapper (including `RISCV_FORMAL_ALTOPS`, which
 replaces M results by riscv-formal's alternative operations). CSR checks are not generated (groups 6, 16),
@@ -83,11 +92,18 @@ Not generated for Ibex: `complete`, `imem`, `dmem` (riscv-formal has no Ibex tes
 CHERI (RV64ACDFIMSUxCHERI, capability instructions legal); checked against riscv-formal's rv64imc model,
 `nret 2` (superscalar width 2, CORE_SMALL, CACHE_TEST). The DUT is the bsc-generated `mkProc`, unchanged
 (including the two 2048-entry FIFOs of the RVFI-DII bridge, 2.8M of its 3.0M flop bits; elaboration takes
-about 1 min and 10 GB). RVFI is Toooba's RVFI-DII trace mapped field by field to riscv-formal channels;
-instructions are injected through RVFI-DII with free parcels. Memory and MMIO AXI4 ports see a subordinate
+about 1 min and 10 GB). RVFI is Toooba's RVFI-DII trace mapped field by field to riscv-formal channels,
+except the source operands: Toooba's trace leaves `rs1`/`rs2` data unspecified (`?` in `genRVFI`,
+`CommitStage.bsv`; 0xAAAA... in the Verilog) and reports `insn[19:15]`/`insn[24:20]` as their addresses,
+also for compressed instructions. The wrapper decodes the source registers (compressed ones by quadrant and
+funct3) and takes their values from a shadow of x1..x31 built from Toooba's own reported writes (reset to 0
+like Toooba's register file; channel 1 sees channel 0's write of the same cycle). An insn check therefore
+compares Toooba's reported result, next PC and memory access with the ISA applied to the register state
+given by Toooba's earlier reported writes; `reg` (group 3) holds by construction and is not generated.
+Instructions are injected through RVFI-DII with free parcels. Memory and MMIO AXI4 ports see a subordinate
 with free timing, data and response codes that answers in request order; interrupt requests are free.
-RVFI-DII has no CSR, privilege-mode or memory-fault fields, so groups 6, 15 and 16 are not generated (8, 12
-and 18 are not applicable); `rvfi_mode`/`rvfi_ixl` are constants that no generated check reads. Not
+RVFI-DII has no CSR, privilege-mode or memory-fault fields, so groups 6, 15 and 16 are not generated (3 as
+above; 8, 12 and 18 are not applicable); `rvfi_mode`/`rvfi_ixl` are constants that no generated check reads. Not
 generated: `complete`, `imem`, `dmem` (no Toooba testbench).
 
 `build_verilog.sh` pins the Toooba commit and its submodules; with bsc 2026.07.1 it needs
@@ -97,20 +113,24 @@ generated: `complete`, `imem`, `dmem` (no Toooba testbench).
 ## Known falsifications with the stock checks
 
 Found in a 15 s smoke run of every instance (2026-12-02). They come from the cores' RVFI or from the stock
-checkers in unbounded mode, not from Jasper's engines:
+checkers in unbounded mode, not from Jasper's engines. The stock `liveness`, `unique`, `hang` and `csrc_*`
+checkers are written for genchecks' default bounded mode (`trig` and `check` at fixed cycles):
 
 - `liveness`, `hang` (all cores): falsified at depth 1; the stock assertions are meant for a `check` at
   cycle N, and in unbounded mode `check` may be high right after reset.
 - `unique` (all cores): `check` is a free input in unbounded mode and may be high before any `trig`.
 - `csrc_any` (NERV, Ibex): a CSR write in one `check` cycle is not shadowed for a later `check` cycle; on
   Ibex also a trapping `csrrw mscratch` in U-mode, which the checker shadows as executed.
-- `csrc_inc` (NERV, Ibex): a write that decreases the counter.
+- `csrc_inc` (NERV, Ibex): a write that decreases the counter, followed by a cycle that clears the
+  checker's `csr_written` before the `check` cycle.
 - `csrc_upcnt` (Ibex): `mcountinhibit` stops `mcycle`/`minstret`.
-- `bus_dmem` (NERV, Ibex), `bus_dmem_io_order`, `bus_dmem_io_read_fault`, `bus_dmem_io_write_fault` (Ibex).
+- `bus_dmem` (Ibex, depth 9 with the reset-copy assumption; cause not yet inspected), `bus_dmem_io_order`,
+  `bus_dmem_io_read_fault`, `bus_dmem_io_write_fault` (Ibex).
 - `pc_fwd` (Ibex): Ibex records `pc_wdata` of a trapping instruction as the next sequential PC and sets
   `rvfi_intr` only for interrupts (also found in the 2026-10-14 Ibex campaign).
 - `complete` (PicoRV32): a retired FENCE is outside the rv32ic ISA model the stock testbench uses.
-- `insn_c_add_ch0` (Toooba, 120 s smoke run): Toooba traps on `c.add x0, x1`, a HINT the rv64ic model
-  executes.
+- `insn_c_add_ch0`, `insn_c_addi_ch0` (Toooba): compressed HINTs, which the rv64ic model executes:
+  Toooba traps on `c.add x0, x1` and reports no register write for `c.addi x31, 0`.
 
-The 2026-11-26 NERV baseline has the same NERV falsifications.
+The 2026-11-26 NERV baseline has the same NERV falsifications. NERV `bus_dmem`, falsified at depth 4
+without the reset-copy assumption, has no counterexample up to depth 17 with it (120 s).

@@ -33,6 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 MULDIV_GROUP = 1
+REG_GROUP = 3
 CSR_GROUP = 6
 BUS_GROUP = 8
 COMPLETE_ILL_GROUP = 9
@@ -46,7 +47,7 @@ BUS_IO_GROUP = 18
 
 GROUP_BY_CHECK: dict[str, int] = {
     "liveness": 2,
-    "reg": 3,
+    "reg": REG_GROUP,
     "causal": 4,
     "causal_mem": 4,
     "causal_io": 4,
@@ -90,6 +91,16 @@ CHECKER_PATCHES: dict[str, tuple[tuple[str, str], ...]] = {
     "rvfi_fault_check.sv": (("\t\t\t\telse begin end\n", ""),),
 }
 
+# Checker registers that the checker's reset branch loads from an anyconst register, as
+# (register, anyconst) pairs. Jasper's reset analysis sees the anyconst as X, so each such register
+# would start as its own free value; under yosys it starts equal to the anyconst.
+RESET_COPIES: dict[str, tuple[tuple[str, str], ...]] = {
+    "rvfi_bus_dmem_check.sv": (
+        ("dmem_shadow", "dmem_data"),
+        ("bus_shadow", "dmem_data"),
+    ),
+}
+
 RAND_CONST = re.compile(r"`rvformal_rand_const_reg\s*(?:\[[^\]]*\])?\s*(\w+)\s*;")
 SECTION = re.compile(r"^\[(.*)\]$")
 FILE_SECTION = re.compile(r"file (.+)$")
@@ -105,6 +116,7 @@ set rvf_top {top}
 set rvf_clock {clock}
 set rvf_reset {reset}
 set rvf_rigid {{{rigid}}}
+set rvf_reset_copies {{{reset_copies}}}
 set rvf_target_kind {kind}
 set rvf_home $::env(RVF_HARNESS)
 source $rvf_home/common.tcl
@@ -169,6 +181,7 @@ class Instance:
     group: int
     checker: str
     rigid: tuple[str, ...]
+    reset_copies: tuple[str, ...]
     target_kind: str
     top: str
     clock: str
@@ -267,6 +280,7 @@ CORES: dict[str, CoreSpec] = {
         unit_includes=("wrapper.sv",),
         excluded_groups=frozenset(
             {
+                REG_GROUP,
                 CSR_GROUP,
                 BUS_GROUP,
                 INSN_BITMANIP_GROUP,
@@ -362,6 +376,15 @@ def rigid_signals(checker_text: str) -> tuple[str, ...]:
     return tuple(f"checker_inst.{reg}" for reg in RAND_CONST.findall(checker_text))
 
 
+def reset_copies(checker: str) -> tuple[str, ...]:
+    """The checker's RESET_COPIES as a flat list of hierarchical names (register, anyconst, ...)."""
+    return tuple(
+        f"checker_inst.{name}"
+        for pair in RESET_COPIES.get(checker, ())
+        for name in pair
+    )
+
+
 def run_genchecks(rvf_src: Path, core: str, work: Path) -> list[Path]:
     """Run the stock genchecks.py on a copy of the checkout; return the generated .sby files."""
     checkout = work / "riscv-formal"
@@ -390,6 +413,7 @@ def write_setup(directory: Path, core: str, instance: Instance) -> None:
             clock=instance.clock,
             reset="reset",
             rigid=" ".join(instance.rigid),
+            reset_copies=" ".join(instance.reset_copies),
             kind=instance.target_kind,
         )
     )
@@ -431,6 +455,7 @@ def genchecks_instance(
         group=group,
         checker=checker,
         rigid=rigid_signals(checker_text),
+        reset_copies=reset_copies(checker),
         target_kind="cover" if is_cover else "assert",
         top="rvfi_testbench",
         clock="clock",
@@ -479,6 +504,7 @@ def testbench_instance(
         group=group,
         checker=checker,
         rigid=rigid_signals(checker_text),
+        reset_copies=reset_copies(checker),
         target_kind="assert",
         top="testbench",
         clock=bench.clock,
@@ -524,6 +550,7 @@ def generate(core: str, rvf_src: Path, out: Path) -> list[Instance]:
             "group": i.group,
             "checker": i.checker,
             "rigid": list(i.rigid),
+            "reset_copies": list(i.reset_copies),
             "target_kind": i.target_kind,
             "top": i.top,
         }
