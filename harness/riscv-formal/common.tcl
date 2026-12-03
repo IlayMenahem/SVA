@@ -1,8 +1,8 @@
 # common.tcl: shared setup of every riscv-formal instance of one core.
 # Sourced by instances/<name>/setup.tcl, which first sets rvf_core, rvf_inst, rvf_group, rvf_top,
-# rvf_clock, rvf_reset, rvf_rigid, rvf_reset_copies, rvf_target_kind and rvf_home (the core's
-# harness directory). It analyzes, elaborates, sets clock and reset and holds the anyconst registers
-# rigid.
+# rvf_clock, rvf_reset, rvf_rigid, rvf_reset_copies, rvf_no_order_wrap, rvf_target_kind and rvf_home
+# (the core's harness directory). It analyzes, elaborates, sets clock and reset and holds the
+# anyconst registers rigid.
 # It never calls prove.
 #
 # Environment:
@@ -45,6 +45,14 @@ foreach sig $rvf_rigid {
 # post-reset cycle (the testbench's `cycle` resets to 1, then counts up and saturates at 255).
 foreach {reg src} $rvf_reset_copies {
     assume -name rvf_reset_copy_[regsub -all {[^A-Za-z0-9_]} $reg _] "cycle == 1 |-> $reg == $src"
+}
+
+# No-wrap premise of the checks in ORDER_WRAP_CHECKS (rvf_no_order_wrap: channels): no instruction
+# retires with rvfi_order 2^64-1, so the order never wraps to 0. Without it these checks are false
+# after 2^64 retirements, which no bounded check reaches.
+foreach ch $rvf_no_order_wrap {
+    assume -name rvf_no_order_wrap_ch$ch \
+        "!(rvfi_valid\[$ch\] && rvfi_order\[[expr {64 * $ch}] +: 64\] == 64'hFFFFFFFFFFFFFFFF)"
 }
 
 # Target properties of this instance: the stock asserts (the covers for cover and csrc_hpm, whose

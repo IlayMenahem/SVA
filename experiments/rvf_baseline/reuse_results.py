@@ -5,8 +5,8 @@ An instance's result is reused when the earlier run has a result for it (not ``e
 ``timeout``) and its generated inputs are equivalent in both harnesses:
 
 - every file of ``instances/<name>/`` is equal, with ``defines.sv`` compared as a set of lines
-  (genchecks writes the CSR macro lines in no fixed order) and ``setup.tcl`` without the line
-  ``set rvf_reset_copies {}`` (an empty list is the default);
+  (genchecks writes the CSR macro lines in no fixed order) and ``setup.tcl`` without the lines
+  that set ``rvf_reset_copies`` or ``rvf_no_order_wrap`` to an empty list (the default);
 - its ``instances.json`` entry is equal, ignoring keys that hold their default (``NEUTRAL_META``);
 - the core-level files (``common.tcl``, the wrapper, ...) are equal, except those named with
   ``--reviewed``: changes checked by hand to leave every instance that the instance-level
@@ -33,8 +33,12 @@ from pathlib import Path
 from run_baseline import read_results
 
 UNUSABLE = frozenset({"error", "timeout"})
-NEUTRAL_META: dict[str, object] = {"bounded": False, "reset_copies": []}
-EMPTY_RESET_COPIES = "set rvf_reset_copies {}"
+NEUTRAL_META: dict[str, object] = {
+    "bounded": False,
+    "reset_copies": [],
+    "no_order_wrap": [],
+}
+DEFAULT_SETUP_LINES = frozenset({"set rvf_reset_copies {}", "set rvf_no_order_wrap {}"})
 
 
 def canonical(path: Path) -> object:
@@ -43,7 +47,7 @@ def canonical(path: Path) -> object:
     if path.name == "defines.sv":
         return sorted(text.splitlines())
     if path.name == "setup.tcl":
-        return [line for line in text.splitlines() if line != EMPTY_RESET_COPIES]
+        return [line for line in text.splitlines() if line not in DEFAULT_SETUP_LINES]
 
     return text
 

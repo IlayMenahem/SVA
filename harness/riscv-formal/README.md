@@ -48,6 +48,12 @@ stock asserts; for `cover` and `csrc_hpm_*` (no assertion) the checker's covers.
   these registers (`rvf_reset_copies`, from `RESET_COPIES` in `gen_harness.py`; only `bus_dmem`'s
   `dmem_shadow` and `bus_shadow`), and `common.tcl` assumes each equal to its anyconst in the first
   post-reset cycle (`cycle == 1`), the state yosys starts from.
+- **No order wrap.** `reg`, `causal`, `causal_io`, `causal_mem` and `pc_bwd` (`ORDER_WRAP_CHECKS` in
+  `gen_harness.py`) are false in the unbounded form only because the 64-bit `rvfi_order` wraps after
+  2^64 retirements: an instruction retired later then has a smaller order (shown by Jasper traces on
+  NERV with the counter narrowed to 4 bits). Their instances list their channels in
+  `rvf_no_order_wrap`, and `common.tcl` assumes that no instruction retires with `rvfi_order` 2^64-1
+  on any of them. No bounded check reaches that order.
 - **No blackboxing** (`elaborate -disable_auto_bbox`): multipliers and dividers are kept.
 - **No `YOSYS` define.** One compilation unit per instance; Ibex's RTL is analyzed before it with
   `+define+RVFI +define+SYNTHESIS`.
@@ -55,7 +61,7 @@ stock asserts; for `cover` and `csrc_hpm_*` (no assertion) the checker's covers.
 ## Deviations from stock riscv-formal
 
 The checks, their assertions and assumptions are the stock ones (YosysHQ/riscv-formal @c992aa61, a fresh
-clone; no premises are added). The harness differs only where Jasper or the generator requires it:
+clone). The harness differs only where Jasper or the generator requires it, plus the no-wrap premise:
 
 1. `rvfi_hang_check.sv` and `rvfi_fault_check.sv` are patched copies (Jasper parser; logic unchanged).
 2. Hand-written testbenches (`imem`, `dmem`, `complete`) take `reset` as an input instead of an
@@ -66,6 +72,8 @@ clone; no premises are added). The harness differs only where Jasper or the gene
    yosys initializes the same way, not the core or its inputs.
 5. `hang` gets the core's stock fairness define (`NERV_FAIRNESS`, `PICORV32_FAIRNESS`), as stock does for
    `liveness`; Ibex's wrapper has its own (`IBEX_FAIRNESS`, below).
+6. The no-order-wrap premise of `reg`, `causal`, `causal_io`, `causal_mem` and `pc_bwd` (see Semantics).
+   It constrains only RVFI outputs, and only after 2^64-1 retirements.
 
 ## Cores
 

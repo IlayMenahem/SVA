@@ -107,6 +107,12 @@ RESET_COPIES: dict[str, tuple[tuple[str, str], ...]] = {
 BOUNDED_CHECKS = frozenset({"liveness", "unique", "hang", "csrc_any", "csrc_inc"})
 UNBOUNDED_DEFINE = (("`define RISCV_FORMAL_UNBOUNDED\n", ""),)
 
+# Checks that are false in the unbounded form only because the 64-bit rvfi_order wraps after 2^64
+# retirements (an instruction retired later then has a smaller order). Their instances assume that
+# no instruction retires with order 2^64-1 (`rvf_no_order_wrap`: the channels, in setup.tcl).
+ORDER_WRAP_CHECKS = frozenset({"reg", "causal", "causal_io", "causal_mem", "pc_bwd"})
+NRET_DEFINE = re.compile(r"^`define RISCV_FORMAL_NRET (\d+)$", re.MULTILINE)
+
 RAND_CONST = re.compile(r"`rvformal_rand_const_reg\s*(?:\[[^\]]*\])?\s*(\w+)\s*;")
 SECTION = re.compile(r"^\[(.*)\]$")
 FILE_SECTION = re.compile(r"file (.+)$")
@@ -123,6 +129,7 @@ set rvf_clock {clock}
 set rvf_reset {reset}
 set rvf_rigid {{{rigid}}}
 set rvf_reset_copies {{{reset_copies}}}
+set rvf_no_order_wrap {{{no_order_wrap}}}
 set rvf_target_kind {kind}
 set rvf_home $::env(RVF_HARNESS)
 source $rvf_home/common.tcl
@@ -188,6 +195,7 @@ class Instance:
     checker: str
     rigid: tuple[str, ...]
     reset_copies: tuple[str, ...]
+    no_order_wrap: tuple[int, ...]
     bounded: bool
     target_kind: str
     top: str
@@ -391,6 +399,19 @@ def is_bounded(name: str) -> bool:
     return base in BOUNDED_CHECKS or base.startswith(("csrc_any_", "csrc_inc_"))
 
 
+def no_order_wrap_channels(name: str, defines: str) -> tuple[int, ...]:
+    """The channels whose order gets the no-wrap premise (see ORDER_WRAP_CHECKS); () for none.
+
+    Example: ``no_order_wrap_channels("causal_ch1", "`define RISCV_FORMAL_NRET 2")`` is ``(0, 1)``.
+    """
+    if CHANNEL_SUFFIX.sub("", name) not in ORDER_WRAP_CHECKS:
+        return ()
+    match = NRET_DEFINE.search(defines)
+    nret = int(match.group(1)) if match else 1
+
+    return tuple(range(nret))
+
+
 def reset_copies(checker: str) -> tuple[str, ...]:
     """The checker's RESET_COPIES as a flat list of hierarchical names (register, anyconst, ...)."""
     return tuple(
@@ -429,6 +450,7 @@ def write_setup(directory: Path, core: str, instance: Instance) -> None:
             reset="reset",
             rigid=" ".join(instance.rigid),
             reset_copies=" ".join(instance.reset_copies),
+            no_order_wrap=" ".join(str(c) for c in instance.no_order_wrap),
             kind=instance.target_kind,
         )
     )
@@ -476,6 +498,7 @@ def genchecks_instance(
         checker=checker,
         rigid=rigid_signals(checker_text),
         reset_copies=reset_copies(checker),
+        no_order_wrap=no_order_wrap_channels(name, files["defines.sv"]),
         bounded=bounded,
         target_kind="cover" if is_cover else "assert",
         top="rvfi_testbench",
@@ -526,6 +549,7 @@ def testbench_instance(
         checker=checker,
         rigid=rigid_signals(checker_text),
         reset_copies=reset_copies(checker),
+        no_order_wrap=(),
         bounded=False,
         target_kind="assert",
         top="testbench",
@@ -573,6 +597,7 @@ def generate(core: str, rvf_src: Path, out: Path) -> list[Instance]:
             "checker": i.checker,
             "rigid": list(i.rigid),
             "reset_copies": list(i.reset_copies),
+            "no_order_wrap": list(i.no_order_wrap),
             "bounded": i.bounded,
             "target_kind": i.target_kind,
             "top": i.top,
