@@ -78,7 +78,7 @@ from pathlib import Path
 from typing import Any
 
 REPO: Path = Path(__file__).resolve().parents[1]
-PAUSE_AT: float = 75.0
+PAUSE_AT: float = 85.0
 POLL_S: int = 60
 USAGE_POLL_S: int = 180
 USAGE_STALE_S: int = 900
