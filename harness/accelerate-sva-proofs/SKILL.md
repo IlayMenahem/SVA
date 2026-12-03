@@ -16,7 +16,7 @@ Reduce total CPU time by composing three strategies:
 1. **Baseline:** Inspect the target's cone, RTL, harness, clock/reset, initial states, parameters, supplied premises, and proof commands. While continuing with the next steps, check that the target isn't trivial with a short recorded run (about 60 s). If it proves, or a counterexample shows it is false, you completed your task.
 2. **Bottleneck identification:** Use the baseline run's diagnostics to identify the bottleneck; its CPU time is the baseline CPU time.
 3. **Shrink:** If parameters are large, derive a reduced configuration for fast iteration (see [Scaling](#scaling)).
-4. **DAG build:** Build a DAG of obligations and abstractions layer by layer, top to bottom, starting with the target. Each layer is a set of obligations and abstractions that can be proved with k-induction (k<=4) assuming only the layers below it; the bottom layer assumes only supplied premises.
+4. **DAG build:** Build a DAG of obligations and abstractions layer by layer, top to bottom, starting with the target. Each layer is a set of obligations and abstractions that can be proved with k-induction (k<=4) assuming only the layers below it; the bottom layer assumes only supplied premises. When a lemma or the target resists proof, hunt for a counterexample (see [Counterexample hunting](#counterexample-hunting)) instead of adding an assumption.
 5. **Replay:** Replay the proof at the original parameters in one recorded session from clean prover state: each node with the single engine that proved it fastest, independent nodes in parallel, and each node assuming only its proved dependencies. The proof is accepted only if [`validate_proof.py`](references/recording.md#validate-a-proof) passes.
 6. **Report:** Follow [Evidence and reporting](#evidence-and-reporting).
 
@@ -32,6 +32,19 @@ Reduce total CPU time by composing three strategies:
 | Expensive logic drives a small interface | Cutpoints constrained by helper contracts | The concrete drivers satisfy the contracts, including temporal correlations. |
 | Initial-state detail dominates reasoning | Initial value abstraction that retains relevant relations | The abstract initial set includes every legal concrete initial state and preserves required cross-state relations. |
 | Wide counters dominate the cone | Bound/relation helpers, then smaller abstract counters | Wraparound, saturation, enable/reset priority, comparisons, and target-visible behavior. |
+
+## Counterexample hunting
+
+A target that stays undetermined may be false, with a counterexample deeper than bounded model checking reaches, for example after a wide counter wraps.
+Hunt for it alongside the DAG build:
+
+- Run deep-trace engines (e.g. Ht, Bm) with a time limit.
+- Shrink the parameters that set the depth, such as counter widths or buffer sizes, so the deep behavior becomes shallow, and look for a counterexample there.
+- Start from an abstract initial state (initial value abstraction) to reach deep states in few cycles. Then concretize the counterexample: show that its start state is reachable from reset in the original design, by a trace or by an argument from the design, such as a counter that steps by one through every value.
+- When an induction step fails, check whether its counterexample state is reachable before excluding it with a helper lemma.
+
+A counterexample whose start state is reachable from reset in the original design shows that the target is false: report it with its trace and the reachability argument, and stop.
+Never add an assumption that excludes reachable behavior to make the target provable; the only premises of a proof are the supplied ones.
 
 ## Scaling
 
