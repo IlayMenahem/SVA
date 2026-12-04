@@ -44,7 +44,7 @@ Hunt for it alongside the DAG build:
 - When an induction step fails, check whether its counterexample state is reachable before excluding it with a helper lemma.
 
 A counterexample whose start state is reachable from reset in the original design shows that the target is false: report it with its trace and the reachability argument, and stop.
-Never add an assumption that excludes reachable behavior to make the target provable; the only premises of a proof are the supplied ones.
+Never add an assumption that excludes reachable behavior to make the target provable; the only premises of a proof are the supplied ones. `jasper-utils` enforces this: a run whose proof used an added assumption that the run did not prove fails with exit code 65 (see "Assume guard" in its README).
 
 ## Scaling
 

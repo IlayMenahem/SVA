@@ -101,6 +101,7 @@ def report_names(spec: remote.RunSpec, with_results: bool) -> list[str]:
         "exit_code",
         *(["results.json"] if with_results else []),
         *(["cpu_sample.txt"] if spec.sample_cpu else []),
+        results.GUARD_FILE,
     ]
 
 
@@ -216,7 +217,9 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 def cmd_summary(args: argparse.Namespace) -> int:
     records = [results.load_run(Path(d)) for d in args.run_dirs]
     print("\n".join(results.format_run(r) for r in records))
-    return 1 if any(r.results_errors for r in records) else 0
+    rejected = any(r.guard is not None and r.guard.status != "pass" for r in records)
+
+    return 1 if rejected or any(r.results_errors for r in records) else 0
 
 
 def optional_float(text: str | None) -> float | None:

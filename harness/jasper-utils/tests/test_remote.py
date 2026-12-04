@@ -159,14 +159,21 @@ class RecordCommand(unittest.TestCase):
         spec = remote.RunSpec(run="r", tcl="t.tcl", sync=(), timeout_s=1, jobs=1)
         self.assertEqual(
             cli.report_names(spec, with_results=True),
-            ["jg.log", "time.txt", "exit_code", "results.json", "cpu_sample.txt"],
+            [
+                "jg.log",
+                "time.txt",
+                "exit_code",
+                "results.json",
+                "cpu_sample.txt",
+                "assume_guard.txt",
+            ],
         )
         unsampled = remote.RunSpec(
             run="r", tcl="t.tcl", sync=(), timeout_s=1, jobs=1, sample_cpu=False
         )
         self.assertEqual(
             cli.report_names(unsampled, with_results=False),
-            ["jg.log", "time.txt", "exit_code"],
+            ["jg.log", "time.txt", "exit_code", "assume_guard.txt"],
         )
 
 

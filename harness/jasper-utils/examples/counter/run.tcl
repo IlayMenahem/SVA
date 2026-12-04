@@ -8,11 +8,14 @@ analyze -sv12 [jgu::script_dir]/counter.sv
 elaborate -top counter
 clock clk
 reset rst
+# The benchmark's own premise: k is one free constant. jgu::setup_done ends the setup, so
+# the assume guard counts every later assumption as added.
+set k_premise [jgu::rigid k]
+jgu::setup_done
 jgu::caps
 
-# Declare every assumption, lemma and target before the first prove.
+# Declare every added assumption, lemma and target before the first prove.
 jgu::dag_init
-set k_premise [jgu::rigid k]
 jgu::lemma le9 {q <= 4'd9}
 assert -name never12 {q != 4'd12}
 assert -name k_stable {##1 $stable(k)}

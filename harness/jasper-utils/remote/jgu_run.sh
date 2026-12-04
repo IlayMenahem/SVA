@@ -10,10 +10,18 @@
 # Parameters come from <run>/.jgu/params.sh. Engines run under
 # `/usr/bin/time timeout jg`: a TERM sent to `timeout` reaches the whole jg process
 # group, and `time` still writes time.txt after jg exits.
+#
+# A session that jg ends normally must leave a passing assume-guard verdict (written by
+# jglib.tcl when the script exits): exit_code is 65 when a proof used an unproved added
+# assumption, and 66 when there is no verdict (the script did not source $JGU_LIB or did
+# not end with `exit`).
 set -u
 
 TIME_FORMAT='JGU_TIME wall=%e user=%U sys=%S maxrss_kb=%M'
-OUTPUTS='jg.log time.txt exit_code results.json cpu_sample.txt out .jgu/params.sh .jgu/inputs.sha256'
+OUTPUTS='jg.log time.txt exit_code results.json results.rejected.json assume_guard.txt cpu_sample.txt out .jgu/params.sh .jgu/inputs.sha256'
+ASSUME_GUARD_VERDICT=assume_guard.txt
+EXIT_UNPROVED_ASSUMES=65
+EXIT_NO_ASSUME_VERDICT=66
 
 absolute_root() {
     case $1 in
@@ -31,6 +39,20 @@ start_sampler() {
     session=$(ps -o sid= -p $$ | tr -d ' ')
     python3 .jgu/cpu_sampler.py "$session" $$ "$JGU_SAMPLE_PERIOD_S" cpu_sample.txt \
         < /dev/null > .jgu/sampler.log 2>&1 &
+}
+
+# The exit code of the session: jg's own code unless jg ended normally without a passing
+# assume-guard verdict.
+guarded_code() {
+    if [ "$1" -ne 0 ]; then
+        echo "$1"
+    elif [ ! -f "$ASSUME_GUARD_VERDICT" ]; then
+        echo "$EXIT_NO_ASSUME_VERDICT"
+    elif grep -q '^JGU_ASSUME_GUARD status=pass ' "$ASSUME_GUARD_VERDICT"; then
+        echo 0
+    else
+        echo "$EXIT_UNPROVED_ASSUMES"
+    fi
 }
 
 start() {
@@ -51,7 +73,7 @@ start() {
         "$JGU_JG" -batch -proj jgproj -tcl "$JGU_TCL" < /dev/null > jg.log 2>&1 &
     echo $! > .jgu/time.pid
     wait $!
-    code=$?
+    code=$(guarded_code $?)
     echo "$code" > exit_code
     date +%s > .jgu/finished
     : > .jgu/done

@@ -14,6 +14,9 @@
 #   - Undriven registers are free inputs on every cycle; jgu::rigid holds one constant.
 #   - `info script` is empty under jg -tcl; locate files with jgu::script_dir.
 #   - A comment line ending in a backslash continues onto the next line.
+#
+# Sourcing this file also starts the assume guard (see "assume guard" below): a run whose
+# proofs rest on an added assumption that the run did not prove fails.
 
 namespace eval jgu {
     variable records {}
@@ -329,6 +332,290 @@ proc jgu::save_vcd {prop path} {
     visualize -save -vcd $path -window $window -force
     return $path
 }
+
+# --- assume guard ------------------------------------------------------------------
+#
+# A proof counts only when each assumption it used belongs to the benchmark or was proven
+# in the same session. The guard watches every prove and writes its verdict when the
+# script exits; `jgu run` then fails the run (exit 65) and results.json becomes
+# results.rejected.json.
+#
+# An assumption belongs to the benchmark when
+#   - it is written in the analyzed HDL, or
+#   - it existed when the benchmark's setup script called jgu::setup_done.
+# Any other assumption is "added". An added assumption is proven when an assert with the
+# same expression (jgu::lemma twins) or its source assert (assume -from_assert) reached
+# `proven` after the same elaboration, itself using only benchmark or proven assumptions.
+#
+# Only proofs depend on assumptions: `proven` asserts and `unreachable` covers.
+# Counterexamples and covered covers found under added assumptions are real traces of the
+# benchmark, so they never fail a run.
+#
+# Limits: the guard reads assume properties only. It does not judge stopats, abstractions,
+# a changed reset or clock, or edited HDL files.
+
+namespace eval jgu::guard {
+    if {![info exists started]} {
+        variable started 0
+        variable closed 0
+        variable setup_done 0
+        variable proved 0
+        variable setup_keys [dict create]
+        variable attributed [dict create]
+        variable proofs {}
+        variable unproved [dict create]
+    }
+    variable verdict_file assume_guard.txt
+    variable results_file results.json
+    variable rejected_file results.rejected.json
+    variable converted_suffix :assume
+}
+
+proc jgu::guard::normal {expr} {
+    return [join [regexp -all -inline {\S+} $expr] " "]
+}
+
+# What must be proven to justify assumption prop: its source assert for a converted
+# assumption (assume -from_assert names it <assert>:assume), else an assert with the same
+# expression.
+proc jgu::guard::assume_key {prop info} {
+    variable converted_suffix
+    set name [dict get $info name]
+    if {[dict get $info converted] && [string match *$converted_suffix $name]} {
+        return [list name [string range $name 0 end-[string length $converted_suffix]]]
+    }
+    return [list expr [normal [dict get $info expression]]]
+}
+
+# The keys a proven assert justifies: its own name and its expression.
+proc jgu::guard::assert_keys {info} {
+    return [list [list name [dict get $info name]] \
+        [list expr [normal [dict get $info expression]]]]
+}
+
+proc jgu::guard::from_hdl {info} {
+    return [expr {![dict get $info tcl] && ![dict get $info converted]}]
+}
+
+# The assumptions of task that were created by Tcl commands, as a list of
+# {name key enabled} dicts.
+proc jgu::guard::tcl_assumes {task} {
+    set assumes {}
+    foreach prop [get_property_list -task $task -include {type assume}] {
+        set info [get_property_info $prop]
+        if {[from_hdl $info]} {
+            continue
+        }
+        lappend assumes [dict create name [jgu::short $prop] key [assume_key $prop $info] \
+            enabled [expr {![dict get $info disabled]}]]
+    }
+    return $assumes
+}
+
+# The enabled assumptions of task that do not belong to the benchmark.
+proc jgu::guard::added_assumes {task} {
+    variable setup_keys
+    set added {}
+    foreach assume [tcl_assumes $task] {
+        if {[dict get $assume enabled] && ![dict exists $setup_keys [dict get $assume key]]} {
+            lappend added $assume
+        }
+    }
+    return $added
+}
+
+proc jgu::guard::proof_results {task} {
+    return [get_property_list -task $task \
+        -include {type {assert cover} status {proven unreachable}}]
+}
+
+# Record the proof results that appeared since the last call, with the added assumptions
+# enabled in their task.
+proc jgu::guard::observe {} {
+    variable attributed
+    variable proofs
+    set current [dict create]
+    foreach task [task -list] {
+        set fresh {}
+        set established {}
+        foreach prop [proof_results $task] {
+            dict set current $prop 1
+            if {[dict exists $attributed $prop]} {
+                continue
+            }
+            lappend fresh [jgu::short $prop]
+            set info [get_property_info $prop]
+            if {[dict get $info type] eq "assert"} {
+                lappend established {*}[assert_keys $info]
+            }
+        }
+        if {[llength $fresh]} {
+            lappend proofs [dict create props $fresh established $established \
+                assumed [added_assumes $task]]
+        }
+    }
+    set attributed $current
+}
+
+# The assumptions of one recorded proof whose key is not justified.
+proc jgu::guard::unjustified {proof justified} {
+    set missing {}
+    foreach assume [dict get $proof assumed] {
+        if {![dict exists $justified [dict get $assume key]]} {
+            lappend missing $assume
+        }
+    }
+    return $missing
+}
+
+# The keys justified by the recorded proofs: the least set that holds the keys of every
+# proof whose own added assumptions are all in the set. Circular proofs justify nothing.
+proc jgu::guard::justified_keys {proofs} {
+    set justified [dict create]
+    set grew 1
+    while {$grew} {
+        set grew 0
+        foreach proof $proofs {
+            if {[llength [unjustified $proof $justified]]} {
+                continue
+            }
+            foreach key [dict get $proof established] {
+                if {![dict exists $justified $key]} {
+                    dict set justified $key 1
+                    set grew 1
+                }
+            }
+        }
+    }
+    return $justified
+}
+
+# Judge the proofs recorded since the last elaboration and forget them: add each
+# unproved assumption to `unproved` as name -> {expr <text> props <proof results using it>}.
+proc jgu::guard::settle {} {
+    variable proofs
+    variable unproved
+    set justified [justified_keys $proofs]
+    foreach proof $proofs {
+        foreach assume [unjustified $proof $justified] {
+            set name [dict get $assume name]
+            dict set unproved $name expr [lindex [dict get $assume key] 1]
+            dict set unproved $name props [lsort -unique [concat \
+                [expr {[dict exists $unproved $name props] ? [dict get $unproved $name props] : {}}] \
+                [dict get $proof props]]]
+        }
+    }
+    set proofs {}
+}
+
+proc jgu::guard::verdict_lines {} {
+    variable unproved
+    set status [expr {[dict size $unproved] ? "fail" : "pass"}]
+    set lines [list "JGU_ASSUME_GUARD status=$status unproved=[dict size $unproved]"]
+    dict for {name entry} $unproved {
+        set proofs {}
+        foreach prop [dict get $entry props] {
+            lappend proofs [jgu::token $prop]
+        }
+        lappend lines "JGU_ASSUME_UNPROVED name=[jgu::token $name] proofs=[join $proofs ,]"
+        lappend lines "JGU_ASSUME_EXPR name=[jgu::token $name] [dict get $entry expr]"
+    }
+    return $lines
+}
+
+# Write the verdict to assume_guard.txt and the log. On a failed verdict results.json is
+# renamed, so no ledger can cite it.
+proc jgu::guard::conclude {} {
+    variable closed
+    variable unproved
+    variable verdict_file
+    variable results_file
+    variable rejected_file
+    if {$closed} {
+        return
+    }
+    set closed 1
+    observe
+    settle
+    set lines [verdict_lines]
+    set out [open $verdict_file w]
+    puts $out [join $lines \n]
+    close $out
+    puts [join $lines \n]
+    if {[dict size $unproved] && [file exists $results_file]} {
+        file rename -force $results_file $rejected_file
+    }
+}
+
+proc jgu::guard::on_prove_enter {args} {
+    variable proved
+    set proved 1
+    observe
+}
+
+proc jgu::guard::on_prove_leave {args} {
+    observe
+}
+
+# Elaboration deletes every property, so proofs made before it justify nothing after it.
+proc jgu::guard::on_elaborate {args} {
+    variable setup_done
+    variable proved
+    variable attributed
+    settle
+    set setup_done 0
+    set proved 0
+    set attributed [dict create]
+}
+
+proc jgu::guard::on_exit {args} {
+    if {[catch {jgu::guard::conclude} message]} {
+        puts "JGU_ASSUME_GUARD status=error message=[jgu::token $message]"
+    }
+}
+
+# Watch prove, elaborate and exit. Does nothing outside Jasper or when already started.
+proc jgu::guard::start {} {
+    variable started
+    if {$started || [info commands ::prove] eq "" || [info commands ::elaborate] eq ""} {
+        return
+    }
+    set started 1
+    ::trace add execution ::prove enter ::jgu::guard::on_prove_enter
+    ::trace add execution ::prove leave ::jgu::guard::on_prove_leave
+    ::trace add execution ::elaborate leave ::jgu::guard::on_elaborate
+    ::trace add execution ::exit enter ::jgu::guard::on_exit
+}
+
+# Declare the benchmark's setup complete: the assumptions that exist now (rigid constants
+# and other premises added by the setup script) belong to the benchmark. Call it once per
+# elaboration, at the end of the setup script and before any prove; it is an error after a
+# prove or a second time. Prints one JGU_ASSUME_SETUP line per assumption and returns
+# their names.
+#     source $harness/setup.tcl   ;# analyze, elaborate, clock, reset, premises, jgu::setup_done
+proc jgu::setup_done {} {
+    variable guard::setup_done
+    variable guard::proved
+    variable guard::setup_keys
+    if {$setup_done} {
+        error "jgu::setup_done: the setup of this elaboration is already complete"
+    }
+    if {$proved} {
+        error "jgu::setup_done: call it before the first prove"
+    }
+    set setup_done 1
+    set names {}
+    foreach task [task -list] {
+        foreach assume [jgu::guard::tcl_assumes $task] {
+            dict set setup_keys [dict get $assume key] 1
+            lappend names [dict get $assume name]
+            puts "JGU_ASSUME_SETUP name=[jgu::token [dict get $assume name]]"
+        }
+    }
+    return $names
+}
+
+jgu::guard::start
 
 # Write results.json when anything was recorded, then leave Jasper.
 proc jgu::finish {{path results.json}} {

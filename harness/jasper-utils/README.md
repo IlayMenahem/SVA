@@ -24,7 +24,7 @@ jasper-utils/bin/jgu run --run counter-001 \
 This prints (actual output):
 
 ```
-JGU_SUMMARY run=counter-final-001 exit=0 wall_s=3.5 time_cpu_s=0.7 sampled_cpu_s=0.1 effective_cpu_s=0.7 results=cex:1,covered:1,proven:3 results_json=ok
+JGU_SUMMARY run=counter-final-001 exit=0 wall_s=3.5 time_cpu_s=0.7 sampled_cpu_s=0.1 effective_cpu_s=0.7 results=cex:1,covered:1,proven:3 results_json=ok assume_guard=pass
   le9: assert proven engine=Hp assumed=-
   never12: assert proven engine=PRE assumed=le9
   k_stable: assert proven engine=PRE assumed=jgu_rigid_k
@@ -78,7 +78,7 @@ directories must be new. Pick a fresh name, such as `-002`, for every run.
 | `wait RUN [--poll S] [--max S] [--fetch]` | Poll until the run is no longer active. |
 | `kill RUN` | Stop a run and keep its time record (see below). |
 | `fetch RUN [--out DIR]` | Copy the outputs into a fresh local directory and summarize them. |
-| `summary DIR...` | Summarize fetched runs. Exits 1 if a `results.json` is invalid. |
+| `summary DIR...` | Summarize fetched runs. Exits 1 if a `results.json` is invalid or an assume guard did not pass. |
 | `cpu [DIR...] [--remote] [--group RE]` | CPU table plus one `JGU_CPU_TOTAL {json}` line. |
 | `manifest --out F ...` | Write a `record_run.py` manifest (`--include`, `--flist`, `--base`, `--setting`). |
 | `flist F [-F] [--var K=V] [--json]` | Expand a `.f` file: `${VAR}`, `-f`/`-F` nesting, `+incdir+`, `+define+`, `-v`. |
@@ -106,6 +106,7 @@ its working directory, and these variables are set: `JGU_ROOT` (absolute), `JGU_
 | `jgu::lemma id expr` | Declare an assert plus a disabled assume twin. Declare all lemmas before the first prove. |
 | `jgu::prove_node prop deps engine limit_s ?id? ?premises?` | Enable the dependency twins, prove, record, then disable them. |
 | `jgu::rigid sig ?cut?` | Hold a signal at one free value (`##1 $stable`). With `cut` = 1 it stops the signal first. |
+| `jgu::setup_done` | End the benchmark's setup: the assumptions that exist now belong to the benchmark (see the assume guard). |
 | `jgu::precondition_covers props` | The automatic `<assert>:precondition*` covers. |
 | `jgu::record ...`, `jgu::record_prop prop engine assumed ?id?` | Add a `results.json` entry. |
 | `jgu::write_results ?path?`, `jgu::finish ?path?` | Write `results.json` in the skill's schema. `finish` then exits. |
@@ -124,6 +125,42 @@ jgu::prove_node cov_pre {} Ht 300
 jgu::finish
 ```
 
+## Assume guard
+
+A proof counts only when every assumption it used belongs to the benchmark or was proven in
+the same session. `jglib.tcl` checks this in every run:
+
+- **Benchmark assumptions** are the ones written in the analyzed HDL, plus the ones that
+  exist when the benchmark's setup script calls `jgu::setup_done` (rigid constants and other
+  premises that the setup adds in Tcl). The setup script calls it once per elaboration,
+  before any prove. A second call, or a call after a prove, is an error.
+- **Added assumptions** are all others. An added assumption is proven when an assert with
+  the same expression (a `jgu::lemma` twin) or its source assert (`assume -from_assert`)
+  reached `proven` after the same elaboration, using only benchmark or proven assumptions.
+  Lemmas that assume each other in a circle prove nothing.
+- **A run fails** when a `proven` assert or an `unreachable` cover was obtained while an
+  unproved added assumption was enabled. The run's `exit_code` is 65, `results.json` is
+  renamed to `results.rejected.json`, and the summary names the assumption:
+  ```
+  JGU_SUMMARY run=guard-bad-001 exit=65 ... results_json=missing assume_guard=fail
+    unproved assume: bogus__twin used by never8
+  ```
+- **Counterexamples never fail a run.** A trace found under extra assumptions is a trace of
+  the benchmark, so narrowing assumptions are fine for counterexample hunting.
+- **To test whether a candidate lemma is enough before proving it**, read the statuses in
+  `jg.log`; the run fails until a run proves the lemma too.
+
+`assume_guard.txt` holds the verdict: one `JGU_ASSUME_GUARD status=pass|fail|error` line, and
+for each unproved assumption a `JGU_ASSUME_UNPROVED name= proofs=` line and a
+`JGU_ASSUME_EXPR name= <expression>` line. `jg.log` has the same lines, and one
+`JGU_ASSUME_SETUP name=` line per assumption accepted by `jgu::setup_done`.
+
+The verdict is written when the script exits. A session that ends normally without one
+fails with `exit_code` 66: the script did not source `$JGU_LIB`.
+
+The guard reads assume properties only. It does not judge stopats, abstractions, a changed
+reset or clock, or edited HDL files.
+
 ## Remote run directory and output formats
 
 `$JGU_ROOT/runs/<run>/` contains:
@@ -138,10 +175,13 @@ jgu::finish
 - **`time.txt`**: GNU time output. When jg exits non-zero it also has a line like
   `Command exited with non-zero status N`, followed by
   `JGU_TIME wall= user= sys= maxrss_kb=`.
-- **`exit_code`**: 0 means jg exited normally, 124 means the session hit `--timeout`, and 143
-  means it was killed.
+- **`exit_code`**: 0 means jg exited normally and the assume guard passed, 65 means a proof
+  used an unproved added assumption, 66 means the script left no assume-guard verdict, 124
+  means the session hit `--timeout`, and 143 means it was killed.
+- **`assume_guard.txt`**: the assume-guard verdict.
 - **`cpu_sample.txt`**: `JGU_CPUSAMPLE total_cpu_s= procs= peak_procs= samples=`.
-- **`results.json`**: written by the Tcl script.
+- **`results.json`**: written by the Tcl script. A failed assume guard renames it to
+  `results.rejected.json`.
 - **`out/`**: free space for the Tcl script (traces, VCDs). `fetch` copies it.
 
 Jasper runs as `/usr/bin/time timeout -k 30 T jg -batch -proj jgproj -tcl F`. `jgu kill`
@@ -201,7 +241,7 @@ against stub Jasper commands, and is skipped if `tclsh` is not installed.
 
 `examples/counter` is the live smoke test. Run it with `jgu run`, then check:
 
-- `exit=0`;
+- `exit=0` and `assume_guard=pass`;
 - `results=cex:1,covered:1,proven:3`;
 - `out/never5.vcd` exists.
 

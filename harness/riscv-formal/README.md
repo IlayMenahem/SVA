@@ -13,7 +13,9 @@ Inputs: YosysHQ/riscv-formal @c992aa61, lowRISC/ibex @4dd3932a (CHERIoT-merged s
 - `gen_harness.py --core <core> --rvf-src <riscv-formal checkout> --out <dir>`: (re)writes `<dir>` with
   `common.tcl`, the core's files, `instances/<name>/` and `instances.json` (group, checker, rigid
   signals, target kind, top module). Needs Python >= 3.9 (genchecks.py).
-- `common.tcl`: analyze, elaborate, clock, reset, rigid constants, `rvf_targets`.
+- `common.tcl`: analyze, elaborate, clock, reset, rigid constants, `rvf_targets`. It ends with
+  `jgu::setup_done`, so jasper-utils fails any run whose proof uses an assumption that is neither
+  in this harness nor proven in the run.
 - `cores/<core>/checks.cfg`: genchecks configuration. `cores/<core>/core.tcl`: `rvf_core_incdirs` and
   `rvf_analyze_core`. Ibex also has `wrapper.sv` and `ibex.f`.
 

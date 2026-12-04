@@ -53,12 +53,34 @@ class Local(TempDirTest):
         summary = jgu("summary", "jgu-runs/disc-1", cwd=self.tmp)
         self.assertEqual(summary.returncode, 0, summary.stderr)
         self.assertIn("results=proven:1", summary.stdout)
+        self.assertIn("assume_guard=missing", summary.stdout)
         cpu = jgu("cpu", "--group", "^([a-z]+)-", cwd=self.tmp)
         total = json.loads(cpu.stdout.splitlines()[-1].split(" ", 1)[1])
         self.assertEqual(
             (total["runs"], total["effective_cpu_s"], total["groups"]),
             (2, 64.0, {"disc": 64.0}),
         )
+
+    def test_summary_fails_on_an_unproved_assume(self) -> None:
+        self.write("jgu-runs/bad-1/exit_code", "65\n")
+        self.write(
+            "jgu-runs/bad-1/assume_guard.txt",
+            "JGU_ASSUME_GUARD status=fail unproved=1\n"
+            "JGU_ASSUME_UNPROVED name=bogus__twin proofs=target,side\n"
+            "JGU_ASSUME_EXPR name=bogus__twin q <= 4'd7\n",
+        )
+        self.write(
+            "jgu-runs/ok-1/assume_guard.txt",
+            "JGU_ASSUME_GUARD status=pass unproved=0\n",
+        )
+        bad = jgu("summary", "jgu-runs/bad-1", cwd=self.tmp)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("exit=65", bad.stdout)
+        self.assertIn("assume_guard=fail", bad.stdout)
+        self.assertIn("unproved assume: bogus__twin used by target,side", bad.stdout)
+        ok = jgu("summary", "jgu-runs/ok-1", cwd=self.tmp)
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        self.assertIn("assume_guard=pass", ok.stdout)
 
     def test_manifest_and_flist(self) -> None:
         self.write("rtl/a.sv", "")

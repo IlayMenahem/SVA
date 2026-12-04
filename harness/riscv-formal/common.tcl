@@ -55,6 +55,11 @@ foreach ch $rvf_no_order_wrap {
         "!(rvfi_valid\[$ch\] && rvfi_order\[[expr {64 * $ch}] +: 64\] == 64'hFFFFFFFFFFFFFFFF)"
 }
 
+# The setup is complete: the assumptions above (rigid constants, reset copies, no order wrap)
+# belong to the benchmark. jasper-utils fails a run whose proof uses any other assumption that
+# the run did not prove.
+jgu::setup_done
+
 # Target properties of this instance: the stock asserts (the covers for cover and csrc_hpm, whose
 # checkers have no assertion).
 proc rvf_targets {} {
