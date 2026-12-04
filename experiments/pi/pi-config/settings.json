@@ -1,6 +1,0 @@
-{
-  "compaction": {
-    "enabled": false
-  },
-  "telemetry": false
-}

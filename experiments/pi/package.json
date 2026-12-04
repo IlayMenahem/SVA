@@ -1,6 +1,0 @@
-{
-  "name": "pi-lean-ctx-sva",
-  "dependencies": {
-    "@earendil-works/pi-coding-agent": "0.85.1"
-  }
-}
