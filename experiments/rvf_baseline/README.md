@@ -37,6 +37,12 @@ nohup python3.12 experiments/rvf_baseline/run_baseline.py --run-dir $RUN \
     --cores nerv,ibex,picorv32,toooba > $RUN/driver.out 2>&1 &
 ```
 
+For long runs, start the driver on a vlsi host rather than the Mac, so the run does not stop when the
+Mac sleeps or loses its connection: copy `experiments/rvf_baseline`, `harness/jasper-utils` and the
+run directory there (e.g. `~/rvf_driver/SVA`), start it in `tmux` with `python3.12` (the vlsi
+`~/.ssh/config` names the hosts), and copy the run directory back when it finishes. tmux runs its
+command with csh, so put the redirections in an `sh` script.
+
 Defaults: `--time-limit 900`, session wall limit 900 + `--setup-allowance 1800` s, hosts
 `vlsi,vlsi-72,vlsi-75,vlsi-77`, `--slots 3` sessions per host, and a wait while a host has less than
 `--min-mem-gb 8` available. It uploads `$RUN/harness` first (`--no-push` skips that). A rerun skips

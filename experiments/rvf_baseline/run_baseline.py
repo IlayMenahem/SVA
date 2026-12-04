@@ -34,6 +34,7 @@ import queue
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from collections import Counter
@@ -43,7 +44,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 JGU = REPO / "harness" / "jasper-utils" / "bin" / "jgu"
-PYTHON = "/opt/homebrew/bin/python3.12"
+PYTHON = sys.executable
 
 DEFAULT_TIME_LIMIT_S = 900
 DEFAULT_SETUP_ALLOWANCE_S = 1800
