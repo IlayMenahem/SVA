@@ -1,0 +1,973 @@
+{
+  "run_dir": "results/2026-12-04-claude-opus55-rvf-ibex-undetermined",
+  "suite": "Ibex riscv-formal",
+  "instances": [
+    {
+      "id": "ibex_reg",
+      "task": "ibex_reg",
+      "label": "reg_ch0",
+      "ledger": "tasks/g03_reg/proof-ledger-assert_1.json",
+      "groups": {
+        "l_rsNq": "^l_rs[12]q$",
+        "l_rsN": "^l_rs[12]$"
+      }
+    },
+    {
+      "id": "ibex_causal",
+      "task": "ibex_causal",
+      "label": "causal_ch0",
+      "ledger": "tasks/g04_causal/proof-ledger-causal_ch0.json"
+    },
+    {
+      "id": "ibex_causal_io",
+      "task": "ibex_causal_io",
+      "label": "causal_io_ch0",
+      "ledger": "tasks/g04_causal/proof-ledger-causal_io_ch0.json"
+    },
+    {
+      "id": "ibex_causal_mem",
+      "task": "ibex_causal_mem",
+      "label": "causal_mem_ch0",
+      "ledger": "tasks/g04_causal/proof-ledger-causal_mem_ch0.json"
+    },
+    {
+      "id": "ibex_pc_bwd",
+      "task": "ibex_pc_bwd",
+      "label": "pc_bwd_ch0",
+      "ledger": "tasks/g05_pc_bwd/proof-ledger.json"
+    },
+    {
+      "id": "ibex_bus_imem",
+      "task": "ibex_bus_imem",
+      "label": "bus_imem_ch0",
+      "ledger": "tasks/g08_bus/proof-ledger-bus_imem_ch0-_assert_1.json",
+      "groups": {
+        "imem_ff2_bj": "^imem_ff2_b\\d+$",
+        "imem_ff1_bj": "^imem_ff1_b\\d+$",
+        "imem_ff0_bj": "^imem_ff0_b\\d+$"
+      }
+    },
+    {
+      "id": "ibex_bus_imem_fault",
+      "task": "ibex_bus_imem_fault",
+      "label": "bus_imem_fault_ch0",
+      "ledger": "tasks/g08_bus/proof-ledger-bus_imem_fault_ch0-_assert_1.json"
+    },
+    {
+      "id": "ibex_bus_dmem_fault",
+      "task": "ibex_bus_dmem_fault",
+      "label": "bus_dmem_fault_ch0",
+      "ledger": "tasks/g08_bus/proof-ledger-bus_dmem_fault_ch0-_assert_1.json",
+      "groups": {
+        "dm_wgnt_k": "^dm_wgnt_\\d+$"
+      }
+    },
+    {
+      "id": "ibex_bus_dmem_io_read",
+      "task": "ibex_bus_dmem_io",
+      "label": "read_ch0",
+      "ledger": "tasks/g18_bus_dmem_io/proof-ledger-read.json",
+      "labels": {
+        "al": "split load, LSU in WAIT_RVALID_MIS* or WAIT_GNT → addr_last_q == rvfi_mem_addr_q",
+        "ctrl": "load granted → data_type_q, rdata_offset_q, data_sign_ext_q, data_we_q match instruction",
+        "head_a": "unsplit load, LSU IDLE → count == 1 ∧ head == its transaction",
+        "head_m": "split load before 1st response → count ∈ {1, 2} ∧ head == its 1st transaction",
+        "ms_prev": "POST → $past(POST ∨ 1st response of the split load)",
+        "mseen": "POST ∧ ¬lsu_err_q ∧ check matches 1st transaction → bus_read_seen",
+        "out": "rvfi_valid ∧ core_read_matches → bus_read_seen",
+        "target": "check ∧ rvfi_valid ∧ core_read_matches ∧ addr_io(check_addr) → bus_read_seen"
+      },
+      "outline": [
+        "The check ties Ibex's RVFI record of a retired load to a bus read seen by the wrapper's observer; plain Jasper left it undetermined after 900 s.",
+        "The proof follows the load while it sits in ID: `obs_cnt` ties the observer queue to the outstanding counter, and `aw_ctl` and `aw_prev` describe the wait for the first grant.",
+        "One-step stability lemmas `st_nw`, `st_ra`, `st_rf`, `st_opa`, `st_opb`, `st_adder` keep the ALU address unchanged while waiting, so `aw_addr` equates it with the captured address.",
+        "`al` and `ctrl` then show that the LSU's address and control registers match the instruction once its request is granted.",
+        "`head_a` (unsplit) and `head_m` (split) show the observer's head is the load's first transaction; with `ms_prev`, `mseen` shows a split load's first response was seen.",
+        "`out` concludes that a retired matching load was seen, and `target` follows from it alone."
+      ],
+      "explanations": {
+        "aw_ctl": {
+          "asserts": "WAITG: load in ID past its first cycle, LSU waiting for its first grant. In such a cycle the observer queue is empty and handle_misaligned_q is clear, so nothing is outstanding and the address is not incremented.",
+          "why": "Used by al, ctrl, head_a and head_m: the granted request enters an empty observer queue, so it becomes the head, and it carries the un-incremented address."
+        },
+        "aw_prev": {
+          "asserts": "A WAITG cycle is preceded by another WAITG cycle or by an ISS cycle. ISS: first ID cycle, LSU request raised. WAITG: load in ID past its first cycle, LSU waiting for its first grant.",
+          "why": "A wait follows the issue cycle or another wait; with the stability lemmas this makes aw_addr 1-inductive (REPORT). Used by aw_addr and ctrl."
+        },
+        "st_nw": {
+          "asserts": "In an ISS or WAITG cycle the write-back stage does not write the register file (rf_we_wb is 0). ISS: first ID cycle, LSU request raised. WAITG: load in ID past its first cycle, LSU waiting for its first grant.",
+          "why": "Used by st_rf: with no register-file write and stable read addresses, the register data the waiting load reads cannot change."
+        },
+        "st_ra": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, rf_raddr_a and rf_raddr_b keep their values. ISS: first ID cycle, LSU request raised. WAITG: load in ID awaiting its first grant.",
+          "why": "Used by st_rf: together with st_nw (no register-file write) it gives stable register read data."
+        },
+        "st_rf": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, rf_rdata_a and rf_raddr_a keep their values. ISS: first ID cycle, LSU request raised. WAITG: load in ID awaiting its first grant.",
+          "why": "Used by st_opa. One of the one-step stability lemmas that replaced the slow monolithic addr_wait lemma (REPORT)."
+        },
+        "st_opa": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, alu_operand_a keeps its value. ISS: first ID cycle, LSU request raised. WAITG: load in ID awaiting its first grant.",
+          "why": "Used by st_adder, together with st_opb: stable operands give a stable adder result."
+        },
+        "st_opb": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, alu_operand_b keeps its value. ISS: first ID cycle, LSU request raised. WAITG: load in ID awaiting its first grant.",
+          "why": "Used by st_adder, together with st_opa: stable operands give a stable adder result."
+        },
+        "st_adder": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, alu_adder_result_ex keeps its value. ISS: first ID cycle, LSU request raised. WAITG: load in ID awaiting its first grant.",
+          "why": "Used by aw_addr: the address computed in a wait cycle is the one of the cycle before, back to the issue cycle where Ibex's RVFI captured it."
+        },
+        "aw_addr": {
+          "asserts": "In a WAITG cycle the ALU adder result equals rvfi_mem_addr_q, the byte address Ibex's RVFI captured in the first cycle. WAITG: load in ID past its first cycle, LSU waiting for its first grant.",
+          "why": "As one lemma (addr_wait) this took 110 to 165 s; split into st_adder and aw_prev it is 1-inductive and sub-second (REPORT). Used by al, ctrl, head_a and head_m."
+        },
+        "al": {
+          "asserts": "For a load in ID that the LSU splits into two transactions, in the LSU states WAIT_RVALID_MIS, WAIT_GNT and WAIT_RVALID_MIS_GNTS_DONE, addr_last_q equals the captured address rvfi_mem_addr_q.",
+          "why": "addr_last holds the address of a split access between its two grants (lemmas.tcl). Used by ctrl."
+        },
+        "ctrl": {
+          "asserts": "For a granted load in ID (LSU in IDLE, a WAIT_RVALID_MIS state, or WAIT_GNT if split), data_type_q, rdata_offset_q, data_sign_ext_q, data_we_q equal its type, address offset, sign extension and 0.",
+          "why": "The LSU control registers match the instruction once it is granted (lemmas.tcl). Used by head_a, head_m, mseen and out."
+        },
+        "head_a": {
+          "asserts": "Unsplit load in ID past its first cycle, LSU in IDLE: the observer holds one transaction, and its head is a read at the word-aligned captured address with the byte mask shifted by the address offset.",
+          "why": "The observer's head is the load's transaction while it is outstanding (lemmas.tcl), and the checker reads the bus channel from that head. Used by out for unsplit loads."
+        },
+        "head_m": {
+          "asserts": "Split load awaiting its first response: the observer holds one transaction (two after the 2nd grant); its head is a read at the word-aligned captured address with the byte mask shifted by the address offset.",
+          "why": "The observer's head is the split load's first transaction until its response arrives (REPORT). Used by mseen, which needs what the checker saw at that response."
+        },
+        "ms_prev": {
+          "asserts": "A POST cycle follows another POST cycle or the cycle of the first response (a WAIT_RVALID_MIS state with data_rvalid). POST: split load in ID after its first response (LSU in WAIT_GNT or IDLE).",
+          "why": "After the first response the previous cycle belonged to the same access (lemmas.tcl). Used by mseen to link each POST cycle back to the cycle of the first response."
+        },
+        "mseen": {
+          "asserts": "POST: split load in ID after its first response. If lsu_err_q is clear and check_addr, a nonzero check_rmask and check_rdata equal the aligned address, shifted mask and rdata_q (first response), bus_read_seen is set.",
+          "why": "A split load's matching first response already set bus_read_seen (REPORT). Used by out for split loads, together with head_a for unsplit ones."
+        },
+        "out": {
+          "asserts": "When an instruction retires (rvfi_valid) with a nonzero rvfi_mem_rmask, no rvfi_mem_fault, and address, mask and masked data equal to the checker's constants (core_read_matches), bus_read_seen is set.",
+          "why": "The target without its check and i/o-address conditions (lemmas.tcl); target is proved from it alone. It rests on head_a for unsplit accesses and mseen for split ones."
+        },
+        "target": {
+          "asserts": "The stock assertion of rvfi_bus_dmem_io_read_check: when check is high and a retired non-faulting load matches the checker's constant address, mask and data at an i/o address, bus_read_seen is set.",
+          "why": "riscv-formal check bus_dmem_io_read, channel 0: a retired load is contained in one bus transaction. Plain Jasper left it undetermined after 900 s; Hp, N and AM failed on it directly in 60 s (REPORT)."
+        }
+      }
+    },
+    {
+      "id": "ibex_bus_dmem_io_write",
+      "task": "ibex_bus_dmem_io",
+      "label": "write_ch0",
+      "ledger": "tasks/g18_bus_dmem_io/proof-ledger-write.json",
+      "labels": {
+        "al": "split store, LSU in WAIT_RVALID_MIS* or WAIT_GNT → addr_last_q == rvfi_mem_addr_q",
+        "ctrl": "store granted → data_type_q, rdata_offset_q, data_sign_ext_q, data_we_q match instruction",
+        "head_a": "unsplit store, LSU IDLE → count == 1 ∧ head == its transaction",
+        "head_m": "split store before 1st response → count ∈ {1, 2} ∧ head == its 1st transaction",
+        "ms_prev": "POST → $past(POST ∨ 1st response of the split store)",
+        "mseen": "POST ∧ ¬lsu_err_q ∧ check matches 1st transaction → bus_write_seen",
+        "out": "rvfi_valid ∧ core_write_matches → bus_write_seen",
+        "target": "check ∧ rvfi_valid ∧ core_write_matches ∧ addr_io(check_addr) → bus_write_seen"
+      },
+      "outline": [
+        "The check ties Ibex's RVFI record of a retired store to a bus write seen by the wrapper's observer; plain Jasper left it undetermined after 900 s.",
+        "The proof follows the store while it sits in ID: `obs_cnt` ties the observer queue to the outstanding counter, and `aw_ctl` and `aw_prev` describe the wait for the first grant.",
+        "One-step stability lemmas `st_nw`, `st_ra`, `st_rf`, `st_opa`, `st_opb`, `st_adder` keep the ALU address unchanged while waiting, so `aw_addr` equates it with the captured address.",
+        "The same is done for the store data: `st_rfb` and `st_wd` keep it stable, so `aw_wd` equates it with the captured data.",
+        "`al` and `ctrl` tie the LSU registers to the instruction; `head_a` and `head_m` show the observer's head is the store's transaction, and with `ms_prev`, `mseen` shows it was seen.",
+        "`out` concludes that a retired matching store was seen, and `target` follows from it alone."
+      ],
+      "explanations": {
+        "aw_ctl": {
+          "asserts": "WAITG: store in ID past its first cycle, LSU waiting for its first grant. In such a cycle the observer queue is empty and handle_misaligned_q is clear, so nothing is outstanding and the address is not incremented.",
+          "why": "Used by al, ctrl, head_a and head_m: the granted request enters an empty observer queue, so it becomes the head, and it carries the un-incremented address."
+        },
+        "aw_prev": {
+          "asserts": "A WAITG cycle is preceded by another WAITG cycle or by an ISS cycle. ISS: first ID cycle, LSU request raised. WAITG: store in ID past its first cycle, LSU waiting for its first grant.",
+          "why": "A wait follows the issue cycle or another wait; with the stability lemmas this makes aw_addr 1-inductive (REPORT). Used by aw_addr and ctrl, and by aw_wd for the store data."
+        },
+        "st_nw": {
+          "asserts": "In an ISS or WAITG cycle the write-back stage does not write the register file (rf_we_wb is 0). ISS: first ID cycle, LSU request raised. WAITG: store in ID past its first cycle, LSU waiting for its first grant.",
+          "why": "Used by st_rf and st_rfb: with no register-file write and stable read addresses, the register data the waiting store reads cannot change."
+        },
+        "st_ra": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, rf_raddr_a and rf_raddr_b keep their values. ISS: first ID cycle, LSU request raised. WAITG: store in ID awaiting its first grant.",
+          "why": "Used by st_rf and st_rfb: together with st_nw (no register-file write) it gives stable register read data."
+        },
+        "st_rf": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, rf_rdata_a and rf_raddr_a keep their values. ISS: first ID cycle, LSU request raised. WAITG: store in ID awaiting its first grant.",
+          "why": "Used by st_opa. One of the one-step stability lemmas that replaced the slow monolithic addr_wait lemma (REPORT)."
+        },
+        "st_opa": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, alu_operand_a keeps its value. ISS: first ID cycle, LSU request raised. WAITG: store in ID awaiting its first grant.",
+          "why": "Used by st_adder, together with st_opb: stable operands give a stable adder result."
+        },
+        "st_opb": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, alu_operand_b keeps its value. ISS: first ID cycle, LSU request raised. WAITG: store in ID awaiting its first grant.",
+          "why": "Used by st_adder, together with st_opa: stable operands give a stable adder result."
+        },
+        "st_adder": {
+          "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, alu_adder_result_ex keeps its value. ISS: first ID cycle, LSU request raised. WAITG: store in ID awaiting its first grant.",
+          "why": "Used by aw_addr: the address computed in a wait cycle is the one of the cycle before, back to the issue cycle where Ibex's RVFI captured it."
+        },
+        "aw_addr": {
+          "asserts": "In a WAITG cycle the ALU adder result equals rvfi_mem_addr_q, the byte address Ibex's RVFI captured in the first cycle. WAITG: store in ID past its first cycle, LSU waiting for its first grant.",
+          "why": "As one lemma (addr_wait) this took 110 to 165 s; split into st_adder and aw_prev it is 1-inductive and sub-second (REPORT). Used by al, ctrl, head_a and head_m."
+        },
+        "al": {
+          "asserts": "For a store in ID that the LSU splits into two transactions, in the LSU states WAIT_RVALID_MIS, WAIT_GNT and WAIT_RVALID_MIS_GNTS_DONE, addr_last_q equals the captured address rvfi_mem_addr_q.",
+          "why": "addr_last holds the address of a split access between its two grants (lemmas.tcl). Used by ctrl."
+        },
+        "ctrl": {
+          "asserts": "For a granted store in ID (LSU in IDLE, a WAIT_RVALID_MIS state, or WAIT_GNT if split), data_type_q, rdata_offset_q, data_sign_ext_q, data_we_q equal its type, address offset, sign extension and 1.",
+          "why": "The LSU control registers match the instruction once it is granted (lemmas.tcl). Used by head_a, head_m, mseen and out."
+        },
+        "head_a": {
+          "asserts": "Unsplit store in ID past its first cycle, LSU in IDLE: the observer holds one transaction, and its head is a write at the word-aligned captured address with the shifted byte mask and offset-rotated store data.",
+          "why": "The observer's head is the store's transaction while it is outstanding (lemmas.tcl), and the checker reads the bus channel from that head. Used by out for unsplit stores."
+        },
+        "head_m": {
+          "asserts": "Split store awaiting its first response: the observer holds one transaction (two after the 2nd grant); its head is a write at the word-aligned captured address with the shifted byte mask and offset-rotated store data.",
+          "why": "The observer's head is the split store's first transaction until its response arrives (REPORT). Used by mseen, which needs what the checker saw at that response."
+        },
+        "ms_prev": {
+          "asserts": "A POST cycle follows another POST cycle or the cycle of the first response (a WAIT_RVALID_MIS state with data_rvalid). POST: split store in ID after its first response (LSU in WAIT_GNT or IDLE).",
+          "why": "After the first response the previous cycle belonged to the same access (lemmas.tcl). Used by mseen to link each POST cycle back to the cycle of the first response."
+        },
+        "mseen": {
+          "asserts": "POST: split store in ID after its first response. If lsu_err_q is clear and check_addr, a nonzero check_wmask and check_wdata equal the aligned address, shifted mask and offset-rotated store data, bus_write_seen is set.",
+          "why": "A split store's matching first response already set bus_write_seen (REPORT). Used by out for split stores, together with head_a for unsplit ones."
+        },
+        "out": {
+          "asserts": "When an instruction retires (rvfi_valid) with a nonzero rvfi_mem_wmask, no rvfi_mem_fault, and address, mask and masked data equal to the checker's constants (core_write_matches), bus_write_seen is set.",
+          "why": "The target without its check and i/o-address conditions (lemmas.tcl); target is proved from it alone. It rests on head_a for unsplit accesses and mseen for split ones."
+        },
+        "target": {
+          "asserts": "The stock assertion of rvfi_bus_dmem_io_write_check: when check is high and a retired non-faulting store matches the checker's constant address, mask and data at an i/o address, bus_write_seen is set.",
+          "why": "riscv-formal check bus_dmem_io_write, channel 0: a retired store is contained in one bus transaction. Plain Jasper left it undetermined after 900 s; Hp, N and AM failed on it directly in 60 s (REPORT)."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_branch_bge",
+      "task": "ibex_insn_branch",
+      "label": "bge",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_bge_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the branch with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "`br_taken` assumes `alu_copy`: a branch in its second cycle is taken on the operands that RVFI captured.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes `pc_seq` and `br_taken` and is then proven in about 7 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by br_taken and pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_branch_bgeu",
+      "task": "ibex_insn_branch",
+      "label": "bgeu",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_bgeu_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the branch with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "`br_taken` assumes `alu_copy`: a branch in its second cycle is taken on the operands that RVFI captured.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes `pc_seq` and `br_taken` and is then proven in about 7 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by br_taken and pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_branch_blt",
+      "task": "ibex_insn_branch",
+      "label": "blt",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_blt_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the branch with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "`br_taken` assumes `alu_copy`: a branch in its second cycle is taken on the operands that RVFI captured.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes `pc_seq` and `br_taken` and is then proven in about 7 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by br_taken and pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_branch_bltu",
+      "task": "ibex_insn_branch",
+      "label": "bltu",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_bltu_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the branch with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "`br_taken` assumes `alu_copy`: a branch in its second cycle is taken on the operands that RVFI captured.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes `pc_seq` and `br_taken` and is then proven in about 7 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by br_taken and pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_branch_bne",
+      "task": "ibex_insn_branch",
+      "label": "bne",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_bne_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the branch with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "`br_taken` assumes `alu_copy`: a branch in its second cycle is taken on the operands that RVFI captured.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes `pc_seq` and `br_taken` and is then proven in about 7 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by br_taken and pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_branch_jal",
+      "task": "ibex_insn_branch",
+      "label": "jal",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_jal_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for JAL with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "`pc_jal` assumes `alu_copy` and covers the cycle that `pc_seq` excludes: in the second cycle of JAL the IF stage holds the jump target.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes `pc_seq` and `pc_jal`."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_jal and pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lb_addr",
+      "task": "ibex_insn_load",
+      "label": "lb: mem_addr",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lb_ch0/proof-ledger-_assert_7.json",
+      "outline": [
+        "The check compares the memory address that Ibex reports on RVFI with the specification's rs1 + immediate; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`mem_addr_q` assumes `alu_copy`: in the second cycle of a load or store, the captured RVFI address is the captured rs1 value plus the immediate.",
+        "`mem_addr` assumes `mem_addr_q` and states the same relation at the RVFI outputs that the checker reads.",
+        "The target `rvfi_testbench.checker_inst._assert_7` assumes only `mem_addr` and is then proven in under 0.3 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by mem_addr_q. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lb_pc",
+      "task": "ibex_insn_load",
+      "label": "lb: pc_wdata",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lb_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the load or store with the specification; plain Jasper proved this target too.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes only `pc_seq` and is then proven in under 1 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper also proved this target on this instruction; the replay proves it through pc_seq, and it has its own ledger."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lbu_addr",
+      "task": "ibex_insn_load",
+      "label": "lbu: mem_addr",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lbu_ch0/proof-ledger-_assert_7.json",
+      "outline": [
+        "The check compares the memory address that Ibex reports on RVFI with the specification's rs1 + immediate; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`mem_addr_q` assumes `alu_copy`: in the second cycle of a load or store, the captured RVFI address is the captured rs1 value plus the immediate.",
+        "`mem_addr` assumes `mem_addr_q` and states the same relation at the RVFI outputs that the checker reads.",
+        "The target `rvfi_testbench.checker_inst._assert_7` assumes only `mem_addr` and is then proven in under 0.3 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by mem_addr_q. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lbu_pc",
+      "task": "ibex_insn_load",
+      "label": "lbu: pc_wdata",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lbu_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the load or store with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes only `pc_seq` and is then proven in under 1 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lh_addr",
+      "task": "ibex_insn_load",
+      "label": "lh: mem_addr",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lh_ch0/proof-ledger-_assert_7.json",
+      "outline": [
+        "The check compares the memory address that Ibex reports on RVFI with the specification's rs1 + immediate; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`mem_addr_q` assumes `alu_copy`: in the second cycle of a load or store, the captured RVFI address is the captured rs1 value plus the immediate.",
+        "`mem_addr` assumes `mem_addr_q` and states the same relation at the RVFI outputs that the checker reads.",
+        "The target `rvfi_testbench.checker_inst._assert_7` assumes only `mem_addr` and is then proven in under 0.3 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by mem_addr_q. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lh_pc",
+      "task": "ibex_insn_load",
+      "label": "lh: pc_wdata",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lh_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the load or store with the specification; plain Jasper proved this target too.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes only `pc_seq` and is then proven in under 1 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper also proved this target on this instruction; the replay proves it through pc_seq, and it has its own ledger."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lhu_addr",
+      "task": "ibex_insn_load",
+      "label": "lhu: mem_addr",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lhu_ch0/proof-ledger-_assert_7.json",
+      "outline": [
+        "The check compares the memory address that Ibex reports on RVFI with the specification's rs1 + immediate; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`mem_addr_q` assumes `alu_copy`: in the second cycle of a load or store, the captured RVFI address is the captured rs1 value plus the immediate.",
+        "`mem_addr` assumes `mem_addr_q` and states the same relation at the RVFI outputs that the checker reads.",
+        "The target `rvfi_testbench.checker_inst._assert_7` assumes only `mem_addr` and is then proven in under 0.3 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by mem_addr_q. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lhu_pc",
+      "task": "ibex_insn_load",
+      "label": "lhu: pc_wdata",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lhu_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the load or store with the specification; plain Jasper proved this target too.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes only `pc_seq` and is then proven in under 1 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper also proved this target on this instruction; the replay proves it through pc_seq, and it has its own ledger."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lw_addr",
+      "task": "ibex_insn_load",
+      "label": "lw: mem_addr",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lw_ch0/proof-ledger-_assert_7.json",
+      "outline": [
+        "The check compares the memory address that Ibex reports on RVFI with the specification's rs1 + immediate; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`mem_addr_q` assumes `alu_copy`: in the second cycle of a load or store, the captured RVFI address is the captured rs1 value plus the immediate.",
+        "`mem_addr` assumes `mem_addr_q` and states the same relation at the RVFI outputs that the checker reads.",
+        "The target `rvfi_testbench.checker_inst._assert_7` assumes only `mem_addr` and is then proven in under 0.3 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by mem_addr_q. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_load_lw_pc",
+      "task": "ibex_insn_load",
+      "label": "lw: pc_wdata",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_lw_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the load or store with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes only `pc_seq` and is then proven in under 1 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_store_sb_addr",
+      "task": "ibex_insn_store",
+      "label": "sb: mem_addr",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_sb_ch0/proof-ledger-_assert_7.json",
+      "outline": [
+        "The check compares the memory address that Ibex reports on RVFI with the specification's rs1 + immediate; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`mem_addr_q` assumes `alu_copy`: in the second cycle of a load or store, the captured RVFI address is the captured rs1 value plus the immediate.",
+        "`mem_addr` assumes `mem_addr_q` and states the same relation at the RVFI outputs that the checker reads.",
+        "The target `rvfi_testbench.checker_inst._assert_7` assumes only `mem_addr` and is then proven in under 0.3 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by mem_addr_q. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_store_sb_pc",
+      "task": "ibex_insn_store",
+      "label": "sb: pc_wdata",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_sb_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the load or store with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes only `pc_seq` and is then proven in under 1 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_store_sh_addr",
+      "task": "ibex_insn_store",
+      "label": "sh: mem_addr",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_sh_ch0/proof-ledger-_assert_7.json",
+      "outline": [
+        "The check compares the memory address that Ibex reports on RVFI with the specification's rs1 + immediate; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`mem_addr_q` assumes `alu_copy`: in the second cycle of a load or store, the captured RVFI address is the captured rs1 value plus the immediate.",
+        "`mem_addr` assumes `mem_addr_q` and states the same relation at the RVFI outputs that the checker reads.",
+        "The target `rvfi_testbench.checker_inst._assert_7` assumes only `mem_addr` and is then proven in under 0.3 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by mem_addr_q. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_store_sh_pc",
+      "task": "ibex_insn_store",
+      "label": "sh: pc_wdata",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_sh_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the load or store with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes only `pc_seq` and is then proven in under 1 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_store_sw_addr",
+      "task": "ibex_insn_store",
+      "label": "sw: mem_addr",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_sw_ch0/proof-ledger-_assert_7.json",
+      "outline": [
+        "The check compares the memory address that Ibex reports on RVFI with the specification's rs1 + immediate; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`mem_addr_q` assumes `alu_copy`: in the second cycle of a load or store, the captured RVFI address is the captured rs1 value plus the immediate.",
+        "`mem_addr` assumes `mem_addr_q` and states the same relation at the RVFI outputs that the checker reads.",
+        "The target `rvfi_testbench.checker_inst._assert_7` assumes only `mem_addr` and is then proven in under 0.3 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by mem_addr_q. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_store_sw_pc",
+      "task": "ibex_insn_store",
+      "label": "sw: pc_wdata",
+      "ledger": "tasks/g10_insn_base/ledgers/insn_sw_ch0/proof-ledger-_assert_16.json",
+      "outline": [
+        "The check compares the next PC that Ibex reports for the load or store with the specification; plain Jasper left it undetermined after 900 s.",
+        "The compared values are captured in different cycles of a multi-cycle instruction, so induction fails without facts about the ID and IF stages.",
+        "`alu_copy` is the leaf: the ALU copy of the instruction register equals the instruction register while ID is valid.",
+        "`pc_seq` assumes `alu_copy`: the IF stage holds the sequential successor of the instruction in ID, except in the second cycle of a jump.",
+        "The target `rvfi_testbench.checker_inst._assert_16` assumes only `pc_seq` and is then proven in under 1 s."
+      ],
+      "explanations": {
+        "alu_copy": {
+          "asserts": "While the ID stage holds a valid instruction (valid_id is instr_valid_id), the ALU copy of the instruction register, instr_rdata_alu_id, equals the instruction register instr_rdata_id.",
+          "why": "Leaf of the DAG, assumed by pc_seq. The report describes instr_rdata_alu_id as a replica of instr_rdata_id that has no reset."
+        },
+        "rvfi_testbench.checker_inst._assert_16": {
+          "asserts": "On a check cycle with no fault and no specification trap, rvfi_pc_wdata equals the specification's next PC. fault is the checker's condition: invalid pc_rdata address, PMA execute denial or memory access fault.",
+          "why": "The pc_wdata assertion of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_c_lw",
+      "task": "ibex_insn_c",
+      "label": "c_lw",
+      "ledger": "tasks/g11_insn_c/ledgers/insn_c_lw_ch0/_assert_1.json",
+      "labels": {
+        "fc": "first_cycle ∧ ¬fetch_err ∧ is_c_lw(insn_id) → mem_addr_d == rs1_data_d + imm",
+        "q": "valid_id ∧ ¬first_cycle ∧ ¬fetch_err ∧ is_c_lw(insn_id) → mem_addr_q == rs1_data_q + imm",
+        "out": "¬wrapper.fetch_err ∧ is_c_lw(stage_insn) → stage_mem_addr == stage_rs1_rdata + imm"
+      },
+      "explanations": {
+        "fc": {
+          "asserts": "In the first ID/EX cycle, no fetch error: if x = rvfi_insn_id is c.lw (x[15:13] = 010, x[1:0] = 00, x[31:16] = 0), rvfi_mem_addr_d = rvfi_rs1_data_d + imm, imm = {x[5], x[12:10], x[6], 00}.",
+          "why": "Assumed by q and out. Ibex captures the RVFI address and rs1 value in this cycle. Without fc, engine AM needed 147 s to prove q on c.lwsp; with fc, engine N needs 2 s."
+        },
+        "q": {
+          "asserts": "instr_valid_id after the first cycle, no fetch error: if x = rvfi_insn_id is c.lw (x[15:13] = 010, x[1:0] = 00, x[31:16] = 0), rvfi_mem_addr_q = rvfi_rs1_data_q + imm, imm = {x[5], x[12:10], x[6], 00}.",
+          "why": "Assumed by out. Ibex holds the captured values through an unbounded number of LSU grant and response waits; the report names this holding period as the reason bounded search and plain induction did not finish."
+        },
+        "out": {
+          "asserts": "With wrapper.fetch_err low: if x = rvfi_stage_insn[0] is c.lw (x[15:13] = 010, x[1:0] = 00, x[31:16] = 0), rvfi_stage_mem_addr[0] = rvfi_stage_rs1_rdata[0] + imm, imm = {x[5], x[12:10], x[6], 00}.",
+          "why": "Every stock target assumes only this. It is stated on the RVFI stage registers and guarded by wrapper.fetch_err, because the wrapper reports rvfi_insn = 0 when the fetch faulted."
+        },
+        "rvfi_testbench.checker_inst._assert_1": {
+          "asserts": "On a check cycle, if the checker's fault condition holds (invalid pc_rdata address, PMA execute denial or memory access fault), rvfi_trap is set. Meaning read from the assert order in the checker source.",
+          "why": "One of the 38 assertions of riscv-formal's instruction check for c.lw; all assume only out. Plain Jasper proved this one and left _assert_7, _assert_16 and _assert_17 undetermined at 900 s."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_c_lwsp",
+      "task": "ibex_insn_c",
+      "label": "c_lwsp",
+      "ledger": "tasks/g11_insn_c/ledgers/insn_c_lwsp_ch0/_assert_1.json",
+      "labels": {
+        "fc": "first_cycle ∧ ¬fetch_err ∧ is_c_lwsp(insn_id) → mem_addr_d == rs1_data_d + imm",
+        "q": "valid_id ∧ ¬first_cycle ∧ ¬fetch_err ∧ is_c_lwsp(insn_id) → mem_addr_q == rs1_data_q + imm",
+        "out": "¬wrapper.fetch_err ∧ is_c_lwsp(stage_insn) → stage_mem_addr == stage_rs1_rdata + imm"
+      },
+      "explanations": {
+        "fc": {
+          "asserts": "In the first ID/EX cycle, no fetch error: if x = rvfi_insn_id is c.lwsp (x[15:13] = 010, x[1:0] = 10, x[11:7] ≠ 0, x[31:16] = 0), rvfi_mem_addr_d = rvfi_rs1_data_d + imm, imm = {x[3:2], x[12], x[6:4], 00}.",
+          "why": "Assumed by q and out. Ibex captures the RVFI address and rs1 value in this cycle. Without fc, engine AM needed 147 s to prove q on c.lwsp; with fc, engine N needs 2 s."
+        },
+        "q": {
+          "asserts": "instr_valid_id after the first cycle, no fetch error: if x = rvfi_insn_id is c.lwsp (x[15:13] = 010, x[1:0] = 10, x[11:7] ≠ 0, x[31:16] = 0), rvfi_mem_addr_q = rvfi_rs1_data_q + imm, imm = {x[3:2], x[12], x[6:4], 00}.",
+          "why": "Assumed by out. Ibex holds the captured values through an unbounded number of LSU grant and response waits; the report names this holding period as the reason bounded search and plain induction did not finish."
+        },
+        "out": {
+          "asserts": "With wrapper.fetch_err low: if x = rvfi_stage_insn[0] is c.lwsp (x[15:13] = 010, x[1:0] = 10, x[11:7] ≠ 0, x[31:16] = 0), rvfi_stage_mem_addr[0] = rvfi_stage_rs1_rdata[0] + imm, imm = {x[3:2], x[12], x[6:4], 00}.",
+          "why": "Every stock target assumes only this. It is stated on the RVFI stage registers and guarded by wrapper.fetch_err, because the wrapper reports rvfi_insn = 0 when the fetch faulted."
+        },
+        "rvfi_testbench.checker_inst._assert_1": {
+          "asserts": "On a check cycle, if the checker's fault condition holds (invalid pc_rdata address, PMA execute denial or memory access fault), rvfi_trap is set. Meaning read from the assert order in the checker source.",
+          "why": "One of the 38 assertions of riscv-formal's instruction check for c.lwsp; all assume only out. Plain Jasper proved this one and left _assert_7, _assert_16 and _assert_17 undetermined at 900 s."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_c_sw",
+      "task": "ibex_insn_c",
+      "label": "c_sw",
+      "ledger": "tasks/g11_insn_c/ledgers/insn_c_sw_ch0/_assert_1.json",
+      "labels": {
+        "fc": "first_cycle ∧ ¬fetch_err ∧ is_c_sw(insn_id) → mem_addr_d == rs1_data_d + imm",
+        "q": "valid_id ∧ ¬first_cycle ∧ ¬fetch_err ∧ is_c_sw(insn_id) → mem_addr_q == rs1_data_q + imm",
+        "out": "¬wrapper.fetch_err ∧ is_c_sw(stage_insn) → stage_mem_addr == stage_rs1_rdata + imm"
+      },
+      "explanations": {
+        "fc": {
+          "asserts": "In the first ID/EX cycle, no fetch error: if x = rvfi_insn_id is c.sw (x[15:13] = 110, x[1:0] = 00, x[31:16] = 0), rvfi_mem_addr_d = rvfi_rs1_data_d + imm, imm = {x[5], x[12:10], x[6], 00}.",
+          "why": "Assumed by q and out. Ibex captures the RVFI address and rs1 value in this cycle. Without fc, engine AM needed 147 s to prove q on c.lwsp; with fc, engine N needs 2 s."
+        },
+        "q": {
+          "asserts": "instr_valid_id after the first cycle, no fetch error: if x = rvfi_insn_id is c.sw (x[15:13] = 110, x[1:0] = 00, x[31:16] = 0), rvfi_mem_addr_q = rvfi_rs1_data_q + imm, imm = {x[5], x[12:10], x[6], 00}.",
+          "why": "Assumed by out. Ibex holds the captured values through an unbounded number of LSU grant and response waits; the report names this holding period as the reason bounded search and plain induction did not finish."
+        },
+        "out": {
+          "asserts": "With wrapper.fetch_err low: if x = rvfi_stage_insn[0] is c.sw (x[15:13] = 110, x[1:0] = 00, x[31:16] = 0), rvfi_stage_mem_addr[0] = rvfi_stage_rs1_rdata[0] + imm, imm = {x[5], x[12:10], x[6], 00}.",
+          "why": "Every stock target assumes only this. It is stated on the RVFI stage registers and guarded by wrapper.fetch_err, because the wrapper reports rvfi_insn = 0 when the fetch faulted."
+        },
+        "rvfi_testbench.checker_inst._assert_1": {
+          "asserts": "On a check cycle, if the checker's fault condition holds (invalid pc_rdata address, PMA execute denial or memory access fault), rvfi_trap is set. Meaning read from the assert order in the checker source.",
+          "why": "One of the 38 assertions of riscv-formal's instruction check for c.sw; all assume only out. Plain Jasper proved this one and left _assert_7 and _assert_17 undetermined at 900 s."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_c_swsp",
+      "task": "ibex_insn_c",
+      "label": "c_swsp",
+      "ledger": "tasks/g11_insn_c/ledgers/insn_c_swsp_ch0/_assert_1.json",
+      "labels": {
+        "fc": "first_cycle ∧ ¬fetch_err ∧ is_c_swsp(insn_id) → mem_addr_d == rs1_data_d + imm",
+        "q": "valid_id ∧ ¬first_cycle ∧ ¬fetch_err ∧ is_c_swsp(insn_id) → mem_addr_q == rs1_data_q + imm",
+        "out": "¬wrapper.fetch_err ∧ is_c_swsp(stage_insn) → stage_mem_addr == stage_rs1_rdata + imm"
+      },
+      "explanations": {
+        "fc": {
+          "asserts": "In the first ID/EX cycle, no fetch error: if x = rvfi_insn_id is c.swsp (x[15:13] = 110, x[1:0] = 10, x[31:16] = 0), rvfi_mem_addr_d = rvfi_rs1_data_d + imm, imm = {x[8:7], x[12:9], 00}.",
+          "why": "Assumed by q and out. Ibex captures the RVFI address and rs1 value in this cycle. Without fc, engine AM needed 147 s to prove q on c.lwsp; with fc, engine N needs 2 s."
+        },
+        "q": {
+          "asserts": "instr_valid_id after the first cycle, no fetch error: if x = rvfi_insn_id is c.swsp (x[15:13] = 110, x[1:0] = 10, x[31:16] = 0), rvfi_mem_addr_q = rvfi_rs1_data_q + imm, imm = {x[8:7], x[12:9], 00}.",
+          "why": "Assumed by out. Ibex holds the captured values through an unbounded number of LSU grant and response waits; the report names this holding period as the reason bounded search and plain induction did not finish."
+        },
+        "out": {
+          "asserts": "With wrapper.fetch_err low: if x = rvfi_stage_insn[0] is c.swsp (x[15:13] = 110, x[1:0] = 10, x[31:16] = 0), rvfi_stage_mem_addr[0] = rvfi_stage_rs1_rdata[0] + imm, imm = {x[8:7], x[12:9], 00}.",
+          "why": "Every stock target assumes only this. It is stated on the RVFI stage registers and guarded by wrapper.fetch_err, because the wrapper reports rvfi_insn = 0 when the fetch faulted."
+        },
+        "rvfi_testbench.checker_inst._assert_1": {
+          "asserts": "On a check cycle, if the checker's fault condition holds (invalid pc_rdata address, PMA execute denial or memory access fault), rvfi_trap is set. Meaning read from the assert order in the checker source.",
+          "why": "One of the 38 assertions of riscv-formal's instruction check for c.swsp; all assume only out. Plain Jasper proved this one and left _assert_7, _assert_16 and _assert_17 undetermined at 900 s."
+        }
+      }
+    },
+    {
+      "id": "ibex_insn_mul",
+      "task": "ibex_insn_mul",
+      "label": "insn_mul_ch0",
+      "ledger": "tasks/g01_insn_m/proof-ledger-insn_mul_ch0.json",
+      "groups": {
+        "tr_s_k": "^tr_s\\d+$",
+        "tr_c_k": "^tr_c\\d+$",
+        "ts_s_k": "^ts_s\\d+$",
+        "ts_d_k": "^ts_d\\d+$",
+        "h_all": "^h_(ins|rf|raddr|ren|opst|prevm)$",
+        "rt_j": "^rt\\d$",
+        "ts_c_k": "^ts_c\\d+$",
+        "b3_k": "^b3_\\d+$",
+        "b2_k": "^b2_\\d+$",
+        "b1_k": "^b1_\\d+$"
+      },
+      "structure_only": true
+    },
+    {
+      "id": "ibex_insn_mulh",
+      "task": "ibex_insn_mulh",
+      "label": "insn_mulh_ch0",
+      "ledger": "tasks/g01_insn_m/proof-ledger-insn_mulh_ch0.json",
+      "groups": {
+        "tr_s_k": "^tr_s\\d+$",
+        "tr_c_k": "^tr_c\\d+$",
+        "ts_s_k": "^ts_s\\d+$",
+        "ts_d_k": "^ts_d\\d+$",
+        "h_all": "^h_(ins|rf|raddr|ren|opst|prevm)$",
+        "rt_j": "^rt\\d$",
+        "t_s": "^t_(albh|ahbl|ahbh)$",
+        "o_s": "^o_(albh|ahbl|ahbh)$",
+        "r_s": "^r_(albh|ahbl|ahbh)$",
+        "b4_k": "^b4_\\d+$",
+        "b3_k": "^b3_\\d+$",
+        "b2_k": "^b2_\\d+$",
+        "b1_k": "^b1_\\d+$",
+        "ts_c_lo": "^ts_c([1-9]|[12]\\d|3[01])$",
+        "ts_c_hi": "^ts_c(3[2-9]|[45]\\d|6[0-4])$",
+        "ts_e_k": "^ts_e\\d+$"
+      },
+      "structure_only": true
+    },
+    {
+      "id": "ibex_insn_mulhsu",
+      "task": "ibex_insn_mulhsu",
+      "label": "insn_mulhsu_ch0",
+      "ledger": "tasks/g01_insn_m/proof-ledger-insn_mulhsu_ch0.json",
+      "groups": {
+        "tr_s_k": "^tr_s\\d+$",
+        "tr_c_k": "^tr_c\\d+$",
+        "ts_s_k": "^ts_s\\d+$",
+        "ts_d_k": "^ts_d\\d+$",
+        "h_all": "^h_(ins|rf|raddr|ren|opst|prevm)$",
+        "rt_j": "^rt\\d$",
+        "t_s": "^t_(albh|ahbl|ahbh)$",
+        "o_s": "^o_(albh|ahbl|ahbh)$",
+        "r_s": "^r_(albh|ahbl|ahbh)$",
+        "b4_k": "^b4_\\d+$",
+        "b3_k": "^b3_\\d+$",
+        "b2_k": "^b2_\\d+$",
+        "b1_k": "^b1_\\d+$",
+        "ts_c_lo": "^ts_c([1-9]|[12]\\d|3[01])$",
+        "ts_c_hi": "^ts_c(3[2-9]|[45]\\d|6[0-4])$",
+        "ts_e_k": "^ts_e\\d+$"
+      },
+      "structure_only": true
+    },
+    {
+      "id": "ibex_insn_mulhu",
+      "task": "ibex_insn_mulhu",
+      "label": "insn_mulhu_ch0",
+      "ledger": "tasks/g01_insn_m/proof-ledger-insn_mulhu_ch0.json",
+      "groups": {
+        "tr_s_k": "^tr_s\\d+$",
+        "tr_c_k": "^tr_c\\d+$",
+        "ts_s_k": "^ts_s\\d+$",
+        "ts_d_k": "^ts_d\\d+$",
+        "h_all": "^h_(ins|rf|raddr|ren|opst|prevm)$",
+        "rt_j": "^rt\\d$",
+        "t_s": "^t_(albh|ahbl|ahbh)$",
+        "o_s": "^o_(albh|ahbl|ahbh)$",
+        "r_s": "^r_(albh|ahbl|ahbh)$",
+        "b4_k": "^b4_\\d+$",
+        "b3_k": "^b3_\\d+$",
+        "b2_k": "^b2_\\d+$",
+        "b1_k": "^b1_\\d+$",
+        "ts_c_k": "^ts_c\\d+$"
+      },
+      "structure_only": true
+    },
+    {
+      "id": "ibex_insn_divu",
+      "task": "ibex_insn_divu",
+      "label": "insn_divu_ch0",
+      "ledger": "tasks/g01_insn_m/proof-ledger-insn_divu_ch0.json",
+      "groups": {
+        "sp_c_k": "^sp_c\\d+$",
+        "d_c_k": "^d_c\\d+$",
+        "rt_k": "^rt_\\d+$",
+        "b_k": "^b_\\d+$"
+      },
+      "structure_only": true
+    },
+    {
+      "id": "ibex_insn_remu",
+      "task": "ibex_insn_remu",
+      "label": "insn_remu_ch0",
+      "ledger": "tasks/g01_insn_m/proof-ledger-insn_remu_ch0.json",
+      "groups": {
+        "sp_c_k": "^sp_c\\d+$",
+        "d_c_k": "^d_c\\d+$",
+        "rt_k": "^rt_\\d+$",
+        "b_k": "^b_\\d+$"
+      },
+      "structure_only": true
+    }
+  ]
+}

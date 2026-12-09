@@ -356,6 +356,179 @@ class BuildDataTest(unittest.TestCase):
         self.assertEqual((cell["k"], cell["source"], cell["kmax"]), (9, "checked", 8))
         self.assertEqual(instance["coverage"]["reasoned"], 1)
 
+    def minimized(self, scope: str, **fields: Any) -> None:
+        self.write(
+            self.data_dir / "minimized" / scope / "fifo-3.json",
+            {"instance": "fifo-3", "scope": scope, "target": "target", **fields},
+        )
+
+    def minimal_fifo(self, scope: str, slot_support: list[str]) -> None:
+        self.minimized(
+            scope,
+            status="minimized",
+            lemmas_before=3,
+            lemmas_after=2,
+            edges_before=5,
+            edges_after=3,
+            removed=["s_occ"],
+            alternatives=1,
+            nodes=[
+                {"id": "target", "support": ["s_ptr", "d_k"], "new_edges": []},
+                {"id": "s_ptr", "support": [], "new_edges": []},
+                {"id": "d_k", "support": slot_support, "new_edges": []},
+            ],
+        )
+
+    def test_minimized_dag_is_embedded_and_its_supports_are_one_inductive(self) -> None:
+        self.minimal_fifo("declared", ["s_occ"])
+        self.minimal_fifo("rewire", ["s_ptr"])
+        instance = self.build()["tasks"][0]["instances"][0]
+        minimal = instance["minimal"]
+        self.assertEqual((minimal["scope"], minimal["status"]), ("rewire", "minimized"))
+        self.assertEqual((minimal["lemmas_before"], minimal["lemmas_after"]), (3, 2))
+        self.assertEqual(minimal["removed"], ["s_occ"])
+        self.assertEqual(
+            minimal["supports"],
+            {"target": ["d_k", "s_ptr"], "s_ptr": [], "d_k": ["s_ptr"]},
+        )
+        cell = instance["k"]["d_k"]["s_ptr"]
+        self.assertEqual((cell["k"], cell["source"]), (1, "measured"))
+        self.assertEqual(instance["k"]["target"]["d_k,s_ptr"]["k"], 1)
+
+    def test_declared_scope_is_used_without_a_rewire_report(self) -> None:
+        self.minimal_fifo("declared", ["s_occ"])
+        minimal = self.build()["tasks"][0]["instances"][0]["minimal"]
+        self.assertEqual(minimal["scope"], "declared")
+
+    def test_instance_without_a_one_inductive_dag_names_the_unsupported_nodes(
+        self,
+    ) -> None:
+        self.minimized(
+            "rewire",
+            status="not_one_inductive",
+            lemmas_before=3,
+            edges_before=5,
+            unsupported=["target"],
+        )
+        instance = self.build()["tasks"][0]["instances"][0]
+        self.assertEqual(instance["minimal"]["unsupported"], ["target"])
+        self.assertNotIn("supports", instance["minimal"])
+        self.assertEqual(instance["k"], {})
+
+    def test_structure_only_instance_merges_groups_with_different_dependencies(
+        self,
+    ) -> None:
+        ledger = fifo_ledger()
+        ledger["obligations"][3]["dependencies"] = ["s_ptr", "d_1"]
+        self.write(self.run_dir / "ledger.json", ledger)
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            self.build()
+        self.manifest["instances"][0]["structure_only"] = True
+        instance = self.build()["tasks"][0]["instances"][0]
+        group = next(node for node in instance["nodes"] if node["id"] == "d_k")
+        self.assertEqual(group["deps"], ["s_ptr", "s_occ"])
+        self.assertTrue(instance["structure_only"])
+
+    def test_suite_title_and_instance_labels_reach_the_page_data(self) -> None:
+        self.manifest["suite"] = "Suite A"
+        self.manifest["instances"][0]["labels"] = {"s_ptr": "override"}
+        labels = {"fifo": {"title": "FIFO", "labels": {"s_ptr": "p", "s_occ": "o"}}}
+        task = self.build(labels)["tasks"][0]
+        self.assertEqual((task["suite"], task["title"]), ("Suite A", "FIFO"))
+        by_id = {node["id"]: node["label"] for node in task["instances"][0]["nodes"]}
+        self.assertEqual((by_id["s_ptr"], by_id["s_occ"]), ("override", "o"))
+
+    def test_outline_and_explanations_reach_the_page_data(self) -> None:
+        self.manifest["instances"][0]["explanations"] = {
+            "s_ptr": {"asserts": "override", "why": "because"}
+        }
+        labels = {
+            "fifo": {
+                "outline": ["First `s_ptr`.", "Then `target`."],
+                "explanations": {
+                    "s_ptr": {"asserts": "a", "why": "w"},
+                    "d_k": {"asserts": "slots agree"},
+                },
+            }
+        }
+        instance = self.build(labels)["tasks"][0]["instances"][0]
+        self.assertEqual(instance["outline"], ["First `s_ptr`.", "Then `target`."])
+        by_id = {node["id"]: node for node in instance["nodes"]}
+        self.assertEqual(
+            (by_id["s_ptr"]["asserts"], by_id["s_ptr"]["why"]), ("override", "because")
+        )
+        self.assertEqual(by_id["d_k"]["asserts"], "slots agree")
+        self.assertNotIn("why", by_id["d_k"])
+        self.assertNotIn("asserts", by_id["target"])
+        self.manifest["instances"][0]["outline"] = ["Only step."]
+        self.assertEqual(
+            self.build(labels)["tasks"][0]["instances"][0]["outline"], ["Only step."]
+        )
+
+    def test_coverage_counts_table_cells_without_listing_subsets(self) -> None:
+        deps = [f"l{i}" for i in range(40)]
+        nodes = [{"id": "t", "deps": deps}]
+        table = {
+            "t": {
+                "l0": {"k": 1, "source": "measured"},
+                "x": {"k": 1, "source": "measured"},
+            }
+        }
+        counts = bs.coverage(nodes, table)
+        self.assertEqual((counts["measured"], counts["total"]), (1, 2**40))
+
+    def test_several_manifests_merge_and_repeated_ids_fail(self) -> None:
+        first = self.root / "a.json"
+        second = self.root / "b.json"
+        self.write(first, self.manifest)
+        other = {**self.manifest, "suite": "B"}
+        other["instances"] = [
+            {**self.manifest["instances"][0], "id": "fifo-b", "task": "fifo_b"}
+        ]
+        self.write(second, other)
+        out_dir, data = bs.build_all([first, second], None, None, {})
+        self.assertEqual(out_dir, self.run_dir)
+        self.assertEqual([task["id"] for task in data["tasks"]], ["fifo", "fifo_b"])
+        with self.assertRaisesRegex(ValueError, "more than once"):
+            bs.build_all([first, first], None, None, {})
+        with self.assertRaisesRegex(ValueError, "single manifest"):
+            bs.build_all([first, second], None, self.data_dir, {})
+
+    def test_minimized_dag_is_left_out_on_request(self) -> None:
+        self.minimal_fifo("rewire", ["s_ptr"])
+        data = bs.build_data(
+            self.manifest, self.run_dir, self.data_dir, {}, with_minimal=False
+        )
+        instance = data["tasks"][0]["instances"][0]
+        self.assertNotIn("minimal", instance)
+        self.assertEqual(instance["k"], {})
+
+    def test_minimal_support_contradicting_the_table_fails(self) -> None:
+        results = [sweep(slot, ["s_ptr"], 2) for slot in ("d_0", "d_1", "d_2")]
+        self.write(
+            self.data_dir / "kind" / "fifo-3.json",
+            {"instance": "fifo-3", "kmax": KMAX, "results": results},
+        )
+        self.minimal_fifo("rewire", ["s_ptr"])
+        with self.assertRaisesRegex(ValueError, "minimal DAG assumes"):
+            self.build()
+
+    def test_minimal_support_fills_an_unresolved_cell(self) -> None:
+        results = [sweep(slot, ["s_ptr"], None) for slot in ("d_0", "d_1", "d_2")]
+        self.write(
+            self.data_dir / "kind" / "fifo-3.json",
+            {"instance": "fifo-3", "kmax": KMAX, "results": results},
+        )
+        self.minimal_fifo("rewire", ["s_ptr"])
+        instance = self.build()["tasks"][0]["instances"][0]
+        self.assertEqual(instance["k"]["d_k"]["s_ptr"]["k"], 1)
+        self.assertEqual(instance["coverage"]["unresolved"], 0)
+
+    def test_minimal_dag_using_an_undrawn_node_fails(self) -> None:
+        self.minimal_fifo("rewire", ["cov"])
+        with self.assertRaisesRegex(ValueError, "not drawn"):
+            self.build()
+
     def test_reasoned_contradiction_fails_the_build(self) -> None:
         results = [sweep(slot, ["s_ptr"], 2) for slot in ("d_0", "d_1", "d_2")]
         self.write(
@@ -393,17 +566,13 @@ class BuildDataTest(unittest.TestCase):
     def test_labels_fall_back_to_the_statement_and_strip_variant_suffixes(self) -> None:
         labels = {
             "fifo": {
-                "note": "n",
                 "labels": {"s_ptr": "ptr < D"},
-                "instance_notes": {"fifo-3": "X0 = 1"},
             }
         }
         task = self.build(labels)["tasks"][0]
         nodes = {node["id"]: node for node in task["instances"][0]["nodes"]}
         self.assertEqual(nodes["s_ptr"]["label"], "ptr < D")
         self.assertEqual(nodes["s_occ"]["label"], "statement of s_occ")
-        self.assertEqual(task["note"], "n")
-        self.assertEqual(task["instances"][0]["note"], "X0 = 1")
         self.assertEqual(bs.pick_label({"inv": "I"}, "inv_v3"), "I")
         self.assertIsNone(bs.pick_label({}, "inv_v3"))
 

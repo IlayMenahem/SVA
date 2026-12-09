@@ -283,3 +283,95 @@ test('hash ids use only letters, digits and hyphens', () => {
   assert.equal(L.parseHash('#nothing', tasks), null);
   assert.equal(L.parseHash('', tasks), null);
 });
+
+const minimalFifo = () => ({
+  ...fifo({ target: { 'd_k,s_ptr,s_size': { k: 1, source: 'measured', kmax: 10 } } }),
+  minimal: {
+    status: 'minimized',
+    removed: ['s_bound'],
+    supports: {
+      target: ['d_k', 's_ptr', 's_size'],
+      s_size: [],
+      s_ptr: [],
+      s_occ_dut: [],
+      s_occ_ref: [],
+      d_k: ['s_occ_dut', 's_occ_ref', 's_ptr'],
+    },
+  },
+});
+
+test('hasMinimal needs a minimized DAG', () => {
+  assert.equal(L.hasMinimal(minimalFifo()), true);
+  assert.equal(L.hasMinimal(fifo()), false);
+  assert.equal(L.hasMinimal({ ...fifo(), minimal: { status: 'not_one_inductive', unsupported: ['target'] } }), false);
+});
+
+test('minimalInstance assumes only the minimal supports and turns removed lemmas off', () => {
+  const minimal = L.minimalInstance(minimalFifo());
+  const state = L.computeState(minimal, new Set());
+  assert.deepEqual(sorted(state.off), ['s_bound']);
+  assert.deepEqual(state.nodes.get('d_k').assumed, ['s_occ_dut', 's_occ_ref', 's_ptr']);
+  assert.deepEqual(state.nodes.get('s_occ_dut').assumed, []);
+  assert.equal(state.nodes.get('target').info.text, '1');
+  assert.deepEqual(minimalFifo().nodes[6].deps, ['s_bound', 's_occ_dut', 's_occ_ref', 's_ptr'], 'the full instance is untouched');
+});
+
+test('minimalEdge tells kept, dropped and added edges apart', () => {
+  const instance = minimalFifo();
+  instance.minimal.supports.s_occ_dut = ['s_size'];
+  const node = (id) => instance.nodes.find((item) => item.id === id);
+  assert.equal(L.minimalEdge(instance, node('d_k'), 's_ptr'), 'kept');
+  assert.equal(L.minimalEdge(instance, node('d_k'), 's_bound'), 'dropped');
+  assert.equal(L.minimalEdge(instance, node('s_occ_dut'), 's_size'), 'added');
+  assert.equal(L.minimalEdge(instance, node('s_bound'), 's_ptr'), 'dropped', 'a removed lemma keeps no edge');
+});
+
+test('minimalDrawing is the full DAG when no edge is added', () => {
+  const instance = minimalFifo();
+  assert.deepEqual(L.minimalDrawing(instance).map((node) => node.deps), instance.nodes.map((node) => node.deps));
+});
+
+test('minimalDrawing draws added edges and leaves out dropped edges that would close a cycle', () => {
+  const instance = {
+    target: 't',
+    nodes: [{ id: 't', deps: ['a', 'b'] }, { id: 'a', deps: ['b'] }, { id: 'b', deps: [] }, { id: 'c', deps: [] }],
+    minimal: { status: 'minimized', removed: [], supports: { t: ['a', 'b'], a: ['c'], b: ['a'], c: [] } },
+  };
+  const drawn = L.minimalDrawing(instance);
+  assert.deepEqual(drawn.map((node) => node.deps), [['a', 'b'], ['c'], ['a'], []]);
+  assert.doesNotThrow(() => L.layout(drawn, 't'));
+});
+
+test('supportEntry gives k = 1 above a minimal support, above 1 otherwise, unknown after a timeout', () => {
+  const instance = {
+    target: 't',
+    kmax: 10,
+    k: {},
+    nodes: [{ id: 't', deps: ['a', 'b', 'c'] }, { id: 'a', deps: [] }, { id: 'b', deps: [] }, { id: 'c', deps: ['a'] }],
+    minimal: { status: 'minimized', removed: [], supports: {}, all_supports: { t: [['a', 'b']], a: [[]], c: [] }, incomplete: ['c'] },
+  };
+  const on = L.computeState(instance, new Set());
+  assert.equal(on.nodes.get('t').info.text, '1');
+  assert.equal(on.nodes.get('t').entry.source, 'implied');
+  assert.deepEqual(on.nodes.get('t').entry.support, ['a', 'b']);
+  assert.equal(on.nodes.get('a').entry.source, 'measured');
+  assert.equal(on.nodes.get('b').info.kind, 'unknown', 'a node without supports data');
+  assert.equal(on.nodes.get('c').info.kind, 'unknown', 'no support found, but the search timed out');
+  const off = L.computeState(instance, new Set(['b']));
+  assert.equal(off.nodes.get('t').info.kind, 'unresolved');
+  assert.equal(off.nodes.get('t').info.text, '> 1');
+  const exact = L.computeState(instance, new Set(['c']));
+  assert.equal(exact.nodes.get('t').entry.source, 'measured');
+});
+
+test('a k table entry wins over the minimal supports', () => {
+  const instance = {
+    target: 't',
+    kmax: 10,
+    k: { t: { a: { k: 3, source: 'measured', kmax: 10 } } },
+    nodes: [{ id: 't', deps: ['a'] }, { id: 'a', deps: [] }],
+    minimal: { status: 'not_one_inductive', all_supports: { t: [], a: [[]] }, incomplete: [] },
+  };
+  assert.equal(L.computeState(instance, new Set()).nodes.get('t').info.text, '3');
+  assert.equal(L.computeState(instance, new Set(['a'])).nodes.get('t').info.text, '> 1');
+});

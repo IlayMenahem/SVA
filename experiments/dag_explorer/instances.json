@@ -1,5 +1,6 @@
 {
   "run_dir": "results/2026-10-25-claude-opus55-lrgmin-hard-sota-baselines",
+  "suite": "Large Lemma Miners (hard)",
   "instances": [
     {
       "id": "buffer-32",

@@ -1,16 +1,23 @@
-"""Run the k-induction sweep (kind.tcl) over the dag_explorer instances.
+"""Run a Jasper sweep over the dag_explorer instances.
 
-For every replay run that the instances' ledgers cite, the task's bench/, formal/ and
-jasper-utils/ are copied into a scratch work directory, kind.tcl is appended to the copy's
-jglib.tcl, and the recorded `jgu run` command is rerun on the sweep host with a new remote
-root and run name. The fetched kind-results.json is split per instance and written to
-<run_dir>/dag-explorer-data/kind/<instance>.json.
+Two modes: `kind` (kind.tcl) measures the k-induction depth of every node under every subset
+of its dependencies; `minsup` (kind.tcl + minsup.tcl) finds the minimal supports of every
+node among all lemmas, with k = 1 checks only.
+
+For every replay run that the instances' ledgers cite, the task's jasper-utils/, bench/,
+formal/ and the directories the replay synced are copied into a scratch work directory,
+kind.tcl is appended to the copy's jglib.tcl, and the recorded `jgu run` command is rerun on
+the sweep host with a new remote root and run name. The fetched results file is split per instance and written to
+<run_dir>/dag-explorer-data/<mode>/<instance>.json.
 
 Run it with python3.12 (jgu needs it):
 
     /opt/homebrew/bin/python3.12 kind_sweep.py --instances ex15,ex3
     /opt/homebrew/bin/python3.12 kind_sweep.py --instances ex15 --node target \
         --assumed l_xn --k-list "3 4"
+    /opt/homebrew/bin/python3.12 kind_sweep.py --mode minsup --instances ex15
+    /opt/homebrew/bin/python3.12 kind_sweep.py --mode minsup --manifest instances-nerv.json \
+        --recorded-roots
 """
 
 from __future__ import annotations
@@ -20,10 +27,11 @@ import itertools
 import json
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -33,12 +41,16 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 INSTANCES = HERE / "instances.json"
 OVERLAY = HERE / "kind.tcl"
+MINSUP_OVERLAY = HERE / "minsup.tcl"
 SCRATCH = Path(
     "/private/tmp/claude-501/-Users-ilaymenahem-Documents-university-nosync-"
     "Reasearch-SVA/91ab8734-2d89-44a7-9f2c-1cf6e7397685/scratchpad/kind-work"
 )
 HOST = "vlsi-77"
-REMOTE_ROOT = "llm_hard_1025_kind"
+REMOTE_ROOT = "dag_explorer_sweep"
+# jgu exits with 66 when the assume guard wrote no verdict; kind.tcl switches the guard off.
+TASK_DIR_DEPTH = 2
+OK_EXITS = frozenset({0, 66})
 SESSION_JOBS = 2
 SESSION_TIMEOUT_S = 6 * 3600
 MAX_SESSIONS = 4
@@ -46,18 +58,47 @@ DEFAULT_KMAX = 10
 DEFAULT_LIMIT_S = 60
 COPIED_DIRS = ("bench", "formal", "jasper-utils")
 HEAVY_LAST = ("buffer-128", "fifo_ref-64")
-RESULT_FILE = "kind-results.json"
 STATUSES = frozenset({"pass", "cex", "unknown"})
 PUSHED_DIR = re.compile(r"JGU_ROOT\)/([A-Za-z0-9_.-]+)")
 
 
 class Document(TypedDict):
-    """The per-instance output file."""
+    """The per-instance output file of the kind mode."""
 
     instance: str
     task: str
     kmax: int
     results: list[dict[str, object]]
+
+
+class SupportDocument(TypedDict):
+    """The per-instance output file of the minsup mode."""
+
+    instance: str
+    task: str
+    limit_s: int
+    results: list[dict[str, object]]
+
+
+@dataclass(frozen=True)
+class Mode:
+    """What a sweep measures.
+
+    Attributes:
+        name: `kind` or `minsup`; also the output directory under dag-explorer-data and the
+            prefix of the remote run name.
+        overlays: Tcl files appended to jglib.tcl, in order.
+        result_file: the file the overlays write in the remote run directory.
+    """
+
+    name: str
+    overlays: tuple[Path, ...]
+    result_file: str
+
+
+KIND_MODE = Mode("kind", (OVERLAY,), "kind-results.json")
+MINSUP_MODE = Mode("minsup", (OVERLAY, MINSUP_OVERLAY), "minsup-results.json")
+MODES = {mode.name: mode for mode in (KIND_MODE, MINSUP_MODE)}
 
 
 @dataclass(frozen=True)
@@ -79,11 +120,28 @@ class Replay:
     sync: tuple[str, ...]
     jg: str
     env: tuple[tuple[str, str], ...]
+    root: str = ""
+    run: str = ""
+
+    @property
+    def top_level(self) -> tuple[str, ...]:
+        """First path components of the script and of every synced path."""
+        return tuple(sorted({Path(path).parts[0] for path in (self.tcl, *self.sync)}))
+
+    def env_for(self, root: str, run: str) -> tuple[tuple[str, str], ...]:
+        """The recorded env with paths into the recorded remote run moved to (root, run)."""
+        recorded = f"{self.root}/runs/{self.run}"
+        moved = f"{root}/runs/{run}"
+
+        return tuple((name, value.replace(recorded, moved)) for name, value in self.env)
 
 
 @dataclass(frozen=True)
 class Unit:
-    """One Jasper session: a recorded replay run under one set of env overrides."""
+    """One Jasper session: a recorded replay run under one set of env overrides.
+
+    ``task`` is the name of the task directory that holds the replay run.
+    """
 
     task: str
     run_json: Path
@@ -94,6 +152,16 @@ class Unit:
     def name(self) -> str:
         """Short label such as `fifo_ref-64` or `ex15`."""
         return "+".join(instance.id for instance in self.instances)
+
+    @property
+    def task_dir(self) -> Path:
+        """The task directory: the replay run is <task dir>/proof-runs/<run>/run.json."""
+        return self.run_json.parents[TASK_DIR_DEPTH]
+
+    @property
+    def replay(self) -> Replay:
+        """The recorded `jgu run` command of this unit."""
+        return parse_replay(json.loads(self.run_json.read_text())["command"])
 
 
 @dataclass(frozen=True)
@@ -119,7 +187,7 @@ class SweepSettings:
 
 
 def load_instances(path: Path) -> tuple[Path, list[Instance]]:
-    """Read instances.json; returns (run directory, instances)."""
+    """Read a manifest; returns (run directory, instances without the structure-only ones)."""
     data = json.loads(path.read_text())
     instances = [
         Instance(
@@ -130,6 +198,7 @@ def load_instances(path: Path) -> tuple[Path, list[Instance]]:
             groups=tuple(sorted(entry.get("groups", {}).items())),
         )
         for entry in data["instances"]
+        if not entry.get("structure_only")
     ]
     return REPO / data["run_dir"], instances
 
@@ -188,6 +257,8 @@ def parse_replay(command: Sequence[str]) -> Replay:
         sync=tuple(parsed.sync),
         jg=parsed.jg,
         env=env,  # type: ignore[arg-type]
+        root=parsed.root or "",
+        run=parsed.run or "",
     )
 
 
@@ -273,7 +344,8 @@ def build_units(
         ledger = json.loads(ledger_path.read_text())
         ledgers[instance.id] = ledger
         run_json = (ledger_path.parent / ledger["replay"]["run"]).resolve()
-        grouped.setdefault((instance.task, run_json, instance.env), []).append(instance)
+        task = run_json.parents[TASK_DIR_DEPTH].name
+        grouped.setdefault((task, run_json, instance.env), []).append(instance)
     units = [
         Unit(task, run_json, env, tuple(members))
         for (task, run_json, env), members in grouped.items()
@@ -320,6 +392,73 @@ def split_results(
         "kmax": kmax,
         "results": [normalized(result) for result in ordered],
     }
+
+
+def split_supports(
+    instance: Instance,
+    ledger: Mapping[str, object],
+    results: Sequence[Mapping[str, object]],
+    limit_s: int,
+    *,
+    complete: bool,
+) -> SupportDocument:
+    """The per-instance minsup document, in ledger order.
+
+    Raises:
+        ValueError: with complete=True, when a ledger node has no result or several.
+    """
+    dependencies = ledger_dependencies(ledger)
+    mine = [dict(result) for result in results if result["node"] in dependencies]
+    counts = {node: 0 for node in dependencies}
+    for result in mine:
+        counts[str(result["node"])] += 1
+    problems = [
+        f"{node}: {count} results" for node, count in counts.items() if count != 1
+    ]
+    if complete and problems:
+        raise ValueError(f"{instance.id}: " + "; ".join(problems[:10]))
+    order = {node: index for index, node in enumerate(dependencies)}
+
+    return {
+        "instance": instance.id,
+        "task": instance.task,
+        "limit_s": limit_s,
+        "results": sorted(mine, key=lambda result: order[str(result["node"])]),
+    }
+
+
+def count_support_gaps(entries: Sequence[Mapping[str, object]]) -> dict[str, int]:
+    """Counts of results, nodes without any support, checks and timed-out checks."""
+    checks: list[Mapping[str, object]] = []
+    for entry in entries:
+        entry_checks = entry["checks"]
+        assert isinstance(entry_checks, list)
+        checks.extend(entry_checks)
+
+    return {
+        "results": len(entries),
+        "unsupported": sum(1 for entry in entries if not entry["supports"]),
+        "checks": len(checks),
+        "unknown": sum(1 for check in checks if check["status"] == "unknown"),
+    }
+
+
+def instance_document(
+    mode: Mode,
+    instance: Instance,
+    ledger: Mapping[str, object],
+    results: Sequence[Mapping[str, object]],
+    settings: SweepSettings,
+    *,
+    complete: bool,
+) -> Document | SupportDocument:
+    """The per-instance document of a mode (see split_results and split_supports)."""
+    if mode is MINSUP_MODE:
+        return split_supports(
+            instance, ledger, results, settings.limit_s, complete=complete
+        )
+
+    return split_results(instance, ledger, results, settings.kmax, complete=complete)
 
 
 def normalized(result: Mapping[str, object]) -> dict[str, object]:
@@ -395,12 +534,26 @@ def pushed_dirs(formal: Path) -> list[str]:
     return sorted(found)
 
 
-def prepare_work_dir(task_dir: Path, work: Path) -> None:
-    """Copy bench/, formal/ and jasper-utils/ and append the overlay to the copy's jglib.tcl."""
+def remove_read_only(
+    function: Callable[..., object], path: str, error: BaseException
+) -> None:
+    """`shutil.rmtree` error handler: make the entry and its directory writable, then retry."""
+    for target in (Path(path).parent, Path(path)):
+        target.chmod(target.stat().st_mode | stat.S_IWUSR | stat.S_IXUSR)
+    function(path)
+
+
+def prepare_work_dir(
+    task_dir: Path,
+    work: Path,
+    overlays: Sequence[Path] = KIND_MODE.overlays,
+    extra_dirs: Sequence[str] = (),
+) -> None:
+    """Copy bench/, formal/, jasper-utils/ and extra_dirs; append the overlays to the copy's jglib.tcl."""
     if work.exists():
-        shutil.rmtree(work)
+        shutil.rmtree(work, onexc=remove_read_only)
     work.mkdir(parents=True)
-    for name in COPIED_DIRS:
+    for name in sorted({*COPIED_DIRS, *extra_dirs}):
         if (task_dir / name).is_dir():
             shutil.copytree(
                 task_dir / name,
@@ -408,12 +561,16 @@ def prepare_work_dir(task_dir: Path, work: Path) -> None:
                 ignore=shutil.ignore_patterns("__pycache__", "jgu-runs"),
             )
     jglib = work / "jasper-utils" / "tcl" / "jglib.tcl"
-    jglib.write_text(jglib.read_text() + "\n" + OVERLAY.read_text())
+    jglib.write_text(
+        "\n".join([jglib.read_text(), *(overlay.read_text() for overlay in overlays)])
+    )
 
 
-def load_unit_results(out: Path) -> list[dict[str, object]]:
+def load_unit_results(
+    out: Path, result_file: str = KIND_MODE.result_file
+) -> list[dict[str, object]]:
     """The results of a fetched run directory (empty when nothing was written)."""
-    for candidate in (out / "out" / RESULT_FILE, out / RESULT_FILE):
+    for candidate in (out / "out" / result_file, out / result_file):
         if candidate.exists():
             return list(json.loads(candidate.read_text())["results"])
     return []
@@ -429,19 +586,24 @@ def run_unit(
     out_dir: Path,
     stamp: str,
     timeout_s: int,
+    mode: Mode = KIND_MODE,
+    remote_root: str = REMOTE_ROOT,
 ) -> dict[str, object]:
-    """Run one unit end to end; returns a summary with wall time and per-instance counts."""
+    """Run one unit end to end (an empty remote_root reruns under the recorded root); returns a summary with wall time and per-instance counts."""
     work = scratch / unit.task
-    replay = parse_replay(json.loads(unit.run_json.read_text())["command"])
-    run = f"kind-{unit.name.replace('+', '_')}-{stamp}"
+    replay = unit.replay
+    run = f"{mode.name}-{unit.name.replace('+', '_')}-{stamp}"
     out = work / "jgu-runs" / run
-    env = merge_env(replay.env, unit.env, kind_env(settings, unit_groups(unit)))
+    root = f"{remote_root}/{unit.task}" if remote_root else replay.root
+    env = merge_env(
+        replay.env_for(root, run), unit.env, kind_env(settings, unit_groups(unit))
+    )
     command = sweep_command(
         python=sys.executable,
         work=work,
         replay=replay,
         host=host,
-        root=f"{REMOTE_ROOT}/{unit.task}",
+        root=root,
         run=run,
         env=env,
         timeout_s=timeout_s,
@@ -454,7 +616,7 @@ def run_unit(
         code = subprocess.run(
             command, cwd=work, stdout=stream, stderr=subprocess.STDOUT, check=False
         ).returncode
-    results = load_unit_results(out)
+    results = load_unit_results(out, mode.result_file)
     summary: dict[str, object] = {
         "unit": unit.name,
         "run": run,
@@ -466,17 +628,18 @@ def run_unit(
     restricted = settings.restriction.active
     for instance in unit.instances:
         try:
-            document = split_results(
+            document = instance_document(
+                mode,
                 instance,
                 ledgers[instance.id],
                 results,
-                settings.kmax,
-                complete=not restricted and code == 0,
+                settings,
+                complete=not restricted and code in OK_EXITS,
             )
             suffix = ".json"
         except ValueError as error:
-            document = split_results(
-                instance, ledgers[instance.id], results, settings.kmax, complete=False
+            document = instance_document(
+                mode, instance, ledgers[instance.id], results, settings, complete=False
             )
             suffix = ".partial.json"
             summary["error"] = str(error)
@@ -485,9 +648,10 @@ def run_unit(
         target.write_text(json.dumps(document, indent=1) + "\n")
         instances_summary = summary["instances"]
         assert isinstance(instances_summary, dict)
+        gaps = count_support_gaps if mode is MINSUP_MODE else count_gaps
         instances_summary[instance.id] = {
             "file": str(target),
-            **count_gaps(document["results"]),
+            **gaps(document["results"]),
         }
     return summary
 
@@ -508,7 +672,9 @@ def count_gaps(entries: Sequence[Mapping[str, object]]) -> dict[str, int]:
     }
 
 
-def push_inputs(unit: Unit, scratch: Path, host: str, python: str) -> None:
+def push_inputs(
+    unit: Unit, scratch: Path, host: str, python: str, remote_root: str = REMOTE_ROOT
+) -> None:
     """`jgu push` the inputs that the task's scripts read from $JGU_ROOT."""
     work = scratch / unit.task
     names = pushed_dirs(work / "formal")
@@ -521,7 +687,7 @@ def push_inputs(unit: Unit, scratch: Path, host: str, python: str) -> None:
                 "--host",
                 host,
                 "--root",
-                f"{REMOTE_ROOT}/{unit.task}",
+                f"{remote_root}/{unit.task}",
                 *names,
             ],
             cwd=work,
@@ -531,6 +697,16 @@ def push_inputs(unit: Unit, scratch: Path, host: str, python: str) -> None:
 
 def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
+    parser.add_argument("--mode", choices=sorted(MODES), default=KIND_MODE.name)
+    parser.add_argument(
+        "--manifest", type=Path, default=INSTANCES, help="the run's manifest"
+    )
+    parser.add_argument(
+        "--recorded-roots",
+        action="store_true",
+        help="rerun each replay under its recorded remote root (its pushed inputs are "
+        "reused and only a new run directory is added) instead of a new root",
+    )
     parser.add_argument(
         "--instances", help="comma separated instance ids (default all)"
     )
@@ -548,10 +724,13 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--sessions", type=int, default=MAX_SESSIONS)
     parser.add_argument("--timeout", type=int, default=SESSION_TIMEOUT_S)
     parser.add_argument(
-        "--out-dir", type=Path, help="default <run>/dag-explorer-data/kind"
+        "--out-dir", type=Path, help="default <run>/dag-explorer-data/<mode>"
     )
+    args = parser.parse_args(argv)
+    if args.mode == MINSUP_MODE.name and (args.k_list or args.assumed is not None):
+        parser.error("--k-list and --assumed do not apply to --mode minsup")
 
-    return parser.parse_args(argv)
+    return args
 
 
 def restriction_from(args: argparse.Namespace) -> Restriction:
@@ -572,7 +751,8 @@ def restriction_from(args: argparse.Namespace) -> Restriction:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_arguments(argv)
-    run_dir, instances = load_instances(INSTANCES)
+    run_dir, instances = load_instances(args.manifest)
+    remote_root = "" if args.recorded_roots else f"{REMOTE_ROOT}/{args.manifest.stem}"
     if args.instances:
         wanted = set(args.instances.split(","))
         unknown = wanted - {i.id for i in instances}
@@ -580,15 +760,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise SystemExit(f"unknown instances: {sorted(unknown)}")
         instances = [i for i in instances if i.id in wanted]
     settings = SweepSettings(args.kmax, args.limit_s, restriction_from(args))
-    default_dir = "kind-check" if settings.restriction.active else "kind"
+    mode = MODES[args.mode]
+    default_dir = f"{mode.name}-check" if settings.restriction.active else mode.name
     out_dir = args.out_dir or run_dir / "dag-explorer-data" / default_dir
     units, ledgers = build_units(run_dir, instances)
     stamp = time.strftime("%m%d%H%M%S")
     args.scratch.mkdir(parents=True, exist_ok=True)
-    for task in {unit.task for unit in units}:
-        prepare_work_dir(run_dir / "tasks" / task, args.scratch / task)
-    for unit in units:
-        push_inputs(unit, args.scratch, args.host, sys.executable)
+    for task_dir in sorted({unit.task_dir for unit in units}):
+        synced = {
+            name
+            for unit in units
+            if unit.task_dir == task_dir
+            for name in unit.replay.top_level
+        }
+        prepare_work_dir(
+            task_dir, args.scratch / task_dir.name, mode.overlays, sorted(synced)
+        )
+    for unit in units if remote_root else ():
+        push_inputs(unit, args.scratch, args.host, sys.executable, remote_root)
 
     def execute(unit: Unit) -> dict[str, object]:
         summary = run_unit(
@@ -600,6 +789,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_dir=out_dir,
             stamp=stamp,
             timeout_s=args.timeout,
+            mode=mode,
+            remote_root=remote_root,
         )
         print(json.dumps(summary), flush=True)
         return summary
@@ -607,7 +798,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     with ThreadPoolExecutor(max_workers=args.sessions) as pool:
         summaries = list(pool.map(execute, units))
 
-    return 0 if all(s["exit"] == 0 and "error" not in s for s in summaries) else 1
+    return (
+        0 if all(s["exit"] in OK_EXITS and "error" not in s for s in summaries) else 1
+    )
 
 
 if __name__ == "__main__":

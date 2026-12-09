@@ -1,7 +1,7 @@
 """Build the interactive proof-DAG explorer.
 
-Merges proof ledgers, short labels, k-induction sweep results and reasoned k
-values into one JSON object, embeds it in ``template.html`` and writes two
+Merges proof ledgers, short labels, k-induction sweep results, reasoned k
+values and minimized DAGs (``minimize.py``) into one JSON object, embeds it in ``template.html`` and writes two
 pages from the same content: a standalone ``dag-explorer.html`` and the
 Artifact variant ``dag-explorer-data/artifact.html``.
 
@@ -16,7 +16,6 @@ import argparse
 import json
 import re
 import sys
-from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +39,23 @@ STANDALONE_HEAD = (
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
 )
 COVERAGE_KEYS = ("measured", "reasoned", "unresolved", "missing")
+MINIMIZED_DIR = "minimized"
+MINIMIZED_SCOPES = ("rewire", "declared")
+MINIMIZED_STATUS = "minimized"
+MINIMAL_KEYS = (
+    "scope",
+    "status",
+    "lemmas_before",
+    "lemmas_after",
+    "edges_before",
+    "edges_after",
+    "removed",
+    "unsupported",
+    "all_supports",
+    "incomplete",
+)
+ONE_INDUCTIVE = 1
+EXPLANATION_KEYS = ("asserts", "why")
 
 
 def read_json(path: Path) -> Any | None:
@@ -90,6 +106,7 @@ def build_nodes(
     obligations: list[Json],
     groups: dict[str, str],
     labels: dict[str, str],
+    union_groups: bool = False,
 ) -> list[Json]:
     """Turn ledger obligations into display nodes, collapsing grouped members.
 
@@ -99,6 +116,8 @@ def build_nodes(
         groups: group id -> regular expression selecting the member ids.
         labels: node id -> short label; ids missing here fall back to the
             ledger statement.
+        union_groups: a group node depends on everything some member depends
+            on, instead of requiring that all members agree.
 
     Returns:
         Nodes ``{id, label, statement, scope, deps}`` in ledger order. A group
@@ -146,8 +165,10 @@ def build_nodes(
             "deps": mapped_deps(obligation),
         }
         if node_id in groups:
-            dep_sets = {tuple(mapped_deps(member)) for member in members[node_id]}
-            if len(dep_sets) > 1:
+            dep_lists = [mapped_deps(member) for member in members[node_id]]
+            if union_groups:
+                node["deps"] = dedupe([dep for deps in dep_lists for dep in deps])
+            elif len({tuple(deps) for deps in dep_lists}) > 1:
                 raise ValueError(
                     f"group {node_id!r} members disagree on their dependencies"
                 )
@@ -179,6 +200,13 @@ def reachable_nodes(nodes: list[Json], target: str) -> tuple[list[Json], list[st
         stack.extend(by_id[current]["deps"])
     kept = [node for node in nodes if node["id"] in seen]
     return kept, [node["id"] for node in nodes if node["id"] not in seen]
+
+
+def explained(node: Json, explanation: Json) -> Json:
+    """Return ``node`` with the ``asserts`` and ``why`` texts of its explanation, if any."""
+    texts = {key: explanation[key] for key in EXPLANATION_KEYS if explanation.get(key)}
+
+    return {**node, **texts}
 
 
 def sweep_entry(result: Json, kmax: int) -> Json:
@@ -332,6 +360,71 @@ def apply_reasoned(
         }
 
 
+def read_minimized(data_dir: Path, instance_id: str) -> Json | None:
+    """Return the ``minimize.py`` report of an instance, or None when there is none.
+
+    The rewire scope is preferred over the declared one.
+    """
+    for scope in MINIMIZED_SCOPES:
+        document = read_json(data_dir / MINIMIZED_DIR / scope / f"{instance_id}.json")
+        if document is not None:
+            return dict(document)
+
+    return None
+
+
+def minimal_dag(document: Json, node_ids: set[str]) -> Json:
+    """Convert a ``minimize.py`` report into the ``minimal`` object of an instance.
+
+    Returns the report's scope, status and counts. A minimized report also gives
+    ``removed`` and ``supports`` (kept node id -> the lemmas it assumes); any
+    other report gives ``unsupported``. A rewire report also carries
+    ``all_supports`` (node id -> every minimal support) and ``incomplete`` (the
+    nodes whose search hit a timeout).
+
+    Raises:
+        ValueError: the minimal DAG uses a node outside ``node_ids``.
+    """
+    minimal: Json = {key: document[key] for key in MINIMAL_KEYS if key in document}
+    if document["status"] != MINIMIZED_STATUS:
+        return minimal
+    supports: dict[str, list[str]] = {
+        entry["id"]: sorted(entry["support"]) for entry in document["nodes"]
+    }
+    used = set(supports).union(*supports.values())
+    if not used <= node_ids:
+        raise ValueError(
+            f"minimal DAG of {document['instance']} uses nodes that are not drawn: "
+            f"{sorted(used - node_ids)}"
+        )
+
+    return {**minimal, "supports": supports}
+
+
+def apply_minimal(
+    table: dict[str, dict[str, Json]], supports: dict[str, list[str]], kmax: int
+) -> None:
+    """Record k = 1 for every support of the minimal DAG that the table leaves open, in place.
+
+    Raises ``ValueError`` when the table holds another k for a support.
+    """
+    for node, support in supports.items():
+        key = subset_key(support)
+        existing = table[node].get(key)
+        if existing is None or existing["k"] is None:
+            table[node][key] = {
+                "k": ONE_INDUCTIVE,
+                "source": "measured",
+                "kmax": kmax,
+                "checks": [],
+            }
+        elif existing["k"] != ONE_INDUCTIVE:
+            raise ValueError(
+                f"minimal DAG assumes [{key}] for node {node!r}, "
+                f"but its {existing['source']} k is {existing['k']}"
+            )
+
+
 def encode_k(k: Any) -> Any:
     """Return ``k`` in embeddable form: integers above 2^53 become decimal strings.
 
@@ -361,18 +454,19 @@ def coverage(nodes: list[Json], table: dict[str, dict[str, Json]]) -> dict[str, 
     """
     counts = {key: 0 for key in COVERAGE_KEYS}
     for node in nodes:
-        deps = sorted(node["deps"])
-        for size in range(len(deps) + 1):
-            for subset in combinations(deps, size):
-                entry = table[node["id"]].get(subset_key(subset))
-                if entry is None:
-                    counts["missing"] += 1
-                elif entry["source"] in ("checked", "reasoned"):
-                    counts["reasoned"] += 1
-                elif entry["k"] is None:
-                    counts["unresolved"] += 1
-                else:
-                    counts["measured"] += 1
+        deps = set(node["deps"])
+        known = 0
+        for key, entry in table[node["id"]].items():
+            if not set(key.split(",") if key else []) <= deps:
+                continue
+            known += 1
+            if entry["source"] in ("checked", "reasoned"):
+                counts["reasoned"] += 1
+            elif entry["k"] is None:
+                counts["unresolved"] += 1
+            else:
+                counts["measured"] += 1
+        counts["missing"] += 2 ** len(deps) - known
     counts["total"] = sum(counts[key] for key in COVERAGE_KEYS)
     return counts
 
@@ -383,20 +477,35 @@ def build_instance(
     data_dir: Path,
     task_labels: Json,
     reasoned: list[Json],
+    with_minimal: bool = True,
 ) -> Json:
     """Merge one manifest instance with its ledger, labels and k data.
 
+    ``with_minimal`` also merges the instance's minimized DAG, when one exists.
+    The task's ``outline`` (proof steps) and ``explanations`` (node id ->
+    ``asserts`` and ``why``) are attached; the instance may override both.
+
     Raises ``FileNotFoundError`` when the ledger is missing and ``ValueError``
-    on inconsistent data (see ``merge_sweep`` and ``apply_reasoned``).
+    on inconsistent data (see ``merge_sweep``, ``apply_reasoned``,
+    ``minimal_dag`` and ``apply_minimal``).
     """
     ledger = read_json(run_dir / spec["ledger"])
     if ledger is None:
         raise FileNotFoundError(f"ledger {run_dir / spec['ledger']} not found")
+    structure_only = bool(spec.get("structure_only"))
     all_nodes = build_nodes(
-        ledger["obligations"], spec.get("groups", {}), task_labels.get("labels", {})
+        ledger["obligations"],
+        spec.get("groups", {}),
+        {**task_labels.get("labels", {}), **spec.get("labels", {})},
+        union_groups=structure_only,
     )
     nodes, omitted = reachable_nodes(all_nodes, ledger["target"])
     node_ids = {node["id"] for node in nodes}
+    explanations = {
+        **task_labels.get("explanations", {}),
+        **spec.get("explanations", {}),
+    }
+    nodes = [explained(node, explanations.get(node["id"], {})) for node in nodes]
 
     kind = read_json(data_dir / "kind" / f"{spec['id']}.json")
     if kind is not None and kind.get("instance", spec["id"]) != spec["id"]:
@@ -413,6 +522,10 @@ def build_instance(
         [entry for entry in reasoned if entry["instance"] == spec["id"]],
         kmax,
     )
+    minimized = read_minimized(data_dir, spec["id"]) if with_minimal else None
+    minimal = minimal_dag(minimized, node_ids) if minimized else None
+    if minimal:
+        apply_minimal(table, minimal.get("supports", {}), kmax)
 
     instance: Json = {
         "id": spec["id"],
@@ -424,11 +537,15 @@ def build_instance(
         "k": encode_table(table),
         "coverage": coverage(nodes, table),
     }
-    note = task_labels.get("instance_notes", {}).get(spec["id"])
-    if note:
-        instance["note"] = note
     if "env" in spec:
         instance["env"] = spec["env"]
+    if minimal:
+        instance["minimal"] = minimal
+    if structure_only:
+        instance["structure_only"] = True
+    outline = spec.get("outline") or task_labels.get("outline")
+    if outline:
+        instance["outline"] = outline
     return instance
 
 
@@ -441,11 +558,17 @@ def check_reasoned_instances(task: str, reasoned: list[Json], known: set[str]) -
         )
 
 
-def build_data(manifest: Json, run_dir: Path, data_dir: Path, labels: Json) -> Json:
+def build_data(
+    manifest: Json,
+    run_dir: Path,
+    data_dir: Path,
+    labels: Json,
+    with_minimal: bool = True,
+) -> Json:
     """Merge all manifest instances into the embedded data object.
 
-    Returns ``{"tasks": [{"id", "note"?, "instances": [...]}]}`` with tasks in
-    manifest order.
+    Returns ``{"tasks": [{"id", "title"?, "instances": [...]}]}`` with tasks in
+    manifest order. ``with_minimal`` adds each instance's minimized DAG.
     """
     by_task: dict[str, list[Json]] = {}
     for spec in manifest["instances"]:
@@ -458,14 +581,69 @@ def build_data(manifest: Json, run_dir: Path, data_dir: Path, labels: Json) -> J
         task_data: Json = {
             "id": task,
             "instances": [
-                build_instance(spec, run_dir, data_dir, task_labels, reasoned)
+                build_instance(
+                    spec, run_dir, data_dir, task_labels, reasoned, with_minimal
+                )
                 for spec in specs
             ],
         }
-        if task_labels.get("note"):
-            task_data["note"] = task_labels["note"]
+        if task_labels.get("title"):
+            task_data["title"] = task_labels["title"]
+        if manifest.get("suite"):
+            task_data["suite"] = manifest["suite"]
         tasks.append(task_data)
     return {"tasks": tasks}
+
+
+def default_manifests() -> list[Path]:
+    """Return ``instances.json`` followed by the ``instances-*.json`` files next to it."""
+    others = sorted(HERE.glob("instances-*.json"), key=lambda path: path.stem)
+
+    return [HERE / "instances.json", *others]
+
+
+def build_all(
+    manifests: list[Path], out_dir: Path | None, data_dir: Path | None, labels: Json
+) -> tuple[Path, Json]:
+    """Merge several manifests (one per run) into one data object.
+
+    Args:
+        manifests: manifest paths; their tasks appear in this order.
+        out_dir: output directory, or None for the first manifest's run_dir.
+        data_dir: k data of a single manifest, or None for each run's own
+            ``dag-explorer-data`` (``out_dir``'s with one manifest and ``out_dir``).
+        labels: task id -> labels, explanations, outline and title.
+
+    Returns:
+        The output directory and ``{"tasks": [...]}``.
+
+    Raises:
+        FileNotFoundError: a manifest, run directory or ledger is missing.
+        ValueError: inconsistent data, a task or instance id used twice, or
+            ``data_dir`` given with several manifests.
+    """
+    if data_dir is not None and len(manifests) > 1:
+        raise ValueError("--data-dir needs a single manifest")
+    tasks: list[Json] = []
+    first_run: Path | None = None
+    for path in manifests:
+        manifest = read_json(path)
+        if manifest is None:
+            raise FileNotFoundError(f"manifest {path} not found")
+        run_dir = resolve_run_dir(manifest["run_dir"], path)
+        first_run = first_run or run_dir
+        single_out = out_dir if len(manifests) == 1 else None
+        run_data = data_dir or (single_out or run_dir) / DATA_DIR_NAME
+        tasks.extend(build_data(manifest, run_dir, run_data, labels)["tasks"])
+    task_ids = [task["id"] for task in tasks]
+    instance_ids = [instance["id"] for task in tasks for instance in task["instances"]]
+    for kind, ids in (("task", task_ids), ("instance", instance_ids)):
+        repeated = sorted({name for name in ids if ids.count(name) > 1})
+        if repeated:
+            raise ValueError(f"{kind} ids used more than once: {repeated}")
+    assert first_run is not None
+
+    return out_dir or first_run, {"tasks": tasks}
 
 
 def coverage_report(data: Json) -> str:
@@ -521,15 +699,26 @@ def standalone_page(artifact: str) -> str:
 def parse_args(argv: list[str]) -> argparse.Namespace:
     """Parse the command line."""
     parser = argparse.ArgumentParser(description="Build the proof-DAG explorer pages.")
-    parser.add_argument("--manifest", type=Path, default=HERE / "instances.json")
     parser.add_argument(
-        "--out-dir", type=Path, default=None, help="default: the manifest's run_dir"
+        "--manifest",
+        type=Path,
+        nargs="+",
+        default=None,
+        help="one manifest per run; default: instances.json, then instances-*.json",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="default: the first manifest's run_dir",
     )
     parser.add_argument(
         "--data-dir",
         type=Path,
         default=None,
-        help="input k data (kind/, reasoned/); default: OUT/dag-explorer-data",
+        help="input data (kind/, reasoned/, minimized/) of a single manifest; "
+        "default: each manifest's RUN/dag-explorer-data, or OUT/dag-explorer-data "
+        "with --out-dir and one manifest",
     )
     parser.add_argument("--labels", type=Path, default=HERE / "labels.json")
     parser.add_argument("--template", type=Path, default=HERE / "template.html")
@@ -540,16 +729,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str]) -> int:
     """Build both pages and print the coverage summary. Returns the exit status."""
     args = parse_args(argv)
-    manifest = read_json(args.manifest)
-    if manifest is None:
-        print(f"manifest {args.manifest} not found", file=sys.stderr)
-        return 1
-    run_dir = resolve_run_dir(manifest["run_dir"], args.manifest)
-    out_dir = args.out_dir or run_dir
-    data_dir = args.data_dir or out_dir / DATA_DIR_NAME
+    paths = args.manifest or default_manifests()
     labels = read_json(args.labels) or {}
     try:
-        data = build_data(manifest, run_dir, data_dir, labels)
+        out_dir, data = build_all(paths, args.out_dir, args.data_dir, labels)
     except (ValueError, FileNotFoundError) as error:
         print(f"build failed: {error}", file=sys.stderr)
         return 1

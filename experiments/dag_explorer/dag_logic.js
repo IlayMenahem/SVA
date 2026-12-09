@@ -9,6 +9,8 @@
  * A node is `{id, deps: [ids it assumes], ...}`. An instance is
  * `{target, nodes, k, kmax}` where `k` maps node id -> assumption-set key ->
  * `{k, source, ...}`. `userOff` is a Set of lemma ids the reader switched off.
+ * An instance may carry `minimal`, its smallest 1-inductive DAG:
+ * `{status: 'minimized', supports: {node id: [lemma ids]}, removed, ...}`.
  */
 const DagLogic = (() => {
   const NODE_W = 224;
@@ -80,6 +82,25 @@ const DagLogic = (() => {
   function lookupK(table, nodeId, key) {
     const entry = table && table[nodeId] && table[nodeId][key];
     return entry || { source: 'unknown', k: undefined };
+  }
+
+  /**
+   * Entry for (node, assumption set) from the node's minimal supports
+   * (`instance.minimal.all_supports`), for instances without a k table: k = 1
+   * when the set contains a minimal support, otherwise above 1. Unknown when
+   * the node has no supports data, or when it would be above 1 but the search
+   * for its supports hit a timeout.
+   */
+  function supportEntry(instance, nodeId, assumed) {
+    const unknown = { source: 'unknown', k: undefined };
+    const minimal = instance.minimal || {};
+    const supports = minimal.all_supports && minimal.all_supports[nodeId];
+    if (!supports) return unknown;
+    const on = new Set(assumed);
+    const hit = supports.find((support) => support.every((id) => on.has(id)));
+    if (hit) return { k: 1, source: hit.length === assumed.length ? 'measured' : 'implied', kmax: 1, checks: [], support: hit };
+    if ((minimal.incomplete || []).includes(nodeId)) return unknown;
+    return { k: null, source: 'measured', kmax: 1, checks: [] };
   }
 
   /** Split a short human form such as `3*2^128 - 98` into text and superscript parts. */
@@ -160,7 +181,8 @@ const DagLogic = (() => {
     for (const node of instance.nodes) {
       const assumed = assumptionSet(node, off);
       const key = subsetKey(assumed);
-      const entry = lookupK(instance.k, node.id, key);
+      const found = lookupK(instance.k, node.id, key);
+      const entry = found.source === 'unknown' ? supportEntry(instance, node.id, assumed) : found;
       nodes.set(node.id, {
         id: node.id,
         off: off.has(node.id),
@@ -196,6 +218,55 @@ const DagLogic = (() => {
       if (best === null || ids.length < best.length) best = ids;
     }
     return best;
+  }
+
+  /** True when the instance carries a minimal 1-inductive DAG (`instance.minimal.supports`). */
+  function hasMinimal(instance) {
+    return Boolean(instance.minimal && instance.minimal.status === 'minimized');
+  }
+
+  /** Lemmas a node assumes in the minimal DAG; none for a lemma the minimal DAG removes. */
+  function minimalSupport(instance, nodeId) {
+    return instance.minimal.supports[nodeId] || [];
+  }
+
+  /**
+   * The instance restricted to its minimal 1-inductive DAG: every node assumes
+   * only its minimal support. A removed lemma is assumed by no node, so
+   * `computeOff` reports it OFF.
+   */
+  function minimalInstance(instance) {
+    return { ...instance, nodes: instance.nodes.map((node) => ({ ...node, deps: [...minimalSupport(instance, node.id)] })) };
+  }
+
+  /**
+   * How the minimal DAG treats the edge from lemma `dep` to `node` (a node of
+   * the full instance): kept, dropped (in the full DAG only) or added (in the
+   * minimal DAG only).
+   */
+  function minimalEdge(instance, node, dep) {
+    if (!minimalSupport(instance, node.id).includes(dep)) return 'dropped';
+    return node.deps.includes(dep) ? 'kept' : 'added';
+  }
+
+  /**
+   * Nodes to draw for the minimal DAG: the edges of the full DAG, so both views
+   * share one picture, plus the edges the minimal DAG adds. A dropped edge is
+   * left out when it would close a cycle with an added one.
+   * @returns {Array} the instance's nodes with `deps` replaced, full-DAG order first
+   */
+  function minimalDrawing(instance) {
+    const drawn = new Map(instance.nodes.map((node) => [node.id, [...minimalSupport(instance, node.id)]]));
+    const reaches = (from, to) => from === to || drawn.get(from).some((next) => reaches(next, to));
+    for (const node of instance.nodes) {
+      for (const dep of node.deps) {
+        if (!drawn.get(node.id).includes(dep) && !reaches(dep, node.id)) drawn.get(node.id).push(dep);
+      }
+    }
+    return instance.nodes.map((node) => {
+      const deps = drawn.get(node.id);
+      return { ...node, deps: [...node.deps.filter((dep) => deps.includes(dep)), ...deps.filter((dep) => !node.deps.includes(dep))] };
+    });
   }
 
   /** Copy of `userOff` with `nodeId` flipped. */
@@ -453,11 +524,17 @@ const DagLogic = (() => {
     computeOff,
     assumptionSet,
     lookupK,
+    supportEntry,
     describeK,
     displayParts,
     compactParts,
     computeState,
     impliedFrom,
+    hasMinimal,
+    minimalSupport,
+    minimalInstance,
+    minimalEdge,
+    minimalDrawing,
     toggled,
     whatIfToggled,
     compareRank,

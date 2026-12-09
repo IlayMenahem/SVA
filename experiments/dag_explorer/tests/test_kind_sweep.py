@@ -218,6 +218,22 @@ class Workspace(TempDirTest):
             (task / "jasper-utils" / "tcl" / "jglib.tcl").read_text(), "# lib\n"
         )
 
+    def test_minsup_mode_appends_both_overlays_in_order(self) -> None:
+        task = self.tmp / "task"
+        (task / "jasper-utils" / "tcl").mkdir(parents=True)
+        (task / "jasper-utils" / "tcl" / "jglib.tcl").write_text("# lib\n")
+        ks.prepare_work_dir(task, self.tmp / "work", ks.MINSUP_MODE.overlays)
+        jglib = (self.tmp / "work" / "jasper-utils" / "tcl" / "jglib.tcl").read_text()
+        kind_at = jglib.index(KIND_TCL.read_text())
+        self.assertGreater(jglib.index(ks.MINSUP_OVERLAY.read_text()), kind_at)
+
+    def test_minsup_results_are_read_from_their_own_file(self) -> None:
+        self.write("out/minsup-results.json", json.dumps({"results": [{"node": "t"}]}))
+        self.assertEqual(ks.load_unit_results(self.tmp), [])
+        self.assertEqual(
+            ks.load_unit_results(self.tmp, ks.MINSUP_MODE.result_file), [{"node": "t"}]
+        )
+
     def test_pushed_dirs_are_found_in_scripts(self) -> None:
         self.write("formal/common.tcl", "analyze $::env(JGU_ROOT)/bench/f.sv\n")
         self.write("formal/dag.tcl", "puts hi\n")
@@ -279,6 +295,56 @@ class RealInstances(unittest.TestCase):
         for instance in instances:
             deps = ks.ledger_dependencies(ledgers[instance.id])
             self.assertTrue(deps)
+
+
+def support(node: str, supports: list[list[str]], statuses: list[str]) -> dict:
+    return {
+        "node": node,
+        "candidates": ["a"],
+        "declared": [],
+        "supports": supports,
+        "checks": [{"assumed": [], "status": s, "time_s": 0.1} for s in statuses],
+    }
+
+
+class SupportDocuments(unittest.TestCase):
+    INSTANCE = ks.Instance(id="i", task="task", ledger="l.json")
+
+    def test_results_are_split_in_ledger_order_without_covers(self) -> None:
+        results = [
+            support("a", [[]], ["pass"]),
+            support("other", [[]], ["pass"]),
+            support("t", [["a"]], ["pass", "cex"]),
+            support("d_2", [[]], ["pass"]),
+            support("d_1", [[]], ["pass"]),
+        ]
+        document = ks.split_supports(self.INSTANCE, LEDGER, results, 60, complete=True)
+        self.assertEqual([r["node"] for r in document["results"]], ["t", "a"])
+        self.assertEqual((document["instance"], document["limit_s"]), ("i", 60))
+
+    def test_missing_or_repeated_nodes_fail_a_complete_split(self) -> None:
+        results = [support("t", [["a"]], ["pass"]), support("t", [["a"]], ["pass"])]
+        with self.assertRaises(ValueError):
+            ks.split_supports(self.INSTANCE, LEDGER, results, 60, complete=True)
+        partial = ks.split_supports(self.INSTANCE, LEDGER, results, 60, complete=False)
+        self.assertEqual(len(partial["results"]), 2)
+
+    def test_gap_counts(self) -> None:
+        entries = [
+            support("t", [], ["unknown"]),
+            support("a", [[]], ["pass", "cex"]),
+        ]
+        self.assertEqual(
+            ks.count_support_gaps(entries),
+            {"results": 2, "unsupported": 1, "checks": 3, "unknown": 1},
+        )
+
+    def test_minsup_mode_rejects_kind_only_options(self) -> None:
+        with self.assertRaises(SystemExit):
+            ks.parse_arguments(["--mode", "minsup", "--k-list", "1"])
+        with self.assertRaises(SystemExit):
+            ks.parse_arguments(["--mode", "minsup", "--assumed", "none"])
+        self.assertEqual(ks.parse_arguments(["--mode", "minsup"]).mode, "minsup")
 
 
 if __name__ == "__main__":

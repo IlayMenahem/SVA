@@ -1,0 +1,90 @@
+{
+  "run_dir": "results/2026-12-03-claude-opus55-rvf-nerv-undetermined-compare/harness",
+  "suite": "NERV riscv-formal",
+  "instances": [
+    {
+      "id": "nerv_bus_dmem_fault_assert_1",
+      "task": "nerv_bus_dmem_fault",
+      "label": "_assert_1",
+      "ledger": "tasks/bus_dmem_fault/ledgers/proof-ledger-assert_1.json",
+      "outline": [
+        "The checker assumes that every bus access touching its watched address faults, and asserts that no instruction retires there with a read or write mask bit set.",
+        "NERV issues a data access in one cycle and resolves it at the next non-stalled cycle, so any number of stall cycles separate the bus assumption from the retirement.",
+        "`pend` stores the issue-time fact in the state: while such an access is pending, the wrapper's latched fault bit is set, and that register holds across stalls.",
+        "The wrapper's assumption then hands this fault bit to the core, the fault trap clears the RVFI masks, and `assert_1` follows from `pend`."
+      ]
+    },
+    {
+      "id": "nerv_bus_dmem_fault_assert_3",
+      "task": "nerv_bus_dmem_fault",
+      "label": "_assert_3",
+      "ledger": "tasks/bus_dmem_fault/ledgers/proof-ledger-assert_3.json",
+      "outline": [
+        "This part of the check asserts that an instruction retiring at the watched address with a fault-mask bit set also reports a memory fault.",
+        "NERV can stall for any number of cycles between issuing a data access and resolving it, so plain induction would have to reach back an unbounded distance.",
+        "`flt` keeps the needed fact in the state: whenever RVFI is valid or an access is pending, nonzero fault masks come with the memory-fault flag.",
+        "`assert_3` is this invariant read at a retirement at the watched address, so it follows from `flt`."
+      ]
+    },
+    {
+      "id": "nerv_bus_dmem_io_order_assert_1",
+      "task": "nerv_bus_dmem_io_order",
+      "label": "_assert_1",
+      "ledger": "tasks/bus_dmem_io_order/proof-ledger-assert_1.json",
+      "outline": [
+        "The check: when an IO access matching slot 1 retires right after one matching slot 0, the bus must have shown two such accesses in that order.",
+        "The target is not inductive by itself, because nothing ties the checker's bus-side flags to the records the core retires.",
+        "`pend_nv` and `pend_rec` are two small facts about a pending access: nothing retires meanwhile, and its record has a nonzero mask and no fault yet.",
+        "With them `inv` relates the core's records to the bus flags in each of the core's three phases: a core-side match implies the corresponding bus flag.",
+        "`bus_seq` turns the two bus flags into the sticky sequence flag, and `assert_1` follows from `inv` and `bus_seq`."
+      ]
+    },
+    {
+      "id": "nerv_bus_dmem_io_order_assert_2",
+      "task": "nerv_bus_dmem_io_order",
+      "label": "_assert_2",
+      "ledger": "tasks/bus_dmem_io_order/proof-ledger-assert_2.json",
+      "outline": [
+        "The checker also asserts that no retired IO access both reads and writes, since its order check does not handle such instructions.",
+        "This property needs no helper lemma, so `assert_2` is a single-node proof.",
+        "Engine AM proves it in 0.12 s, whereas engine Hp ran for over 110 s on it and was stopped."
+      ]
+    },
+    {
+      "id": "nerv_bus_imem_fault",
+      "task": "nerv_bus_imem_fault",
+      "label": "_assert_1",
+      "ledger": "tasks/bus_imem_fault/proof-ledger-a1.json"
+    },
+    {
+      "id": "nerv_causal",
+      "task": "nerv_causal",
+      "label": "causal_ch0",
+      "ledger": "tasks/causal/proof-ledger.json"
+    },
+    {
+      "id": "nerv_causal_io",
+      "task": "nerv_causal_io",
+      "label": "causal_io_ch0",
+      "ledger": "tasks/causal_io/proof-ledger.json"
+    },
+    {
+      "id": "nerv_causal_mem",
+      "task": "nerv_causal_mem",
+      "label": "causal_mem_ch0",
+      "ledger": "tasks/causal_mem/proof-ledger.json"
+    },
+    {
+      "id": "nerv_pc_bwd",
+      "task": "nerv_pc_bwd",
+      "label": "pc_bwd_ch0",
+      "ledger": "tasks/pc_bwd/proof-ledger.json"
+    },
+    {
+      "id": "nerv_pc_fwd",
+      "task": "nerv_pc_fwd",
+      "label": "pc_fwd_ch0",
+      "ledger": "tasks/pc_fwd/proof-ledger.json"
+    }
+  ]
+}

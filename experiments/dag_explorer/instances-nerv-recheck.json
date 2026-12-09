@@ -1,0 +1,34 @@
+{
+  "run_dir": "results/2026-12-09-claude-opus55-rvf-nerv-recheck",
+  "suite": "NERV riscv-formal",
+  "instances": [
+    {
+      "id": "nerv_reg_rs1",
+      "task": "nerv_reg",
+      "label": "rs1",
+      "ledger": "dag-explorer-data/replay/reg/proof-ledger-target_rs1.json",
+      "outline": [
+        "The checker keeps a shadow of one register, updated by the reported writes of instructions before insn_order, and checks it against what instruction insn_order reads.",
+        "`W` turns the harness's no-wrap assume into a fact about the core: the order counter is at its maximum only while a memory access is in flight and nothing is reported, so it never wraps.",
+        "The key invariant `M` says that while the order counter is below insn_order the shadow, after recording this cycle's write, equals the core's register-file entry, or 0 for x0.",
+        "`M` rests on `L0`, a reported write is in the register file, and `L1`, every register-file write is reported on the next cycle, with `L0z` for x0 and `L2`, `R0` and `W` below them.",
+        "`T1a` carries the invariant to instruction insn_order: its rs1 data is read from that register file, so it equals the shadow.",
+        "The `target_rs1` follows in one step from `T1a`."
+      ]
+    },
+    {
+      "id": "nerv_reg_rs2",
+      "task": "nerv_reg",
+      "label": "rs2",
+      "ledger": "dag-explorer-data/replay/reg/proof-ledger-target_rs2.json",
+      "outline": [
+        "The checker keeps a shadow of one register, updated by the reported writes of instructions before insn_order, and checks it against what instruction insn_order reads.",
+        "`W` turns the harness's no-wrap assume into a fact about the core: the order counter is at its maximum only while a memory access is in flight and nothing is reported, so it never wraps.",
+        "The key invariant `M` says that while the order counter is below insn_order the shadow, after recording this cycle's write, equals the core's register-file entry, or 0 for x0.",
+        "`M` rests on `L0`, a reported write is in the register file, and `L1`, every register-file write is reported on the next cycle, with `L0z` for x0 and `L2`, `R0` and `W` below them.",
+        "`T1b` carries the invariant to instruction insn_order: its rs2 data is read from that register file, so it equals the shadow.",
+        "The `target_rs2` follows in one step from `T1b`."
+      ]
+    }
+  ]
+}

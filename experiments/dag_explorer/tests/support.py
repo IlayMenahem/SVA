@@ -8,11 +8,19 @@ from pathlib import Path
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 JGLIB = PACKAGE_ROOT.parents[1] / "harness" / "jasper-utils" / "tcl" / "jglib.tcl"
 KIND_TCL = PACKAGE_ROOT / "kind.tcl"
+MINSUP_TCL = PACKAGE_ROOT / "minsup.tcl"
 sys.path.insert(0, str(PACKAGE_ROOT))
 
 import kind_sweep
 
-__all__ = ["JGLIB", "KIND_TCL", "PACKAGE_ROOT", "TempDirTest", "kind_sweep"]
+__all__ = [
+    "JGLIB",
+    "KIND_TCL",
+    "MINSUP_TCL",
+    "PACKAGE_ROOT",
+    "TempDirTest",
+    "kind_sweep",
+]
 
 
 class TempDirTest(unittest.TestCase):

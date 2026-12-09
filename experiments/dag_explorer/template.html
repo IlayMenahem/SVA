@@ -118,15 +118,13 @@ button { font: inherit; color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .page { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-.masthead { display: grid; gap: 4px 32px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: end; }
 .masthead h1 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
-.masthead .sub { margin: 4px 0 0; color: var(--ink-2); }
-.definition { margin: 0; color: var(--ink-2); max-width: 70ch; }
-.definition b { color: var(--ink); font-weight: 600; }
 
 .app { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 24px; align-items: start; }
 .tasks { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 24px); overflow-y: auto; }
 .tasks h2 { margin: 0 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+.tasks h3 { margin: 12px 0 4px; padding: 0 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--ink-3); }
+.tasks h3:first-child { margin-top: 0; }
 .task-btn {
   display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
   width: 100%; text-align: left; padding: 5px 8px; border: 0; border-radius: 4px; background: none; cursor: pointer;
@@ -152,6 +150,9 @@ select {
 }
 .seg:hover { border-color: var(--ink-3); color: var(--ink); }
 .seg[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+.seg:disabled { cursor: default; color: var(--ink-3); border-color: var(--line); opacity: 0.7; }
+.mode { margin-left: auto; }
+.mode + .btn { margin-left: 0; }
 .btn {
   margin-left: auto; padding: 5px 12px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); cursor: pointer; font-weight: 500;
 }
@@ -160,6 +161,9 @@ select {
 .notes { margin: 0; color: var(--ink-2); font-size: 13px; display: grid; gap: 2px; }
 .notes p { margin: 0; }
 .notes .muted { color: var(--ink-3); }
+.outline { margin: 2px 0 4px; padding-left: 22px; max-width: 92ch; display: grid; gap: 3px; color: var(--ink); }
+.outline li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.outline .chip { padding: 0 5px; font-size: 12px; vertical-align: baseline; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-2); font-size: 12px; align-items: center; }
 .legend .item { display: inline-flex; align-items: center; gap: 6px; }
@@ -171,8 +175,11 @@ select {
 .canvas svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
 .edge.off { stroke: var(--edge-dim); stroke-dasharray: 5 4; stroke-width: 1.25; }
+.edge.dropped { stroke: var(--edge-dim); stroke-dasharray: 1 5; stroke-linecap: round; stroke-width: 1.75; }
+.edge.added { stroke: var(--accent); stroke-width: 2; }
 .arrow { fill: var(--edge); }
 .arrow-off { fill: var(--edge-dim); }
+.arrow-added { fill: var(--accent); }
 .live { margin: 0; min-height: 1.5em; font-size: 13px; color: var(--ink-2); }
 
 .node {
@@ -182,6 +189,8 @@ select {
 .node.is-selected { box-shadow: 0 0 0 3px var(--accent); }
 .node.is-off { background: var(--surface-off); }
 .node.is-unused { border-style: dashed; }
+.node.is-removed { border-style: dotted; }
+.node.is-removed .node-id { text-decoration: line-through; }
 .node.is-off .node-id, .node.is-off .node-label { color: var(--ink-3); }
 .node.is-off .kbadge { opacity: 0.6; }
 .node.flash { animation: flash 1.4s ease-out; }
@@ -193,6 +202,8 @@ select {
 .node-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 7px; min-height: 22px; }
 .tag { font-size: 10.5px; line-height: 1; padding: 3px 5px; border-radius: 3px; border: 1px solid var(--line-strong); color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
 .tag.unused { border-style: dashed; }
+.tag.removed { border-style: dotted; }
+.tag.added { border-color: var(--accent); color: var(--accent); }
 .tag.target { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .tag.matters { border-color: var(--u-ink); color: var(--u-ink); text-transform: none; letter-spacing: 0; }
 .was { font: 11px var(--font-mono); color: var(--ink-2); }
@@ -258,11 +269,10 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   .details { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
 }
 @media (max-width: 760px) {
-  .masthead { grid-template-columns: minmax(0, 1fr); }
   .app { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .tasks { display: none; }
   .task-select-wrap { display: block; }
-  .btn { margin-left: 0; }
+  .btn, .mode { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .node.flash { animation: none; }
@@ -272,11 +282,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
 
 <div class="page">
   <header class="masthead">
-    <div>
-      <h1>Proof DAG Explorer</h1>
-      <p class="sub" id="masthead-sub"></p>
-    </div>
-    <p class="definition"><b>k-inductive.</b> A node is k-inductive if any k+1 consecutive states, with the enabled lemmas on all of them and the node on the first k, satisfy the node on the last. The k on a card is the smallest k for which this holds when the node assumes only its enabled dependencies.</p>
+    <h1>Proof DAG Explorer</h1>
   </header>
 
   <div class="app">
@@ -294,6 +300,10 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       <div class="task-head">
         <h2 id="task-title"></h2>
         <div class="instances" id="instances" role="group" aria-label="Instance"></div>
+        <div class="instances mode" id="mode" role="group" aria-label="DAG shown">
+          <button type="button" class="seg" id="mode-full" data-mode="full">As proved</button>
+          <button type="button" class="seg" id="mode-minimal" data-mode="minimal">Minimal 1-inductive</button>
+        </div>
         <button type="button" class="btn" id="reset">All lemmas on</button>
       </div>
       <div class="notes" id="notes"></div>
@@ -347,12 +357,21 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   ];
   const LEGEND_UNRESOLVED = { kind: 'unresolved', text: '> 10' };
   const LEGEND_UNKNOWN = { kind: 'unknown', text: '?' };
+  const MINIMAL_TITLE = 'The fewest lemmas, then the fewest edges, with which the target and every kept lemma is 1-inductive under the lemmas it assumes.';
+  const NO_MINIMAL_TITLE = 'This proof has no 1-inductive DAG.';
+  const STRUCTURE_ONLY_NOTE = 'Induction depth was not measured for this proof.';
+  const REMOVED_TITLE = 'Removed: the minimal DAG does not need this lemma.';
+  const EDGE_ARROW = { edge: 'arrow', 'edge off': 'arrow-off', 'edge dropped': 'arrow-off', 'edge added': 'arrow-added' };
 
   const $ = (id) => document.getElementById(id);
   const view = {
     task: null,
     instance: null,
     selected: null,
+    minimal: false,
+    logic: null,
+    drawn: null,
+    shown: null,
     userOff: new Map(),
     computed: null,
     cards: new Map(),
@@ -372,9 +391,12 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     return element;
   }
 
-  /** Text with `code` spans from backticks. */
-  function richText(text) {
-    return text.split('`').map((part, i) => (i % 2 ? h('code', { text: part }) : part));
+  /** Outline text: a backticked node id becomes a button that selects the node, other code stays code. */
+  function outlineText(text) {
+    return text.split('`').map((part, i) => {
+      if (i % 2 === 0) return part;
+      return fullNode(part) ? h('button', { type: 'button', class: 'chip', 'data-select': part, text: part }) : h('code', { text: part });
+    });
   }
 
   /** Text and `<sup>` nodes for the display parts of a k description. */
@@ -400,25 +422,40 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     if (!view.userOff.has(view.instance.id)) view.userOff.set(view.instance.id, new Set());
     return view.userOff.get(view.instance.id);
   };
-  const nodeById = (id) => view.instance.nodes.find((node) => node.id === id);
-  const parentsOf = (id) => view.instance.nodes.filter((node) => node.deps.includes(id));
+  const nodeById = (id) => view.logic.nodes.find((node) => node.id === id);
+  const parentsOf = (id) => view.logic.nodes.filter((node) => node.deps.includes(id));
+  const fullNode = (id) => view.instance.nodes.find((node) => node.id === id);
+  const minimalOn = () => view.minimal && DagLogic.hasMinimal(view.instance);
+  const isRemoved = (id) => minimalOn() && view.instance.minimal.removed.includes(id);
 
   // ---------- navigation ----------
 
+  const taskTitle = (task) => task.title || task.id;
+
+  /** Tasks in page order, as `[suite name, tasks]` runs of neighbours that share a suite. */
+  function suites() {
+    const runs = [];
+    for (const task of TASKS) {
+      const name = task.suite || '';
+      if (!runs.length || runs[runs.length - 1][0] !== name) runs.push([name, []]);
+      runs[runs.length - 1][1].push(task);
+    }
+    return runs;
+  }
+
   function renderTaskNav() {
-    $('task-list').replaceChildren(
-      ...TASKS.map((task) =>
-        h(
-          'button',
-          { type: 'button', class: 'task-btn', 'data-task': task.id, id: `task-${task.id}` },
-          h('span', { text: task.id }),
-          task.instances.length > 1 ? h('span', { class: 'count', text: `×${task.instances.length}` }) : null,
-        ),
-      ),
-    );
-    $('task-select').replaceChildren(...TASKS.map((task) => h('option', { value: task.id, text: task.id })));
-    const total = TASKS.reduce((sum, task) => sum + task.instances.length, 0);
-    $('masthead-sub').textContent = `${total} proofs in ${TASKS.length} tasks. Switch lemmas off and see how deep each node's induction must go.`;
+    const button = (task) =>
+      h(
+        'button',
+        { type: 'button', class: 'task-btn', 'data-task': task.id, id: `task-${task.id}` },
+        h('span', { text: taskTitle(task) }),
+        task.instances.length > 1 ? h('span', { class: 'count', text: `×${task.instances.length}` }) : null,
+      );
+    const option = (task) => h('option', { value: task.id, text: taskTitle(task) });
+    const runs = suites();
+    const named = runs.some(([name]) => name);
+    $('task-list').replaceChildren(...runs.flatMap(([name, tasks]) => [named ? h('h3', { text: name || 'Other' }) : null, ...tasks.map(button)]).filter(Boolean));
+    $('task-select').replaceChildren(...runs.map(([name, tasks]) => (named ? h('optgroup', { label: name || 'Other' }, ...tasks.map(option)) : tasks.map(option))).flat());
   }
 
   function setHash(instance) {
@@ -438,14 +475,18 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     const sameTask = view.task === task;
     view.task = task;
     view.instance = instance;
-    if (!sameInstance) {
-      if (!sameTask || !view.selected || !nodeById(view.selected)) view.selected = instance.target;
-      $('live').textContent = '';
-    }
+    view.logic = minimalOn() ? DagLogic.minimalInstance(instance) : instance;
+    view.drawn = minimalOn() ? DagLogic.minimalDrawing(instance) : instance.nodes;
+    const shown = `${instance.id} ${minimalOn()}`;
+    const rebuild = view.shown !== shown;
+    view.shown = shown;
+    if (!sameInstance && (!sameTask || !view.selected || !nodeById(view.selected))) view.selected = instance.target;
+    if (rebuild) $('live').textContent = '';
     for (const button of document.querySelectorAll('.task-btn')) button.setAttribute('aria-current', String(button.dataset.task === task.id));
     $('task-select').value = task.id;
     renderHead();
-    if (!sameInstance) buildDag();
+    renderLegend();
+    if (rebuild) buildDag();
     update(null);
     if (writeHash) setHash(instance);
   }
@@ -453,7 +494,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   function renderHead() {
     const { task, instance } = view;
     const hadFocus = $('instances').contains(document.activeElement);
-    $('task-title').textContent = task.id;
+    $('task-title').textContent = taskTitle(task);
     $('instances').replaceChildren(
       ...(task.instances.length > 1
         ? task.instances.map((item) =>
@@ -470,13 +511,15 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     );
     const focusTarget = $(`inst-${instance.id}`);
     if (hadFocus && focusTarget) focusTarget.focus();
+    const available = DagLogic.hasMinimal(instance);
+    $('mode-full').setAttribute('aria-pressed', String(!minimalOn()));
+    $('mode-minimal').setAttribute('aria-pressed', String(minimalOn()));
+    $('mode-minimal').disabled = !available;
+    $('mode-minimal').title = available ? MINIMAL_TITLE : NO_MINIMAL_TITLE;
     const notes = [];
-    if (task.instances.length === 1 && instance.label !== task.id) notes.push(h('p', { class: 'muted mono', text: instance.label }));
-    if (instance.note) notes.push(h('p', { class: 'mono', text: instance.note }));
-    if (task.note) notes.push(h('p', {}, ...richText(task.note)));
-    if (instance.omitted.length) {
-      notes.push(h('p', { class: 'muted', text: `Not drawn (not a lemma of the target): ${instance.omitted.join(', ')}.` }));
-    }
+    if (task.instances.length === 1 && instance.label !== taskTitle(task)) notes.push(h('p', { class: 'muted mono', text: instance.label }));
+    if (instance.outline) notes.push(h('ol', { class: 'outline', 'aria-label': 'Proof outline' }, ...instance.outline.map((step) => h('li', {}, ...outlineText(step)))));
+    if (instance.structure_only) notes.push(h('p', { text: STRUCTURE_ONLY_NOTE }));
     $('notes').replaceChildren(...notes);
   }
 
@@ -484,7 +527,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     const instances = TASKS.flatMap((task) => task.instances);
     const cells = instances.flatMap((instance) => Object.values(instance.k).flatMap((byKey) => Object.values(byKey)));
     const samples = [...LEGEND_BASE];
-    if (cells.some((cell) => cell.k === null)) samples.push(LEGEND_UNRESOLVED);
+    if (cells.some((cell) => cell.k === null) || instances.some((instance) => instance.minimal && instance.minimal.all_supports)) samples.push(LEGEND_UNRESOLVED);
     if (instances.some((instance) => instance.coverage.missing > 0)) samples.push(LEGEND_UNKNOWN);
     const badge = (sample) =>
       h('span', { class: 'item' }, withoutScreenReaderText(kBadge({ kind: sample.kind, text: sample.text })), h('span', { text: KIND_SHORT[sample.kind] }));
@@ -495,6 +538,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       infinite,
       h('span', { class: 'item' }, h('span', { class: 'tag unused', text: 'unused' }), h('span', { text: 'every dependent is off' })),
       h('span', { class: 'item' }, h('span', { class: 'tag matters', text: 'k↑ if off' }), h('span', { text: 'switching it off raises a dependent’s k' })),
+      ...(minimalOn() ? [h('span', { class: 'item' }, h('span', { class: 'tag removed', text: 'removed' }), h('span', { text: 'not in the minimal DAG; dotted edges are dropped too' }))] : []),
       ...conditional,
     );
   }
@@ -543,7 +587,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       canvas.append(card);
       view.cards.set(node.id, { card, main, toggle, foot: main.querySelector('.node-foot') });
     }
-    for (const node of instance.nodes) {
+    for (const node of view.drawn) {
       for (const dep of node.deps) {
         const path = document.createElementNS(SVG_NS, 'path');
         path.setAttribute('class', 'edge');
@@ -554,17 +598,29 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       }
     }
     layoutDag();
+    centreTarget();
     if (document.fonts && document.fonts.ready) {
       const built = instance;
       document.fonts.ready.then(() => {
-        if (view.instance === built) layoutDag();
+        if (view.instance !== built) return;
+        layoutDag();
+        centreTarget();
       });
     }
   }
 
+  /** Scroll a DAG wider than its frame so that the card of node `id` is in the middle. */
+  function centreCard(id) {
+    const frame = $('dag-scroll');
+    const card = view.cards.get(id).card;
+    frame.scrollLeft = card.offsetLeft + card.offsetWidth / 2 - frame.clientWidth / 2;
+  }
+
+  const centreTarget = () => centreCard(view.instance.target);
+
   function markerDefs() {
     const defs = document.createElementNS(SVG_NS, 'defs');
-    for (const cls of ['arrow', 'arrow-off']) {
+    for (const cls of ['arrow', 'arrow-off', 'arrow-added']) {
       const marker = document.createElementNS(SVG_NS, 'marker');
       marker.setAttribute('id', cls);
       marker.setAttribute('viewBox', '0 0 10 10');
@@ -600,7 +656,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       item.card.style.height = '';
       sizes[id] = { w: DagLogic.NODE_W, h: item.card.offsetHeight };
     }
-    const result = DagLogic.layout(instance.nodes, instance.target, sizes);
+    const result = DagLogic.layout(view.drawn, instance.target, sizes);
     for (const [id, box] of Object.entries(result.nodes)) {
       const item = view.cards.get(id);
       item.card.style.left = `${box.x}px`;
@@ -626,7 +682,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   function update(previous, cause = '') {
     const { instance } = view;
     const userOff = instanceUserOff();
-    const computed = DagLogic.computeState(instance, userOff);
+    const computed = DagLogic.computeState(view.logic, userOff);
     view.computed = computed;
     const changed = [];
     for (const node of instance.nodes) {
@@ -638,37 +694,48 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       renderCard(node, item, parts, differs ? before : null);
     }
     for (const path of view.edgeEls) {
-      const off = computed.off.has(path.dataset.from);
-      path.setAttribute('class', off ? 'edge off' : 'edge');
-      path.setAttribute('marker-end', `url(#${off ? 'arrow-off' : 'arrow'})`);
+      const cls = edgeClass(path.dataset.from, path.dataset.to, computed);
+      path.setAttribute('class', cls);
+      path.setAttribute('marker-end', `url(#${EDGE_ARROW[cls]})`);
     }
     renderDetails();
     $('reset').disabled = userOff.size === 0;
     if (previous) announce(cause, changed);
   }
 
+  /** Class of the edge from lemma `from` to node `to`: dropped by the minimal DAG, off, added or plain. */
+  function edgeClass(from, to, computed) {
+    const kind = minimalOn() ? DagLogic.minimalEdge(view.instance, fullNode(to), from) : 'kept';
+    if (kind === 'dropped') return 'edge dropped';
+    if (computed.off.has(from)) return 'edge off';
+    return kind === 'added' ? 'edge added' : 'edge';
+  }
+
   function raisesK(node, computed) {
     if (node.id === view.instance.target || computed.off.has(node.id)) return false;
-    return DagLogic.whatIfToggled(view.instance, instanceUserOff(), node.id).some((item) => !item.after.off && item.change === 'up');
+    return DagLogic.whatIfToggled(view.logic, instanceUserOff(), node.id).some((item) => !item.after.off && item.change === 'up');
   }
 
   function renderCard(node, item, parts, was) {
     const { card, main, toggle, foot } = parts;
     const isTarget = node.id === view.instance.target;
+    const removed = isRemoved(node.id);
     card.classList.toggle('is-off', item.off);
-    card.classList.toggle('is-unused', item.unused);
+    card.classList.toggle('is-unused', item.unused && !removed);
+    card.classList.toggle('is-removed', removed);
     card.classList.toggle('is-selected', view.selected === node.id);
     main.setAttribute('aria-pressed', String(view.selected === node.id));
     if (toggle) {
       toggle.setAttribute('aria-checked', String(!item.off));
       toggle.toggleAttribute('data-unused', item.unused);
-      toggle.setAttribute('aria-disabled', String(item.unused));
-      toggle.title = item.unused ? 'Unused: every node that assumes it is off. Switch one of them on first.' : item.off ? 'Switch on' : 'Switch off';
+      toggle.setAttribute('aria-disabled', String(item.unused || removed));
+      toggle.title = removed ? REMOVED_TITLE : item.unused ? 'Unused: every node that assumes it is off. Switch one of them on first.' : item.off ? 'Switch on' : 'Switch off';
     }
-    const children = [kBadge(item.info)];
+    const children = view.instance.structure_only ? [] : [kBadge(item.info)];
     if (was) children.push(h('span', { class: 'was' }, 'was ', h('s', {}, ...partNodes(was.info))));
     if (isTarget) children.push(h('span', { class: 'tag target', text: 'target' }));
-    if (item.unused) children.push(h('span', { class: 'tag unused', text: 'unused' }));
+    if (removed) children.push(h('span', { class: 'tag removed', text: 'removed' }));
+    else if (item.unused) children.push(h('span', { class: 'tag unused', text: 'unused' }));
     else if (item.switchedOff) children.push(h('span', { class: 'tag', text: 'off' }));
     if (raisesK(node, view.computed)) children.push(h('span', { class: 'tag matters', text: 'k↑ if off' }));
     foot.replaceChildren(...children);
@@ -701,6 +768,14 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   }
 
   function provenanceText(entry, info, node, item) {
+    if (view.instance.structure_only) return 'No induction depth was measured for this proof.';
+    if (info.kind === 'unresolved' && !(entry.checks || []).length && (entry.kmax || 0) === 1) return 'Not 1-inductive under these assumptions: they contain none of the minimal supports found for this node. Larger k was not tried.';
+    if (entry.support) {
+      const names = entry.support.length ? entry.support.join(', ') : 'no lemma';
+      return entry.source === 'measured'
+        ? 'Confirmed by Jasper: the k = 1 check passed with exactly these assumptions, and they are a minimal support.'
+        : `Confirmed by Jasper indirectly: the k = 1 check passed assuming only ${names}, and adding assumptions cannot raise k.`;
+    }
     if (info.kind === 'unresolved') return `No k up to ${entry.kmax || view.instance.kmax} passed in the sweep, and no value by argument fills the gap.`;
     if (info.kind === 'unknown') return 'No k data exists for this assumption set yet.';
     if (info.kind === 'inf') {
@@ -719,6 +794,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       case 'reasoned':
         return 'By argument only, not from a direct Jasper result.';
       default:
+        if (!(entry.checks || []).length) return 'Confirmed by Jasper: the k = 1 check passed with exactly these assumptions.';
         return 'Measured: the induction check passed at this k and failed at the smaller values tried.';
     }
   }
@@ -738,11 +814,12 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
 
   function whatIfBlock(node, item) {
     if (node.id === view.instance.target) return null;
+    if (isRemoved(node.id)) return block('If switched', h('p', { class: 'none', text: REMOVED_TITLE }));
     if (item.unused) {
       return block('If switched', h('p', { class: 'none', text: 'Unused: every node that assumes it is off.' }));
     }
     const turningOn = item.switchedOff;
-    const rows = DagLogic.whatIfToggled(view.instance, instanceUserOff(), node.id).filter((entry) => !entry.after.off && entry.id !== node.id);
+    const rows = DagLogic.whatIfToggled(view.logic, instanceUserOff(), node.id).filter((entry) => !entry.after.off && entry.id !== node.id);
     const title = turningOn ? 'If switched on' : 'If switched off';
     if (!rows.length) return block(title, h('p', { class: 'none', text: 'No dependent changes its assumption set.' }));
     return block(
@@ -772,13 +849,18 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     const entry = item.entry;
     const isTarget = node.id === instance.target;
     const role = isTarget ? 'target' : node.members ? `lemma group, ${node.members.length} members` : 'lemma';
-    const status = isTarget ? '' : item.unused ? ', unused' : item.switchedOff ? ', switched off' : ', on';
+    const status = isTarget ? '' : isRemoved(node.id) ? ', removed from the minimal DAG' : item.unused ? ', unused' : item.switchedOff ? ', switched off' : ', on';
     const parts = [
       h('div', { class: 'block' }, h('h3', {}, node.id, h('span', { class: 'role', text: role + status })), h('p', { class: 'mono label', text: node.label })),
     ];
 
+    if (node.asserts) parts.push(block('What it asserts', h('p', { text: node.asserts })));
+    if (node.why) parts.push(block('Why it is needed', h('p', { text: node.why })));
+
     const kBlock = [
-      h('div', { class: 'kline' }, kBadge(item.info, true), h('span', { text: PROVENANCE_LABEL[item.info.provenance] || KIND_SHORT[item.info.kind] })),
+      instance.structure_only
+        ? null
+        : h('div', { class: 'kline' }, kBadge(item.info, true), h('span', { text: PROVENANCE_LABEL[item.info.provenance] || KIND_SHORT[item.info.kind] })),
       h('p', { text: provenanceText(entry, item.info, node, item) }),
     ];
     if (item.info.exact && (item.info.display || item.info.exact.length > EXACT_SHORT)) {
@@ -798,6 +880,14 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     parts.push(block('Assumes (on)', chipList(item.assumed)));
     const dropped = node.deps.filter((id) => !item.assumed.includes(id));
     if (dropped.length) parts.push(block('Dependencies off', chipList(dropped, new Set(dropped))));
+    if (minimalOn() && !isRemoved(node.id)) {
+      const full = fullNode(node.id).deps;
+      const edgesOf = (kind, ids) => ids.filter((dep) => DagLogic.minimalEdge(view.instance, fullNode(node.id), dep) === kind);
+      const unneeded = edgesOf('dropped', full);
+      const added = edgesOf('added', node.deps);
+      if (unneeded.length) parts.push(block('Dropped by the minimal DAG', chipList(unneeded, new Set(unneeded))));
+      if (added.length) parts.push(block('Added by the minimal DAG', chipList(added)));
+    }
     if (entry.checks && entry.checks.length) parts.push(block(entry.critical ? `Checks (member ${entry.critical})` : 'Checks', checksTable(entry.checks)));
 
     const what = whatIfBlock(node, item);
@@ -828,7 +918,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   function toggle(id) {
     if (id === view.instance.target) return;
     const item = view.computed.nodes.get(id);
-    if (item.unused) return;
+    if (item.unused || isRemoved(id)) return;
     const userOff = instanceUserOff();
     const previous = view.computed;
     const turningOff = !userOff.has(id);
@@ -855,6 +945,12 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       const button = event.target.closest('.seg');
       if (button) show(view.task.id, button.dataset.instance);
     });
+    $('mode').addEventListener('click', (event) => {
+      const button = event.target.closest('.seg');
+      if (!button || button.disabled) return;
+      view.minimal = button.dataset.mode === 'minimal';
+      show(view.task.id, view.instance.id, { writeHash: false });
+    });
     $('reset').addEventListener('click', reset);
     $('canvas').addEventListener('click', (event) => {
       const sw = event.target.closest('.switch');
@@ -865,10 +961,14 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       const main = event.target.closest('.node-main');
       if (main) select(main.dataset.id);
     });
-    $('details').addEventListener('click', (event) => {
-      const chip = event.target.closest('[data-select]');
-      if (chip) select(chip.dataset.select);
-    });
+    for (const region of ['details', 'notes']) {
+      $(region).addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-select]');
+        if (!chip) return;
+        select(chip.dataset.select);
+        if (view.cards.has(chip.dataset.select)) centreCard(chip.dataset.select);
+      });
+    }
     window.addEventListener('hashchange', () => {
       const target = DagLogic.parseHash(location.hash, TASKS);
       if (target && target.instanceId !== view.instance.id) show(target.taskId, target.instanceId, { writeHash: false });
@@ -877,7 +977,6 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
 
   function init() {
     renderTaskNav();
-    renderLegend();
     wire();
     const start = DagLogic.parseHash(location.hash, TASKS) || { taskId: TASKS[0].id, instanceId: TASKS[0].instances[0].id };
     show(start.taskId, start.instanceId, { writeHash: false });

@@ -4,6 +4,8 @@ import json
 import shutil
 import subprocess
 import unittest
+from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from support import JGLIB, KIND_TCL, TempDirTest
@@ -101,10 +103,18 @@ proc prove {flag props} {
 }
 """
 
-SOURCES = """
-source {JGLIB}
-source {KIND}
-"""
+
+def session_script(overlays: Sequence[Path], body: str) -> str:
+    """A tclsh script: jglib.tcl, the stub Jasper commands, the overlays, then ``body``.
+
+    The stubs come after jglib.tcl so that its assume guard, which starts only when
+    ``prove`` and ``elaborate`` already exist, stays off as in the task copies of jglib.tcl
+    that the sweeps run with.
+    """
+    sources = "".join(f"source {{{overlay}}}\n" for overlay in overlays)
+
+    return f"source {{{JGLIB}}}\n{STUBS}{sources}{body}"
+
 
 DEFAULT_SCENARIO = r"""
 elaborate -top t
@@ -125,14 +135,7 @@ class KindOverlay(TempDirTest):
     def run_scenario(
         self, scenario: str = DEFAULT_SCENARIO, **env: str
     ) -> dict[str, Any]:
-        text = (
-            STUBS
-            + SOURCES.replace("{JGLIB}", f"{{{JGLIB}}}").replace(
-                "{KIND}", f"{{{KIND_TCL}}}"
-            )
-            + "set ::rules(a) {{} 1}\n"
-            + scenario
-        )
+        text = session_script([KIND_TCL], "set ::rules(a) {{} 1}\n" + scenario)
         script = self.write("scenario.tcl", text)
         (self.tmp / "out").mkdir(exist_ok=True)
         run = subprocess.run(

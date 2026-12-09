@@ -1,13 +1,11 @@
 {
   "buffer": {
-    "note": "`N` is `SIZE`; the three ledgers differ only in `N`.",
     "labels": {
       "cnt_pop": "count == $countones(busy)",
       "target": "count ≤ N"
     }
   },
   "lrg_arb_lrg": {
-    "note": "`a` and `b` are `arbitrary_requester` and `another_arbitrary_requester`. The ledger was written for N = 16 and is shared by the N = 4, 8 and 16 instances.",
     "labels": {
       "rng": "∀i: ranks[i] < N",
       "dist": "∀i < j: ranks[i] ≠ ranks[j]",
@@ -16,7 +14,6 @@
     }
   },
   "fifo_ref": {
-    "note": "`D` is the depth; pointer differences are taken mod `D`. The ledger has one `d_k` node per slot, `k = 0..D-1`; they are shown as one grouped node.",
     "labels": {
       "s_size": "fv_env.fifo_size == size",
       "s_bound": "size ≤ D",
@@ -34,17 +31,9 @@
     }
   },
   "gulwani_fig1a": {
-    "note": "One ledger per instance, all with the same shape. `d = y − Y0`. The labels are shared across variants; the ids differ by the `_v<n>` suffix.",
     "labels": {
       "inv": "Y0 ≤ y ≤ YN ∧ x == X0 + d·Y0 + d(d−1)/2 ∧ (state == DONE → y == YN)",
       "target": "state == DONE → y > 0"
-    },
-    "instance_notes": {
-      "gulwani_fig1a-1": "X0 = −5, Y0 = −2, YN = 5",
-      "gulwani_fig1a-2": "X0 = −50, Y0 = −20, YN = 24",
-      "gulwani_fig1a-4": "X0 = −19, Y0 = −19, YN = 21",
-      "gulwani_fig1a-5": "X0 = −27, Y0 = −2, YN = 9",
-      "gulwani_fig1a-6": "X0 = −100, Y0 = −100, YN = 102"
     }
   },
   "counter_66": {
@@ -54,8 +43,9 @@
     }
   },
   "dp": {
-    "note": "Single-node proof: Hp proves the target directly.",
-    "labels": {"target": "y ≤ x"}
+    "labels": {
+      "target": "y ≤ x"
+    }
   },
   "ex15": {
     "labels": {
@@ -72,16 +62,19 @@
     }
   },
   "ex4": {
-    "note": "Single-node proof: Hp proves the target directly.",
-    "labels": {"target": "x > 0 ∨ y == n"}
+    "labels": {
+      "target": "x > 0 ∨ y == n"
+    }
   },
   "ex51": {
-    "note": "Single-node proof: Hp proves the target directly.",
-    "labels": {"target": "c ≤ d"}
+    "labels": {
+      "target": "c ≤ d"
+    }
   },
   "ex51_57_1": {
-    "note": "Single-node proof: Hp proves the target directly.",
-    "labels": {"target": "d == 1 ∨ d == 0 ∨ state ≠ DONE ∨ c ≠ d"}
+    "labels": {
+      "target": "d == 1 ∨ d == 0 ∨ state ≠ DONE ∨ c ≠ d"
+    }
   },
   "ex80": {
     "labels": {
@@ -90,7 +83,6 @@
     }
   },
   "fifo_vis": {
-    "note": "`sr` is the shift-register FIFO and `rb` the ring-buffer FIFO.",
     "labels": {
       "L_cnt": "sr.empty == rb.empty ∧ (sr.empty → sr.tail == 0) ∧ rb.head − rb.tail == (sr.empty ? 0 : sr.tail + 1)",
       "L_data": "∀j < 16: sr.empty ∨ j > sr.tail ∨ sr.mem[j] == rb.mem[rb.head − 1 − j]",
@@ -104,7 +96,6 @@
     }
   },
   "gulwani_cegar2": {
-    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
     "labels": {
       "m_lt_n": "m < n ∨ m == 0",
       "done_n_pos": "state ≠ DONE ∨ n > 0",
@@ -112,7 +103,6 @@
     }
   },
   "gulwani_cegar2_1": {
-    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
     "labels": {
       "l_xmax": "x ≤ 800",
       "l_n2c": "n ≥ 2c (129-bit)",
@@ -120,7 +110,6 @@
     }
   },
   "gulwani_cegar2_2": {
-    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
     "labels": {
       "l_x": "x ≤ 800",
       "l_n2c": "c ≤ n >> 1",
@@ -128,7 +117,6 @@
     }
   },
   "gulwani_cegar2_3": {
-    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
     "labels": {
       "l_xc": "x == 2c ∧ c ≤ 2147483646",
       "l_n": "n > 1200 → c == 0",
@@ -136,7 +124,6 @@
     }
   },
   "gulwani_cegar2_4": {
-    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
     "labels": {
       "l_cbound": "c ≤ 0x7FFFFFFE",
       "l_x2c": "x == c + c",
@@ -145,12 +132,2102 @@
     }
   },
   "gulwani_cegar2_5": {
-    "note": "Flat proof: independent leaf lemmas feeding the target. Variables are 128-bit.",
     "labels": {
       "c_bound": "c ≤ 1073741822",
       "x_eq_3c": "x == 3c",
       "n_bound": "n ≤ 359 ∨ (x == 0 ∧ c == 0)",
       "target": "x < n → c < 139"
+    }
+  },
+  "nerv_bus_dmem_fault": {
+    "title": "bus_dmem_fault",
+    "labels": {
+      "pend": "pending ∧ mem_addr == dmem_addr ∧ (mem_rmask ≠ 0 ∨ mem_wmask ≠ 0) → next_dmem_fault_q[0]",
+      "flt": "(rvfi_valid ∨ pending) ∧ (fault_rmask ≠ 0 ∨ fault_wmask ≠ 0) → mem_fault",
+      "assert_1": "check ∧ rvfi_valid ∧ mem_addr == dmem_addr → ¬mem_rmask[0]",
+      "assert_3": "check ∧ rvfi_valid ∧ mem_addr == dmem_addr ∧ (fault_rmask[0] ∨ fault_wmask[0]) → mem_fault"
+    },
+    "explanations": {
+      "pend": {
+        "asserts": "While a data access is pending (reset_q low, mem_rd_enable_q or mem_wr_enable_q set) with rvfi_mem_addr (mem_addr) equal to dmem_addr and a nonzero rvfi_mem_rmask or rvfi_mem_wmask, wrapper.next_dmem_fault_q[0] is set.",
+        "why": "Carries the checker's issue-time bus-fault assumption across any number of stall cycles. The 8 mask targets (assert_1, assert_2 and their byte copies) use it: the access must end in a fault trap."
+      },
+      "flt": {
+        "asserts": "Whenever rvfi_valid is high or a data access is pending (reset_q low, mem_rd_enable_q or mem_wr_enable_q set), a nonzero rvfi_mem_fault_rmask or rvfi_mem_fault_wmask (fault_rmask, fault_wmask) implies rvfi_mem_fault.",
+        "why": "The 4 fault-mask targets (assert_3 and its byte copies) use it. In discovery Hp left assert_3 undetermined after 300 s with only the lemma pend, which led to adding this one."
+      },
+      "assert_1": {
+        "asserts": "When check is high and an instruction retires with rvfi_mem_addr (mem_addr) equal to the checker's constant dmem_addr, bit 0 of its read mask rvfi_mem_rmask (mem_rmask) is clear.",
+        "why": "riscv-formal bus_dmem_fault check: bus accesses at dmem_addr are assumed to fault. Plain Jasper was undetermined at 900 s: stalls put an unbounded gap between issuing the access and retiring it."
+      },
+      "assert_3": {
+        "asserts": "When check is high and an instruction retires with rvfi_mem_addr equal to dmem_addr, a set bit 0 of rvfi_mem_fault_rmask or rvfi_mem_fault_wmask (fault_rmask, fault_wmask) implies rvfi_mem_fault.",
+        "why": "riscv-formal bus_dmem_fault check, the part on reported faults. Plain Jasper left 8 of the 12 targets of this check undetermined at 900 s; the report blames the unbounded stall gap."
+      }
+    }
+  },
+  "nerv_bus_dmem_io_order": {
+    "title": "bus_dmem_io_order",
+    "labels": {
+      "bus_seq": "bus_1_current ∧ bus_0_prev → bus_seq_seen",
+      "pend_nv": "pending → ¬rvfi_valid",
+      "pend_rec": "pending → (rvfi_mem_rmask ≠ 0 ∨ rvfi_mem_wmask ≠ 0) ∧ ¬rvfi_mem_fault",
+      "inv": "pend/retire: m1→bus_1_current ∧ m0→bus_0_current ∧ p0→bus_0_prev; idle: p0→bus_0_current",
+      "assert_1": "check ∧ rvfi_valid ∧ core_0_match ∧ core_1_match → bus_seq_seen",
+      "assert_2": "rvfi_valid ∧ (mem_rmask ≠ 0 ∨ mem_wmask ≠ 0) → ¬(mem_rmask ≠ 0 ∧ mem_wmask ≠ 0)"
+    },
+    "explanations": {
+      "bus_seq": {
+        "asserts": "If the checker's flags bus_1_current and bus_0_prev are both set (the latest bus IO access matched check slot 1 and the one before it matched slot 0), its sticky flag bus_seq_seen is set.",
+        "why": "assert_1 uses it: the lemma inv supplies the two bus flags when the slot-1 access retires, and this lemma turns them into bus_seq_seen."
+      },
+      "pend_nv": {
+        "asserts": "While a data access is pending (reset_q low, mem_rd_enable_q or mem_wr_enable_q set), the core reports no retirement: rvfi_valid is low.",
+        "why": "The lemma inv uses it. With pend_rec it is one of the two small facts about pending accesses given which inv is 1-inductive."
+      },
+      "pend_rec": {
+        "asserts": "While a data access is pending (reset_q low, mem_rd_enable_q or mem_wr_enable_q set), its RVFI record has a nonzero rvfi_mem_rmask or rvfi_mem_wmask, and rvfi_mem_fault is still low.",
+        "why": "The lemma inv uses it. With pend_nv it is one of the two small facts about pending accesses given which inv is 1-inductive."
+      },
+      "inv": {
+        "asserts": "While an access is pending or retires, a match with slot 1 or 0 (m1, m0) implies bus_1_current or bus_0_current, and a slot-0 match of the previous record (p0) implies bus_0_prev; when idle, p0 implies bus_0_current.",
+        "why": "Ties the checker's bus-side flags to the core's records; without it assert_1 is not inductive. It states implications because the bus-side match is weaker than the core-side match."
+      },
+      "assert_1": {
+        "asserts": "When check is high and an IO access retires that matches check slot 1 (core_1_match) while the previously retired IO access matched slot 0 (core_0_match), the sticky flag bus_seq_seen is set.",
+        "why": "riscv-formal bus_dmem_io_order check. Plain Jasper left it undetermined at 900 s: it is not inductive by itself, because nothing ties the checker's bus-side flags to the core's retired records."
+      },
+      "assert_2": {
+        "asserts": "A retired IO access with a nonzero mask does not have both a nonzero read mask and a nonzero write mask (mem_rmask, mem_wmask: the RVFI masks, or the fault masks when rvfi_mem_fault is set).",
+        "why": "Second assertion of the riscv-formal bus_dmem_io_order check: the order check does not handle instructions that read and write at once. Plain Jasper proved it too."
+      }
+    }
+  },
+  "nerv_bus_imem_fault": {
+    "title": "bus_imem_fault",
+    "outline": [
+      "The checker assumes a fault on every instruction-bus read that covers its watched address, while the targets inspect the instruction reported later on RVFI.",
+      "`L1` connects the two: the wrapper's bus address register equals the core's pc, so the assumed fault hits exactly the instruction being executed.",
+      "A load or store retires in a later cycle and reports the earlier instruction's pc, so `L2` states that this pc is not at the watched address while the access waits.",
+      "`L2` is proved assuming `L1`, and `rvfi_testbench.checker_inst._assert_1` follows from both lemmas."
+    ],
+    "labels": {
+      "L1": "¬reset_q → wrapper.imem_addr_q == uut.pc",
+      "L2": "pending → rvfi_pc_rdata ≠ imem_addr ∧ rvfi_pc_rdata + 2 ≠ imem_addr",
+      "rvfi_testbench.checker_inst._assert_1": "check ∧ rvfi_valid ∧ rvfi_pc_rdata == imem_addr → rvfi_trap"
+    },
+    "explanations": {
+      "L1": {
+        "asserts": "Once the core's reset_q has fallen, the wrapper's registered fetch address wrapper.imem_addr_q (the address on the instruction bus) equals the core's program counter wrapper.uut.pc.",
+        "why": "Makes the checker's fault assumption on instruction-bus reads apply exactly to the instruction being executed. L2 and all six targets use it."
+      },
+      "L2": {
+        "asserts": "While a load or store waits for its second cycle (pending: reset_q low, mem_rd_enable_q or mem_wr_enable_q set), the rvfi_pc_rdata it reported is neither the checker's imem_addr nor imem_addr − 2.",
+        "why": "All six targets use it. It covers retirements through cycle_late_wr and cycle_dmem_fault, which report the earlier instruction's pc and insn; that fetch did not fault."
+      },
+      "rvfi_testbench.checker_inst._assert_1": {
+        "asserts": "When check is high and an instruction retires whose rvfi_pc_rdata equals the checker's constant imem_addr (instruction-bus reads covering it are assumed to fault), rvfi_trap is set.",
+        "why": "riscv-formal bus_imem_fault check. Plain Jasper proved 5 of its 6 assertions and left one undetermined at 900 s; the report does not say which one or why."
+      }
+    }
+  },
+  "nerv_causal": {
+    "title": "causal",
+    "outline": [
+      "The checker sets a sticky flag when an instruction ordered after insn_order reads the watched register, and `target` wants it clear when the instruction at that order retires.",
+      "As stated the check is false, but only on traces where the 64-bit order counter wraps, which takes about 2^64 cycles, so plain Jasper left it undetermined.",
+      "The proof adds the premise that the order counter never wraps, so an instruction that retires later always has a larger order.",
+      "`h_found` states that once the flag is set the order counter is already above insn_order, and it is inductive under the premise.",
+      "`target` follows in one step: in a check cycle the checker assumes the order equals insn_order, so by `h_found` the flag cannot be set."
+    ],
+    "labels": {
+      "target": "¬reset ∧ check → ¬found_non_causal",
+      "h_found": "found_non_causal → rvfi_order > insn_order"
+    },
+    "explanations": {
+      "h_found": {
+        "asserts": "Whenever the checker's sticky flag found_non_causal is set, the core's RVFI order counter rvfi_order is strictly greater than insn_order, the fixed order of the instruction under check.",
+        "why": "The target uses it: in a check cycle the checker assumes rvfi_order equals insn_order, which contradicts a set flag. The report calls it 1-inductive given the no-wrap premise."
+      },
+      "target": {
+        "asserts": "Outside reset, in a check cycle (where the checker assumes the retiring instruction has order insn_order and writes register_index) found_non_causal is clear: no higher-order instruction has yet read that register.",
+        "why": "The riscv-formal causal (register causality) check, unbounded. The report finds it false as stated: a counterexample needs the 64-bit order counter to wrap, so the reference Jasper run stayed undetermined."
+      }
+    }
+  },
+  "nerv_causal_io": {
+    "title": "causal_io",
+    "outline": [
+      "The checker sets a sticky flag when an instruction ordered after insn_order performs i/o, and `target` wants it clear when the instruction at that order retires.",
+      "As stated the check is false, but only on traces where the 64-bit order counter wraps, which takes about 2^64 cycles, so plain Jasper left it undetermined.",
+      "The proof adds the premise that the order counter never wraps, so an instruction that retires later always has a larger order.",
+      "`h_found_order` states that once the flag is set the order counter is already above insn_order, and it is inductive under the premise.",
+      "`target` follows in one step: in a check cycle the checker assumes the order equals insn_order, so by `h_found_order` the flag cannot be set."
+    ],
+    "labels": {
+      "target": "¬reset ∧ check → ¬found_non_causal",
+      "h_found_order": "found_non_causal → rvfi_order > insn_order"
+    },
+    "explanations": {
+      "h_found_order": {
+        "asserts": "Whenever the checker's sticky flag found_non_causal is set, the core's RVFI order counter rvfi_order is strictly greater than insn_order, the fixed order of the instruction under check.",
+        "why": "The target uses it: in a check cycle the checker assumes rvfi_order equals insn_order, which contradicts a set flag. Without it Hp left the target undetermined after 120 s, even with the premise."
+      },
+      "target": {
+        "asserts": "Outside reset, in a check cycle (where the checker assumes the retiring instruction has order insn_order and performs i/o) found_non_causal is clear: no higher-order instruction has yet accessed an i/o address.",
+        "why": "The riscv-formal causal_io (i/o access order) check, unbounded. The report finds it false as stated: a counterexample needs the 64-bit order counter to wrap, so the reference Jasper run stayed undetermined."
+      }
+    }
+  },
+  "nerv_causal_mem": {
+    "title": "causal_mem",
+    "outline": [
+      "The checker sets a sticky flag when an instruction ordered after insn_order reads the watched address, and `target` wants it clear when the instruction at that order retires.",
+      "As stated the check is false, but only on traces where the 64-bit order counter wraps, which takes about 2^64 cycles, so plain Jasper left it undetermined.",
+      "The proof adds the premise that the order counter never wraps, so an instruction that retires later always has a larger order.",
+      "`found_after` states that once the flag is set the order counter is already above insn_order, and it is inductive under the premise.",
+      "`target` follows in one step: in a check cycle the checker assumes the order equals insn_order, so by `found_after` the flag cannot be set."
+    ],
+    "labels": {
+      "target": "¬reset ∧ check → ¬found_non_causal",
+      "found_after": "found_non_causal → rvfi_order > insn_order"
+    },
+    "explanations": {
+      "found_after": {
+        "asserts": "Whenever the checker's sticky flag found_non_causal is set, the core's RVFI order counter rvfi_order is strictly greater than insn_order, the fixed order of the instruction under check.",
+        "why": "The target uses it: in a check cycle the checker assumes rvfi_order equals insn_order, which contradicts a set flag. Without it Hp left the target undetermined after 120 s, even with the premise."
+      },
+      "target": {
+        "asserts": "Outside reset, in a check cycle (where the checker assumes the retiring instruction has order insn_order and writes the byte check_addr) found_non_causal is clear: no higher-order instruction has yet read that byte.",
+        "why": "The riscv-formal causal_mem (memory causality) check, unbounded. The report finds it false as stated: a counterexample needs the 64-bit order counter to wrap, so the reference Jasper run stayed undetermined."
+      }
+    }
+  },
+  "nerv_pc_bwd": {
+    "title": "pc_bwd",
+    "outline": [
+      "The checker records the pc of the instruction numbered insn_order+1 and, on the check cycle, compares it with the next pc of instruction insn_order.",
+      "NERV retires in order, so this comparison can fire only after the 64-bit order counter wraps; the check is false as stated and is proved under an added no-wrap premise.",
+      "`L_rq`, `L_mq` and `L_v0` show that the order counter is 0 during the core's delayed reset and nonzero while a load or store is in flight or an instruction is reported.",
+      "`L_mono` builds on them: once a pc is recorded, the order counter stays above insn_order.",
+      "The `target` follows from `L_mono`, because a check cycle needs the reported order to equal insn_order, so its condition is unreachable."
+    ],
+    "labels": {
+      "L_rq": "reset_q → order == 0 ∧ ¬valid",
+      "L_mq": "¬reset_q ∧ (mem_rd_enable_q ∨ mem_wr_enable_q) → order ≠ 0",
+      "L_v0": "valid → order ≠ 0",
+      "L_mono": "expect_pc_valid → insn_order ≠ 2^64−1 ∧ order > insn_order",
+      "target": "check ∧ expect_pc_valid → expect_pc == pc_wdata"
+    },
+    "explanations": {
+      "L_rq": {
+        "asserts": "While NERV's delayed reset flag reset_q is set, the RVFI order counter (rvfi_order) is 0 and no instruction is reported (rvfi_valid is low).",
+        "why": "Base case of the order-counter lemmas: L_mq, L_v0 and L_mono assume it."
+      },
+      "L_mq": {
+        "asserts": "Outside the delayed reset, while a load or store is in flight (mem_rd_enable_q or mem_wr_enable_q is set), the RVFI order counter is not 0.",
+        "why": "L_v0 assumes it; the run's report gives no further motivation."
+      },
+      "L_v0": {
+        "asserts": "Whenever an instruction is reported on RVFI (rvfi_valid), its order number is not 0.",
+        "why": "L_mono assumes it, together with L_rq; the run's report gives no further motivation."
+      },
+      "L_mono": {
+        "asserts": "Once the checker has recorded a pc (expect_pc_valid), its instruction index insn_order is not 2^64−1 and the RVFI order counter is above insn_order.",
+        "why": "The key lemma: the order counter only increments, so instruction insn_order cannot retire after insn_order+1 was recorded, and the target's condition is unreachable. It relies on the no-wrap premise."
+      },
+      "target": {
+        "asserts": "On a check cycle with a recorded pc, the recorded pc of instruction insn_order+1 (expect_pc) equals the next pc (rvfi_pc_wdata) of the checked instruction. This is the checker's _assert_1.",
+        "why": "The riscv-formal pc_bwd check. It is false as stated once the 64-bit order counter wraps, and plain Jasper left it undetermined after 900 s (no counterexample to depth 268)."
+      }
+    }
+  },
+  "nerv_pc_fwd": {
+    "title": "pc_fwd",
+    "outline": [
+      "The checker captures the next pc of instruction insn_order−1 and compares it with the pc of instruction insn_order, which may be reported many cycles later.",
+      "The lemmas track where the captured value lives in each phase, and each allows the case that the next instruction is an interrupt entry, as the check itself does.",
+      "`rq` covers the core's delayed reset, and `mem_pc` and `valid_pc` show that the core's pc register holds the reported next pc during a memory access and at report time.",
+      "`exp_pc` shows that after the capture, while nothing is in flight, the captured value equals the core's pc register.",
+      "`ord_pc` shows that once instruction insn_order has started its reported pc equals the captured value, and the `target` is that statement on the check cycle."
+    ],
+    "labels": {
+      "rq": "reset_q → ¬valid ∧ ¬expect_pc_valid",
+      "mem_pc": "¬reset_q ∧ (mem_rd_enable_q ∨ mem_wr_enable_q) → pc == pc_wdata",
+      "valid_pc": "valid → pc == pc_wdata ∨ next_rvfi_intr",
+      "exp_pc": "exp_valid ∧ order == insn_order−1 ∧ ¬valid ∧ ¬mem_q ∧ ¬reset_q → exp_pc == pc ∨ next_intr",
+      "ord_pc": "expect_pc_valid ∧ order == insn_order ∧ ¬intr ∧ ¬reset_q → expect_pc == pc_rdata",
+      "target": "check ∧ expect_pc_valid ∧ ¬intr → expect_pc == pc_rdata"
+    },
+    "explanations": {
+      "rq": {
+        "asserts": "While NERV's delayed reset flag reset_q is set, no instruction is reported (rvfi_valid is low) and the checker has captured no pc (expect_pc_valid is low).",
+        "why": "During the delayed reset nothing has retired and nothing is captured. valid_pc, exp_pc and ord_pc assume it."
+      },
+      "mem_pc": {
+        "asserts": "Outside the delayed reset, in the second cycle of a load or store (mem_rd_enable_q or mem_wr_enable_q is set), the core's pc register equals the reported next pc (rvfi_pc_wdata).",
+        "why": "It tracks the value while a memory access is in flight. valid_pc assumes it."
+      },
+      "valid_pc": {
+        "asserts": "When an instruction is reported (rvfi_valid), the core's pc register equals its reported next pc (rvfi_pc_wdata), unless the next instruction is an interrupt entry (next_rvfi_intr is set).",
+        "why": "It tracks the value at report time, which is when the checker captures it. exp_pc and ord_pc assume it."
+      },
+      "exp_pc": {
+        "asserts": "After the checker captured the next pc of instruction insn_order−1 (exp_valid, exp_pc: expect_pc_valid, expect_pc) and no load or store is in flight (mem_q), expect_pc equals the core's pc, unless next_rvfi_intr is set.",
+        "why": "It tracks the value between the capture and the start of instruction insn_order. ord_pc assumes it."
+      },
+      "ord_pc": {
+        "asserts": "Once instruction insn_order has started (the order counter equals insn_order) with a captured pc, and it is not an interrupt entry (rvfi_intr is low), its rvfi_pc_rdata equals expect_pc.",
+        "why": "It carries the target: the target is this statement on the check cycle, where the checker assumes that the reported order equals insn_order."
+      },
+      "target": {
+        "asserts": "On a check cycle with a captured pc and no interrupt entry (rvfi_intr is low), the captured next pc of instruction insn_order−1 (expect_pc) equals the pc (rvfi_pc_rdata) of the checked instruction. Checker _assert_1.",
+        "why": "The riscv-formal pc_fwd check. Plain Jasper left it undetermined after 900 s: the two reports can be many cycles apart, and the 64-bit order counter defeats reasoning by BMC depth."
+      }
+    }
+  },
+  "nerv_reg": {
+    "title": "reg",
+    "labels": {
+      "R0": "reset_q → order == 0 ∧ ¬valid",
+      "L2": "mem_rd_enable_q ∨ mem_wr_enable_q → ¬trap",
+      "L0": "valid ∧ rd_addr == idx ≠ 0 → regfile[idx] == rd_wdata",
+      "L0z": "valid ∧ rd_addr == 0 → rd_wdata == 0",
+      "W": "order == 2⁶⁴ − 1 → (mem_rd_enable_q ∨ mem_wr_enable_q) ∧ ¬valid",
+      "L1": "next_wr ∧ wr_rd == idx ≠ 0 → next cycle: valid ∧ ¬trap ∧ rd_addr == idx",
+      "M": "¬reset ∧ order < insn_order ∧ written′ → shadow′ == (idx == 0 ? 0 : regfile[idx])",
+      "T1a": "¬reset ∧ order == insn_order ∧ written ∧ rs1_addr == idx → shadow == rs1_rdata",
+      "T1b": "¬reset ∧ order == insn_order ∧ written ∧ rs2_addr == idx → shadow == rs2_rdata",
+      "target_rs1": "check ∧ written ∧ idx == rs1_addr → shadow == rs1_rdata",
+      "target_rs2": "check ∧ written ∧ idx == rs2_addr → shadow == rs2_rdata"
+    },
+    "explanations": {
+      "R0": {
+        "asserts": "While NERV's delayed reset flag reset_q is set, the RVFI order counter is 0 and no instruction is reported.",
+        "why": "Base case: W, M and the lemma below the target assume it."
+      },
+      "L2": {
+        "asserts": "While a load or a store is in flight (mem_rd_enable_q or mem_wr_enable_q is set), rvfi_trap is low.",
+        "why": "L1 and M assume it; L1 concludes that the instruction reported after a register-file write is not trapped."
+      },
+      "L0": {
+        "asserts": "When a reported instruction (rvfi_valid) has the tracked register as rd (rd_addr equals idx, the checker's register_index, and idx is not x0), the register file holds the reported rd_wdata.",
+        "why": "One of the two facts that carry M: a reported write is in the register file."
+      },
+      "L0z": {
+        "asserts": "A reported instruction whose rd_addr is x0 reports rd_wdata 0.",
+        "why": "It lets M cover the tracked register x0, whose shadow must stay 0."
+      },
+      "W": {
+        "asserts": "When the order counter holds its largest value, 2⁶⁴ − 1, a load or a store is in flight and no instruction is reported.",
+        "why": "NERV raises the counter one cycle before it reports a load or a store, and the harness assumes that no instruction is reported with the largest order. So the counter stops there and never wraps to 0; M and the lemma below the target need that to compare orders. It assumes R0."
+      },
+      "L1": {
+        "asserts": "When the core writes the tracked register this cycle (next_wr is set, wr_rd equals idx and idx is not x0), the next cycle reports a valid, untrapped instruction with rd_addr idx.",
+        "why": "The other fact that carries M: every register-file write is reported, untrapped, on the next cycle. It assumes L2."
+      },
+      "M": {
+        "asserts": "Outside reset, while the order counter is below insn_order and a write is recorded or is being reported this cycle (written′), the shadow after this cycle's update (shadow′: the reported rd_wdata if this cycle reports a write to idx, else the shadow) equals the register-file entry of idx, or 0 when idx is x0.",
+        "why": "The key invariant: the checker's shadow tracks the core's register file for every instruction before insn_order. It assumes R0, W, L0, L0z, L1 and L2."
+      },
+      "T1a": {
+        "asserts": "Outside reset, when the order counter equals insn_order, the checker has recorded a write (written) and the reported rs1_addr is the tracked register idx, the shadow equals the reported rs1_rdata.",
+        "why": "The target is this fact at the check cycle. NERV reads rs1 from the register file, which M ties to the shadow one cycle earlier. It assumes M, R0 and W."
+      },
+      "T1b": {
+        "asserts": "Outside reset, when the order counter equals insn_order, the checker has recorded a write (written) and the reported rs2_addr is the tracked register idx, the shadow equals the reported rs2_rdata.",
+        "why": "The target is this fact at the check cycle. NERV reads rs2 from the register file, which M ties to the shadow one cycle earlier. It assumes M, R0 and W."
+      },
+      "target_rs1": {
+        "asserts": "The stock assertion of the reg check: at the check cycle, if a write was recorded and the instruction reads the tracked register as rs1, the reported rs1_rdata equals the shadow.",
+        "why": "It follows in one step from T1a, since the checker's assumes make the order counter equal insn_order at the check cycle."
+      },
+      "target_rs2": {
+        "asserts": "The stock assertion of the reg check: at the check cycle, if a write was recorded and the instruction reads the tracked register as rs2, the reported rs2_rdata equals the shadow.",
+        "why": "It follows in one step from T1b, since the checker's assumes make the order counter equal insn_order at the check cycle."
+      }
+    }
+  },
+  "ibex_reg": {
+    "title": "reg",
+    "outline": [
+      "The checker keeps a shadow copy of one architectural register and compares it with the operands RVFI reports; the proof ties that copy to Ibex's register file.",
+      "`p_we` shows that the register file is written only when an instruction leaves ID/EX without trapping, at the destination register captured for RVFI.",
+      "`l_wr` shows that the write data RVFI reports is in the register file, and `l_rf` that the watched entry equals the checker's shadow until insn_order retires.",
+      "`l_rsNq` keeps the captured operands equal to their register file entries during multi-cycle instructions, which gives `l_rsN`: RVFI reports register file contents.",
+      "`assert_1` follows from `l_rf` and `l_rsN` by 2-step induction."
+    ],
+    "labels": {
+      "assert_1": "¬reset ∧ check ∧ written ∧ register_index == rvfi_rs1_addr → shadow == rvfi_rs1_rdata",
+      "p_we": "rf.we_a_i → rvfi_id_done ∧ ¬rvfi_trap_id ∧ rf.waddr_a_i == rvfi_rd_addr_d",
+      "l_wr": "rvfi_valid ∧ ¬rvfi_trap → rf_reg[rvfi_rd_addr] == rvfi_rd_wdata",
+      "l_rf": "¬reset ∧ (written ∨ upd) ∧ order < insn_order → rf_reg[index] == (upd ? rd_wdata : shadow)",
+      "l_rsNq": "instr_valid_id ∧ ¬instr_first_cycle_id → rvfi_rsN_data_q == rf_reg[rvfi_rsN_addr_q]",
+      "l_rsN": "rvfi_id_done → rvfi_rsN_data_d == rf_reg[rvfi_rsN_addr_d]"
+    },
+    "explanations": {
+      "assert_1": {
+        "asserts": "In a check cycle outside reset, if the checker's shadow was written (register_written) and register_index is the instruction's rs1 address, the shadow (register_shadow) equals rvfi_rs1_rdata.",
+        "why": "The riscv-formal reg check, rs1 assert of reg_ch0. Plain Jasper left it undetermined after 900 s; given l_rf, l_rs1 and l_rs2 it follows by 2-step induction."
+      },
+      "p_we": {
+        "asserts": "The register file (rf) is written (we_a_i) only when an instruction leaves ID/EX (rvfi_id_done) without trapping, and the write address is the destination captured for RVFI (rvfi_rd_addr_d).",
+        "why": "Ties every register file write to an instruction that RVFI reports. The lemmas l_wr, l_rf, l_rs1q and l_rs2q assume it."
+      },
+      "l_wr": {
+        "asserts": "When RVFI reports a retired instruction that did not trap, the register file array (rf_reg) holds the reported rvfi_rd_wdata at index rvfi_rd_addr.",
+        "why": "Links the write RVFI reports to the register file contents. l_rf assumes it, since the checker loads its shadow from rvfi_rd_wdata."
+      },
+      "l_rf": {
+        "asserts": "Outside reset, while rvfi_order < insn_order and the shadow is written or upd holds, rf_reg[register_index] equals register_shadow, or rvfi_rd_wdata under upd (upd: this retirement updates the shadow).",
+        "why": "The key invariant: the checker's shadow is a ghost copy of one register, and this relates it to the real register file. The target assumes it."
+      },
+      "l_rsNq": {
+        "asserts": "Two lemmas, N = 1, 2 (rs1, rs2): in the later cycles of a multi-cycle instruction in ID, the operand captured for RVFI (rvfi_rsN_data_q) still equals the register file entry at its captured address.",
+        "why": "l_rsN assumes it: alone, l_rs1 did not prove within 150 s with engines Hp, N or I. These two lemmas take 82 % of the replay wall time."
+      },
+      "l_rsN": {
+        "asserts": "Two lemmas, N = 1, 2 (rs1, rs2): when an instruction leaves ID/EX (rvfi_id_done), the operand captured for RVFI (rvfi_rsN_data_d) equals the register file entry at the captured address rvfi_rsN_addr_d.",
+        "why": "Shows that RVFI reports the operands the core read from the register file. The target assumes it together with l_rf."
+      }
+    }
+  },
+  "ibex_causal": {
+    "title": "causal",
+    "outline": [
+      "The checker sets a flag when an instruction of order above insn_order retires and reads register_index as rs1 or rs2, and asserts that the flag is clear when insn_order retires.",
+      "Ibex's rvfi_order is a counter that only increases, so it could return to insn_order only by wrapping from 2^64 − 1; `ord_nmax` excludes that value.",
+      "`found_gt` states that once the flag is set, rvfi_order is already greater than insn_order.",
+      "`target` follows combinationally: a check cycle assumes that rvfi_order equals insn_order, which contradicts `found_gt` when the flag is set."
+    ],
+    "labels": {
+      "ord_nmax": "rvfi_order ≠ 2^64 − 1",
+      "found_gt": "found_non_causal → rvfi_order > insn_order",
+      "target": "¬reset ∧ check → ¬found_non_causal"
+    },
+    "explanations": {
+      "ord_nmax": {
+        "asserts": "The retirement counter rvfi_order never holds 2^64 − 1, its largest value.",
+        "why": "The only place the counter could fall back is a wrap from 2^64 − 1. This lemma excludes that state, using the benchmark's no-wrap premise; found_gt assumes it."
+      },
+      "found_gt": {
+        "asserts": "Once the checker's flag found_non_causal is set, rvfi_order is greater than the checker's insn_order. The flag is set when an instruction of order above insn_order retires and reads register_index as rs1 or rs2.",
+        "why": "The key invariant: once the flag is set the counter is past insn_order and can never equal it again. The target assumes it."
+      },
+      "target": {
+        "asserts": "In a check cycle outside reset, found_non_causal is clear: no instruction of order above insn_order that reads register_index has retired before the instruction of order insn_order.",
+        "why": "The riscv-formal causal check (causal_ch0). Plain Jasper left it undetermined after 900 s; given found_gt it follows combinationally at a check cycle."
+      }
+    }
+  },
+  "ibex_causal_io": {
+    "title": "causal_io",
+    "outline": [
+      "The checker sets a flag when an instruction of order above insn_order retires and accesses an I/O address, and asserts that the flag is clear when insn_order retires.",
+      "Ibex's rvfi_order is a counter that only increases, so it could return to insn_order only by wrapping from 2^64 − 1; `ord_nmax` excludes that value.",
+      "`found_gt` states that once the flag is set, rvfi_order is already greater than insn_order.",
+      "`target` follows combinationally: a check cycle assumes that rvfi_order equals insn_order, which contradicts `found_gt` when the flag is set."
+    ],
+    "labels": {
+      "ord_nmax": "rvfi_order ≠ 2^64 − 1",
+      "found_gt": "found_non_causal → rvfi_order > insn_order",
+      "target": "¬reset ∧ check → ¬found_non_causal"
+    },
+    "explanations": {
+      "ord_nmax": {
+        "asserts": "The retirement counter rvfi_order never holds 2^64 − 1, its largest value.",
+        "why": "The only place the counter could fall back is a wrap from 2^64 − 1. This lemma excludes that state, using the benchmark's no-wrap premise; found_gt assumes it."
+      },
+      "found_gt": {
+        "asserts": "Once the checker's flag found_non_causal is set, rvfi_order is greater than the checker's insn_order. The flag is set when an instruction of order above insn_order retires and accesses an I/O address.",
+        "why": "The key invariant: once the flag is set the counter is past insn_order and can never equal it again. The target assumes it."
+      },
+      "target": {
+        "asserts": "In a check cycle outside reset, found_non_causal is clear: no instruction of order above insn_order that accesses an I/O address has retired before the instruction of order insn_order.",
+        "why": "The riscv-formal causal_io check (causal_io_ch0). Plain Jasper left it undetermined after 900 s; given found_gt it follows combinationally at a check cycle."
+      }
+    }
+  },
+  "ibex_causal_mem": {
+    "title": "causal_mem",
+    "outline": [
+      "The checker sets a flag when an instruction of order above insn_order retires and reads the byte at check_addr, and asserts that the flag is clear when insn_order retires.",
+      "Ibex's rvfi_order is a counter that only increases, so it could return to insn_order only by wrapping from 2^64 − 1; `ord_nmax` excludes that value.",
+      "`found_gt` states that once the flag is set, rvfi_order is already greater than insn_order.",
+      "`target` follows combinationally: a check cycle assumes that rvfi_order equals insn_order, which contradicts `found_gt` when the flag is set."
+    ],
+    "labels": {
+      "ord_nmax": "rvfi_order ≠ 2^64 − 1",
+      "found_gt": "found_non_causal → rvfi_order > insn_order",
+      "target": "¬reset ∧ check → ¬found_non_causal"
+    },
+    "explanations": {
+      "ord_nmax": {
+        "asserts": "The retirement counter rvfi_order never holds 2^64 − 1, its largest value.",
+        "why": "The only place the counter could fall back is a wrap from 2^64 − 1. This lemma excludes that state, using the benchmark's no-wrap premise; found_gt assumes it."
+      },
+      "found_gt": {
+        "asserts": "Once the checker's flag found_non_causal is set, rvfi_order is greater than the checker's insn_order. The flag is set when an instruction of order above insn_order retires and reads the byte at check_addr.",
+        "why": "The key invariant: once the flag is set the counter is past insn_order and can never equal it again. The target assumes it."
+      },
+      "target": {
+        "asserts": "In a check cycle outside reset, found_non_causal is clear: no instruction of order above insn_order that reads the byte at check_addr has retired before the instruction of order insn_order.",
+        "why": "The riscv-formal causal_mem check (causal_mem_ch0). Plain Jasper left it undetermined after 900 s; given found_gt it follows combinationally at a check cycle."
+      }
+    }
+  },
+  "ibex_pc_bwd": {
+    "title": "pc_bwd",
+    "outline": [
+      "The check can fire only if the instruction of order insn_order + 1 retires before the one of order insn_order; Ibex retires in order, so the target holds vacuously.",
+      "`o_not_max` shows that rvfi_order never holds 2^64 − 1, and `v_not_zero` that a retired instruction never has order 0.",
+      "`epv_gt` shows that once expect_pc_valid is set, rvfi_order is greater than insn_order.",
+      "`target` follows: a check cycle assumes that rvfi_order equals insn_order, which contradicts `epv_gt` whenever expect_pc_valid holds."
+    ],
+    "labels": {
+      "o_not_max": "rvfi_order ≠ 2^64 − 1",
+      "v_not_zero": "rvfi_valid → rvfi_order ≠ 0",
+      "epv_gt": "expect_pc_valid → rvfi_order > insn_order",
+      "target": "¬reset ∧ check ∧ expect_pc_valid → addr_eq(expect_pc, rvfi_pc_wdata)"
+    },
+    "explanations": {
+      "o_not_max": {
+        "asserts": "The retirement counter rvfi_order never holds 2^64 − 1, its largest value.",
+        "why": "At all-ones, rvfi_valid would be high with that order, which the no-wrap premise forbids. v_not_zero and epv_gt assume it: the order then never wraps or decreases."
+      },
+      "v_not_zero": {
+        "asserts": "Whenever RVFI reports a retired instruction (rvfi_valid), its rvfi_order is not 0.",
+        "why": "An order of 0 with rvfi_valid would require a wrap from all-ones. epv_gt assumes it: the order insn_order + 1 that sets expect_pc_valid is then nonzero, so greater than insn_order."
+      },
+      "epv_gt": {
+        "asserts": "Once the checker's expect_pc_valid is set, rvfi_order is greater than the checker's insn_order. The flag is set only when an instruction of order insn_order + 1 retires.",
+        "why": "The key invariant: a check cycle assumes rvfi_order == insn_order, so with this lemma the target's precondition is unreachable. The target assumes it."
+      },
+      "target": {
+        "asserts": "In a check cycle outside reset, if expect_pc_valid is set, expect_pc (the pc of the instruction of order insn_order + 1) equals rvfi_pc_wdata; addr_eq is riscv-formal's address comparison.",
+        "why": "The riscv-formal pc_bwd check (pc_bwd_ch0). Plain Jasper left it undetermined after 900 s; given epv_gt it holds vacuously."
+      }
+    }
+  },
+  "ibex_insn_div": {
+    "title": "insn_div",
+    "outline": [
+      "The check compares Ibex's 37-cycle serial divider with the spec's 32-bit signed division operator, and plain Jasper left `target` undetermined after 900 s.",
+      "The proof binds an observer-only restoring-division model to the divider and to the checker, so the core and the spec are each compared with that model.",
+      "`h_all` is the control invariant; `h_ins`, `h_rfw` and `stab` then fix the divider's operands during a division, and `rs_1_8` to `rs_25_32` fix the model's rows.",
+      "One invariant per divider state and counter value, `absb`, `comp_31_24` to `comp_7_1`, `last`, `chsg` and `fin`, ties the divider's registers to the model step by step.",
+      "`ops` and `xo` place the retired instruction in the divider's final state with the checker's operands, and `xr_1_8` to `xr_25_32` carry the model rows over to give `out_div`.",
+      "`qb_31_24` to `qb_7_0` match the model's quotient with the spec's one bit at a time, giving `spec_ok`; `target` follows from `out_div` and `spec_ok`."
+    ],
+    "labels": {
+      "rs_1_8": "k = 1..8: md_state_q ≠ IDLE → $stable(u_ref.r[k]) ∧ $stable(u_ref.q[32−k])",
+      "xr_1_8": "k = 1..8: DIV/REM retires → u_div.r[k], q[32−k] == $past(u_ref.r[k], q[32−k])",
+      "rs_9_16": "k = 9..16: md_state_q ≠ IDLE → $stable(u_ref.r[k]) ∧ $stable(u_ref.q[32−k])",
+      "xr_9_16": "k = 9..16: DIV/REM retires → u_div.r[k], q[32−k] == $past(u_ref.r[k], q[32−k])",
+      "rs_17_24": "k = 17..24: md_state_q ≠ IDLE → $stable(u_ref.r[k]) ∧ $stable(u_ref.q[32−k])",
+      "xr_17_24": "k = 17..24: DIV/REM retires → u_div.r[k], q[32−k] == $past(u_ref.r[k], q[32−k])",
+      "rs_25_32": "k = 25..32: md_state_q ≠ IDLE → $stable(u_ref.r[k]) ∧ $stable(u_ref.q[32−k])",
+      "xr_25_32": "k = 25..32: DIV/REM retires → u_div.r[k], q[32−k] == $past(u_ref.r[k], q[32−k])",
+      "comp_31_24": "c = 31..24: COMP ∧ div_counter_q == c → divider regs == u_ref after 31−c steps",
+      "comp_23_16": "c = 23..16: COMP ∧ div_counter_q == c → divider regs == u_ref after 31−c steps",
+      "comp_15_8": "c = 15..8: COMP ∧ div_counter_q == c → divider regs == u_ref after 31−c steps",
+      "comp_7_1": "c = 7..1: COMP ∧ div_counter_q == c → divider regs == u_ref after 31−c steps",
+      "qb_31_24": "i = 31..24: rs2 ≠ 0 ∧ no overflow → u_div.q[i] == |$signed(rs1) / $signed(rs2)|[i]",
+      "qb_23_16": "i = 23..16: rs2 ≠ 0 ∧ no overflow → u_div.q[i] == |$signed(rs1) / $signed(rs2)|[i]",
+      "qb_15_8": "i = 15..8: rs2 ≠ 0 ∧ no overflow → u_div.q[i] == |$signed(rs1) / $signed(rs2)|[i]",
+      "qb_7_0": "i = 7..0: rs2 ≠ 0 ∧ no overflow → u_div.q[i] == |$signed(rs1) / $signed(rs2)|[i]",
+      "h_all": "ID multi-cycle insn valid ∧ data-bus count ↔ LSU state ∧ divider busy ↔ DIV/REM held in ID",
+      "h_ins": "md_state_q ≠ IDLE → $stable(instr_rdata_id) ∧ $stable(instr_rdata_alu_id)",
+      "h_rfw": "md_state_q ≠ IDLE → ¬$past(rf_we_wb)",
+      "stab": "md_state_q ≠ IDLE → $stable(op_a_i, op_b_i, operator_i, signed_mode_i)",
+      "ops": "md_state_q ≠ IDLE → rvfi_rs1_data_q == op_a_i ∧ rvfi_rs2_data_q == op_b_i",
+      "cnt": "(md_state_q == COMP → div_counter_q ≠ 0) ∧ (md_state_q == LAST → div_counter_q == 0)",
+      "absb": "md_state_q == ABS_B → op_numerator_q == u_ref.n ∧ (DIV → div_by_zero_q == (op_b_i == 0))",
+      "last": "md_state_q == LAST → divider regs == u_ref after 31 steps",
+      "chsg": "md_state_q == CHANGE_SIGN → imd_val_q_i[0] == (DIV ? u_ref.q : u_ref.rem) ∧ …",
+      "fin": "md_state_q == FINISH → imd_val_q_i[0] == u_ref.res",
+      "xo": "DIV/REM retires → $past(md_state_q) == FINISH ∧ rs1, rs2 == $past(op_a_i, op_b_i) ∧ …",
+      "target": "check ∧ ¬mem_fault ∧ ¬spec_trap → spec_rd_wdata == rd_wdata",
+      "out_div": "DIV retires ∧ ¬fetch_err → rvfi_rd_wdata == (rd ≠ 0 ? u_rvfiaux.res_div : 0)",
+      "spec_ok": "u_rvfiaux.res_div == insn_spec.result"
+    },
+    "explanations": {
+      "rs_1_8": {
+        "asserts": "While the divider is not idle, row k of the reference model u_ref bound into it keeps its value: the remainder r[k] after k steps and the quotient bit q[32-k]. k = 1..8, 8 lemmas; each assumes row k-1.",
+        "why": "Without these, each step lemma compares two time-frame copies of a deep arithmetic cone: comp12 took 26 s and fin was undetermined at 300 s. With them every comp, last, chsg and fin lemma proves in under 1 s."
+      },
+      "xr_1_8": {
+        "asserts": "When a signed DIV or REM retires, row k (r[k] and q[32-k]) of the checker-side model u_div equals row k of the divider-side model u_ref one cycle earlier. k = 1..8, 8 lemmas; each assumes xo and row k-1.",
+        "why": "The out lemma uses all 32 rows to replace the divider-side model by the checker-side one. Bridging row by row is the same trick as the row-stability lemmas."
+      },
+      "rs_9_16": {
+        "asserts": "While the divider is not idle, row k of the reference model u_ref bound into it keeps its value: the remainder r[k] after k steps and the quotient bit q[32-k]. k = 9..16, 8 lemmas; each assumes row k-1.",
+        "why": "Without these, each step lemma compares two time-frame copies of a deep arithmetic cone: comp12 took 26 s and fin was undetermined at 300 s. With them every comp, last, chsg and fin lemma proves in under 1 s."
+      },
+      "xr_9_16": {
+        "asserts": "When a signed DIV or REM retires, row k (r[k] and q[32-k]) of the checker-side model u_div equals row k of the divider-side model u_ref one cycle earlier. k = 9..16, 8 lemmas; each assumes xo and row k-1.",
+        "why": "The out lemma uses all 32 rows to replace the divider-side model by the checker-side one. Bridging row by row is the same trick as the row-stability lemmas."
+      },
+      "rs_17_24": {
+        "asserts": "While the divider is not idle, row k of the reference model u_ref bound into it keeps its value: the remainder r[k] after k steps and the quotient bit q[32-k]. k = 17..24, 8 lemmas; each assumes row k-1.",
+        "why": "Without these, each step lemma compares two time-frame copies of a deep arithmetic cone: comp12 took 26 s and fin was undetermined at 300 s. With them every comp, last, chsg and fin lemma proves in under 1 s."
+      },
+      "xr_17_24": {
+        "asserts": "When a signed DIV or REM retires, row k (r[k] and q[32-k]) of the checker-side model u_div equals row k of the divider-side model u_ref one cycle earlier. k = 17..24, 8 lemmas; each assumes xo and row k-1.",
+        "why": "The out lemma uses all 32 rows to replace the divider-side model by the checker-side one. Bridging row by row is the same trick as the row-stability lemmas."
+      },
+      "rs_25_32": {
+        "asserts": "While the divider is not idle, row k of the reference model u_ref bound into it keeps its value: the remainder r[k] after k steps and the quotient bit q[32-k]. k = 25..32, 8 lemmas; each assumes row k-1.",
+        "why": "Without these, each step lemma compares two time-frame copies of a deep arithmetic cone: comp12 took 26 s and fin was undetermined at 300 s. With them every comp, last, chsg and fin lemma proves in under 1 s."
+      },
+      "xr_25_32": {
+        "asserts": "When a signed DIV or REM retires, row k (r[k] and q[32-k]) of the checker-side model u_div equals row k of the divider-side model u_ref one cycle earlier. k = 25..32, 8 lemmas; each assumes xo and row k-1.",
+        "why": "The out lemma uses all 32 rows to replace the divider-side model by the checker-side one. Bridging row by row is the same trick as the row-stability lemmas."
+      },
+      "comp_31_24": {
+        "asserts": "In MD_COMP with counter c: imd_val_q_i[0] == u_ref.t[c], op_quotient_q == u_ref.qp[c], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0). c = 31..24, 8 lemmas.",
+        "why": "One step of the division per lemma: comp31 assumes absb and cnt; every later comp c assumes comp c+1 and reference rows 1..31-c, which the rs lemmas hold fixed. The chain continues into the next comp group."
+      },
+      "comp_23_16": {
+        "asserts": "In MD_COMP with counter c: imd_val_q_i[0] == u_ref.t[c], op_quotient_q == u_ref.qp[c], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0). c = 23..16, 8 lemmas.",
+        "why": "One step of the division per lemma: comp c assumes comp c+1 and reference rows 1..31-c, which the rs lemmas hold fixed. The chain continues into the next comp group."
+      },
+      "comp_15_8": {
+        "asserts": "In MD_COMP with counter c: imd_val_q_i[0] == u_ref.t[c], op_quotient_q == u_ref.qp[c], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0). c = 15..8, 8 lemmas.",
+        "why": "One step of the division per lemma: comp c assumes comp c+1 and reference rows 1..31-c, which the rs lemmas hold fixed. The chain continues into the next comp group."
+      },
+      "comp_7_1": {
+        "asserts": "In MD_COMP with counter c: imd_val_q_i[0] == u_ref.t[c], op_quotient_q == u_ref.qp[c], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0). c = 7..1, 7 lemmas.",
+        "why": "One step of the division per lemma: comp c assumes comp c+1 and reference rows 1..31-c, which the rs lemmas hold fixed. The chain continues into last."
+      },
+      "qb_31_24": {
+        "asserts": "Unless rs2 is 0 or rs1 = 0x80000000 with rs2 = -1, bit i of the checker-side model's quotient equals bit i of the magnitude of the spec's signed quotient. i = 31..24, 8 lemmas; each assumes all higher bits.",
+        "why": "Proving the 32-bit equivalence with Jasper's / operator at once did not finish in 600 s. Split by bit, MSB first, the worst bit takes 66 s. spec_ok uses all 32 bits."
+      },
+      "qb_23_16": {
+        "asserts": "Unless rs2 is 0 or rs1 = 0x80000000 with rs2 = -1, bit i of the checker-side model's quotient equals bit i of the magnitude of the spec's signed quotient. i = 23..16, 8 lemmas; each assumes all higher bits.",
+        "why": "Proving the 32-bit equivalence with Jasper's / operator at once did not finish in 600 s. Split by bit, MSB first, the worst bit takes 66 s. spec_ok uses all 32 bits."
+      },
+      "qb_15_8": {
+        "asserts": "Unless rs2 is 0 or rs1 = 0x80000000 with rs2 = -1, bit i of the checker-side model's quotient equals bit i of the magnitude of the spec's signed quotient. i = 15..8, 8 lemmas; each assumes all higher bits.",
+        "why": "Proving the 32-bit equivalence with Jasper's / operator at once did not finish in 600 s. Split by bit, MSB first, the worst bit takes 66 s. spec_ok uses all 32 bits."
+      },
+      "qb_7_0": {
+        "asserts": "Unless rs2 is 0 or rs1 = 0x80000000 with rs2 = -1, bit i of the checker-side model's quotient equals bit i of the magnitude of the spec's signed quotient. i = 7..0, 8 lemmas; each assumes all higher bits.",
+        "why": "Proving the 32-bit equivalence with Jasper's / operator at once did not finish in 600 s. Split by bit, MSB first, the worst bit takes 66 s. spec_ok uses all 32 bits."
+      },
+      "h_all": {
+        "asserts": "Inductive conjunction; main parts: a multi-cycle ID instruction is valid and fault-free with the controller in DECODE, the data-bus count matches the LSU state, and the divider is busy exactly while its DIV/REM is in ID.",
+        "why": "Root of the proof: every control and datapath lemma assumes it. It took nine counterexample-to-induction iterations to strengthen; before that Hp and N could not prove the control lemmas."
+      },
+      "h_ins": {
+        "asserts": "While the divider is not idle (md_state_q is not MD_IDLE), the two copies of the ID instruction register, instr_rdata_id and instr_rdata_alu_id, keep their value.",
+        "why": "Used by stab, together with h_rfw, to show that the divider's operands and operator stay fixed during a division."
+      },
+      "h_rfw": {
+        "asserts": "While the divider is not idle, the register file was not written in the previous cycle (rf_we_wb was low).",
+        "why": "Used by stab, together with h_ins, to show that the divider's operands stay fixed during a division."
+      },
+      "stab": {
+        "asserts": "While the divider is not idle, its inputs op_a_i, op_b_i, operator_i and signed_mode_i keep their value from the previous cycle.",
+        "why": "The reference model is evaluated on the divider's live inputs, so they must stay fixed for the whole division. Every rs, comp, absb, last, chsg and fin lemma, and ops, xo and out, assume it."
+      },
+      "ops": {
+        "asserts": "While the divider is not idle, the operands the core captures for RVFI (rvfi_rs1_data_q, rvfi_rs2_data_q) equal the divider's operands op_a_i and op_b_i.",
+        "why": "Used by xo and the out lemma to identify the operands the checker sees at retirement with the ones the divider worked on."
+      },
+      "cnt": {
+        "asserts": "The step counter div_counter_q is nonzero while the divider is in MD_COMP and zero when it is in MD_LAST.",
+        "why": "Used by comp31, the first step lemma, and by last, to fix which counter value each divider state can have."
+      },
+      "absb": {
+        "asserts": "In MD_ABS_B, op_numerator_q holds the reference model's numerator magnitude u_ref.n, and for DIV the flag div_by_zero_q equals (op_b_i == 0).",
+        "why": "Base case of the datapath chain: comp31, the first MD_COMP step, assumes it."
+      },
+      "last": {
+        "asserts": "In MD_LAST: imd_val_q_i[0] == u_ref.t[0], op_quotient_q == u_ref.qp[0], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0).",
+        "why": "The end of the step chain: it assumes comp1, cnt and reference rows 1..31, and chsg assumes it."
+      },
+      "chsg": {
+        "asserts": "In MD_CHANGE_SIGN, imd_val_q_i[0] holds the reference model's unsigned quotient u_ref.q for DIV or its remainder u_ref.rem for REM, and for DIV div_by_zero_q equals (op_b_i == 0).",
+        "why": "Follows from last and all 32 reference rows; fin assumes it to add the sign fix-up of the result."
+      },
+      "fin": {
+        "asserts": "In MD_FINISH, imd_val_q_i[0] equals u_ref.res, the reference model's final result: the quotient or remainder with Ibex's sign fix-up.",
+        "why": "End of the datapath layer. The out lemma assumes it; without the rs lemmas it was undetermined at 300 s."
+      },
+      "xo": {
+        "asserts": "When a signed DIV or REM retires without fetch error, one cycle earlier the divider was in MD_FINISH with signed_mode_i == 3, the instruction's operator, and op_a_i, op_b_i equal to the checker's rs1/rs2_rdata_or_zero.",
+        "why": "Connects the RVFI retirement cycle to the divider's final cycle. Every xr lemma and the out lemma assume it."
+      },
+      "out_div": {
+        "asserts": "A retired DIV without fetch error writes rvfi_rd_wdata equal to res_div, the result of the reference model evaluated on the checker's operands, or 0 when rd is x0.",
+        "why": "First half of the target: the core computes what the reference model computes. It combines fin, xo and the 32 xr rows."
+      },
+      "spec_ok": {
+        "asserts": "On every cycle, res_div of the checker-side reference model equals insn_spec.result, the result of the riscv-formal DIV instruction model, including division by zero and overflow.",
+        "why": "Second half of the target: the reference model computes what the spec computes. It proves in 0.04 s from the 32 quotient-bit lemmas."
+      },
+      "target": {
+        "asserts": "Assertion _assert_15 of rvfi_insn_check: when check holds and the instruction has no memory fault and no spec trap, the rd_wdata the core reports equals the spec's.",
+        "why": "The riscv-formal insn_div check on Ibex. Plain Jasper left it undetermined at its 900 s limit; here it follows from out_div and spec_ok."
+      }
+    }
+  },
+  "ibex_insn_rem": {
+    "title": "insn_rem",
+    "outline": [
+      "The check compares Ibex's 37-cycle serial divider with the spec's 32-bit signed remainder operator, and plain Jasper left `target` undetermined after 900 s.",
+      "The proof binds an observer-only restoring-division model to the divider and to the checker, so the core and the spec are each compared with that model.",
+      "`h_all` is the control invariant; `h_ins`, `h_rfw` and `stab` then fix the divider's operands during a division, and `rs_1_8` to `rs_25_32` fix the model's rows.",
+      "One invariant per divider state and counter value, `absb`, `comp_31_24` to `comp_7_1`, `last`, `chsg` and `fin`, ties the divider's registers to the model step by step.",
+      "`ops` and `xo` place the retired instruction in the divider's final state with the checker's operands, and `xr_1_8` to `xr_25_32` carry the model rows over to give `out_rem`.",
+      "`qb_31_24` to `qb_7_0` match the model's quotient with the spec's one bit at a time, giving `spec_ok`; `target` follows from `out_rem` and `spec_ok`."
+    ],
+    "labels": {
+      "rs_1_8": "k = 1..8: md_state_q ≠ IDLE → $stable(u_ref.r[k]) ∧ $stable(u_ref.q[32−k])",
+      "xr_1_8": "k = 1..8: DIV/REM retires → u_div.r[k], q[32−k] == $past(u_ref.r[k], q[32−k])",
+      "rs_9_16": "k = 9..16: md_state_q ≠ IDLE → $stable(u_ref.r[k]) ∧ $stable(u_ref.q[32−k])",
+      "xr_9_16": "k = 9..16: DIV/REM retires → u_div.r[k], q[32−k] == $past(u_ref.r[k], q[32−k])",
+      "rs_17_24": "k = 17..24: md_state_q ≠ IDLE → $stable(u_ref.r[k]) ∧ $stable(u_ref.q[32−k])",
+      "xr_17_24": "k = 17..24: DIV/REM retires → u_div.r[k], q[32−k] == $past(u_ref.r[k], q[32−k])",
+      "rs_25_32": "k = 25..32: md_state_q ≠ IDLE → $stable(u_ref.r[k]) ∧ $stable(u_ref.q[32−k])",
+      "xr_25_32": "k = 25..32: DIV/REM retires → u_div.r[k], q[32−k] == $past(u_ref.r[k], q[32−k])",
+      "comp_31_24": "c = 31..24: COMP ∧ div_counter_q == c → divider regs == u_ref after 31−c steps",
+      "comp_23_16": "c = 23..16: COMP ∧ div_counter_q == c → divider regs == u_ref after 31−c steps",
+      "comp_15_8": "c = 15..8: COMP ∧ div_counter_q == c → divider regs == u_ref after 31−c steps",
+      "comp_7_1": "c = 7..1: COMP ∧ div_counter_q == c → divider regs == u_ref after 31−c steps",
+      "qb_31_24": "i = 31..24: rs2 ≠ 0 ∧ no overflow → u_div.q[i] == |$signed(rs1) / $signed(rs2)|[i]",
+      "qb_23_16": "i = 23..16: rs2 ≠ 0 ∧ no overflow → u_div.q[i] == |$signed(rs1) / $signed(rs2)|[i]",
+      "qb_15_8": "i = 15..8: rs2 ≠ 0 ∧ no overflow → u_div.q[i] == |$signed(rs1) / $signed(rs2)|[i]",
+      "qb_7_0": "i = 7..0: rs2 ≠ 0 ∧ no overflow → u_div.q[i] == |$signed(rs1) / $signed(rs2)|[i]",
+      "h_all": "ID multi-cycle insn valid ∧ data-bus count ↔ LSU state ∧ divider busy ↔ DIV/REM held in ID",
+      "h_ins": "md_state_q ≠ IDLE → $stable(instr_rdata_id) ∧ $stable(instr_rdata_alu_id)",
+      "h_rfw": "md_state_q ≠ IDLE → ¬$past(rf_we_wb)",
+      "stab": "md_state_q ≠ IDLE → $stable(op_a_i, op_b_i, operator_i, signed_mode_i)",
+      "ops": "md_state_q ≠ IDLE → rvfi_rs1_data_q == op_a_i ∧ rvfi_rs2_data_q == op_b_i",
+      "cnt": "(md_state_q == COMP → div_counter_q ≠ 0) ∧ (md_state_q == LAST → div_counter_q == 0)",
+      "absb": "md_state_q == ABS_B → op_numerator_q == u_ref.n ∧ (DIV → div_by_zero_q == (op_b_i == 0))",
+      "last": "md_state_q == LAST → divider regs == u_ref after 31 steps",
+      "chsg": "md_state_q == CHANGE_SIGN → imd_val_q_i[0] == (DIV ? u_ref.q : u_ref.rem) ∧ …",
+      "fin": "md_state_q == FINISH → imd_val_q_i[0] == u_ref.res",
+      "xo": "DIV/REM retires → $past(md_state_q) == FINISH ∧ rs1, rs2 == $past(op_a_i, op_b_i) ∧ …",
+      "target": "check ∧ ¬mem_fault ∧ ¬spec_trap → spec_rd_wdata == rd_wdata",
+      "out_rem": "REM retires ∧ ¬fetch_err → rvfi_rd_wdata == (rd ≠ 0 ? u_rvfiaux.res_rem : 0)",
+      "spec_ok": "u_rvfiaux.res_rem == insn_spec.result"
+    },
+    "explanations": {
+      "rs_1_8": {
+        "asserts": "While the divider is not idle, row k of the reference model u_ref bound into it keeps its value: the remainder r[k] after k steps and the quotient bit q[32-k]. k = 1..8, 8 lemmas; each assumes row k-1.",
+        "why": "Without these, each step lemma compares two time-frame copies of a deep arithmetic cone: comp12 took 26 s and fin was undetermined at 300 s. With them every comp, last, chsg and fin lemma proves in under 1 s."
+      },
+      "xr_1_8": {
+        "asserts": "When a signed DIV or REM retires, row k (r[k] and q[32-k]) of the checker-side model u_div equals row k of the divider-side model u_ref one cycle earlier. k = 1..8, 8 lemmas; each assumes xo and row k-1.",
+        "why": "The out lemma uses all 32 rows to replace the divider-side model by the checker-side one. Bridging row by row is the same trick as the row-stability lemmas."
+      },
+      "rs_9_16": {
+        "asserts": "While the divider is not idle, row k of the reference model u_ref bound into it keeps its value: the remainder r[k] after k steps and the quotient bit q[32-k]. k = 9..16, 8 lemmas; each assumes row k-1.",
+        "why": "Without these, each step lemma compares two time-frame copies of a deep arithmetic cone: comp12 took 26 s and fin was undetermined at 300 s. With them every comp, last, chsg and fin lemma proves in under 1 s."
+      },
+      "xr_9_16": {
+        "asserts": "When a signed DIV or REM retires, row k (r[k] and q[32-k]) of the checker-side model u_div equals row k of the divider-side model u_ref one cycle earlier. k = 9..16, 8 lemmas; each assumes xo and row k-1.",
+        "why": "The out lemma uses all 32 rows to replace the divider-side model by the checker-side one. Bridging row by row is the same trick as the row-stability lemmas."
+      },
+      "rs_17_24": {
+        "asserts": "While the divider is not idle, row k of the reference model u_ref bound into it keeps its value: the remainder r[k] after k steps and the quotient bit q[32-k]. k = 17..24, 8 lemmas; each assumes row k-1.",
+        "why": "Without these, each step lemma compares two time-frame copies of a deep arithmetic cone: comp12 took 26 s and fin was undetermined at 300 s. With them every comp, last, chsg and fin lemma proves in under 1 s."
+      },
+      "xr_17_24": {
+        "asserts": "When a signed DIV or REM retires, row k (r[k] and q[32-k]) of the checker-side model u_div equals row k of the divider-side model u_ref one cycle earlier. k = 17..24, 8 lemmas; each assumes xo and row k-1.",
+        "why": "The out lemma uses all 32 rows to replace the divider-side model by the checker-side one. Bridging row by row is the same trick as the row-stability lemmas."
+      },
+      "rs_25_32": {
+        "asserts": "While the divider is not idle, row k of the reference model u_ref bound into it keeps its value: the remainder r[k] after k steps and the quotient bit q[32-k]. k = 25..32, 8 lemmas; each assumes row k-1.",
+        "why": "Without these, each step lemma compares two time-frame copies of a deep arithmetic cone: comp12 took 26 s and fin was undetermined at 300 s. With them every comp, last, chsg and fin lemma proves in under 1 s."
+      },
+      "xr_25_32": {
+        "asserts": "When a signed DIV or REM retires, row k (r[k] and q[32-k]) of the checker-side model u_div equals row k of the divider-side model u_ref one cycle earlier. k = 25..32, 8 lemmas; each assumes xo and row k-1.",
+        "why": "The out lemma uses all 32 rows to replace the divider-side model by the checker-side one. Bridging row by row is the same trick as the row-stability lemmas."
+      },
+      "comp_31_24": {
+        "asserts": "In MD_COMP with counter c: imd_val_q_i[0] == u_ref.t[c], op_quotient_q == u_ref.qp[c], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0). c = 31..24, 8 lemmas.",
+        "why": "One step of the division per lemma: comp31 assumes absb and cnt; every later comp c assumes comp c+1 and reference rows 1..31-c, which the rs lemmas hold fixed. The chain continues into the next comp group."
+      },
+      "comp_23_16": {
+        "asserts": "In MD_COMP with counter c: imd_val_q_i[0] == u_ref.t[c], op_quotient_q == u_ref.qp[c], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0). c = 23..16, 8 lemmas.",
+        "why": "One step of the division per lemma: comp c assumes comp c+1 and reference rows 1..31-c, which the rs lemmas hold fixed. The chain continues into the next comp group."
+      },
+      "comp_15_8": {
+        "asserts": "In MD_COMP with counter c: imd_val_q_i[0] == u_ref.t[c], op_quotient_q == u_ref.qp[c], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0). c = 15..8, 8 lemmas.",
+        "why": "One step of the division per lemma: comp c assumes comp c+1 and reference rows 1..31-c, which the rs lemmas hold fixed. The chain continues into the next comp group."
+      },
+      "comp_7_1": {
+        "asserts": "In MD_COMP with counter c: imd_val_q_i[0] == u_ref.t[c], op_quotient_q == u_ref.qp[c], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0). c = 7..1, 7 lemmas.",
+        "why": "One step of the division per lemma: comp c assumes comp c+1 and reference rows 1..31-c, which the rs lemmas hold fixed. The chain continues into last."
+      },
+      "qb_31_24": {
+        "asserts": "Unless rs2 is 0 or rs1 = 0x80000000 with rs2 = -1, bit i of the checker-side model's quotient equals bit i of the magnitude of the spec's signed quotient. i = 31..24, 8 lemmas; each assumes all higher bits.",
+        "why": "Proving the 32-bit equivalence with Jasper's / operator at once did not finish in 600 s. Split by bit, MSB first, the worst bit takes 66 s. spec_ok uses all 32 bits."
+      },
+      "qb_23_16": {
+        "asserts": "Unless rs2 is 0 or rs1 = 0x80000000 with rs2 = -1, bit i of the checker-side model's quotient equals bit i of the magnitude of the spec's signed quotient. i = 23..16, 8 lemmas; each assumes all higher bits.",
+        "why": "Proving the 32-bit equivalence with Jasper's / operator at once did not finish in 600 s. Split by bit, MSB first, the worst bit takes 66 s. spec_ok uses all 32 bits."
+      },
+      "qb_15_8": {
+        "asserts": "Unless rs2 is 0 or rs1 = 0x80000000 with rs2 = -1, bit i of the checker-side model's quotient equals bit i of the magnitude of the spec's signed quotient. i = 15..8, 8 lemmas; each assumes all higher bits.",
+        "why": "Proving the 32-bit equivalence with Jasper's / operator at once did not finish in 600 s. Split by bit, MSB first, the worst bit takes 66 s. spec_ok uses all 32 bits."
+      },
+      "qb_7_0": {
+        "asserts": "Unless rs2 is 0 or rs1 = 0x80000000 with rs2 = -1, bit i of the checker-side model's quotient equals bit i of the magnitude of the spec's signed quotient. i = 7..0, 8 lemmas; each assumes all higher bits.",
+        "why": "Proving the 32-bit equivalence with Jasper's / operator at once did not finish in 600 s. Split by bit, MSB first, the worst bit takes 66 s. spec_ok uses all 32 bits."
+      },
+      "h_all": {
+        "asserts": "Inductive conjunction; main parts: a multi-cycle ID instruction is valid and fault-free with the controller in DECODE, the data-bus count matches the LSU state, and the divider is busy exactly while its DIV/REM is in ID.",
+        "why": "Root of the proof: every control and datapath lemma assumes it. It took nine counterexample-to-induction iterations to strengthen; before that Hp and N could not prove the control lemmas."
+      },
+      "h_ins": {
+        "asserts": "While the divider is not idle (md_state_q is not MD_IDLE), the two copies of the ID instruction register, instr_rdata_id and instr_rdata_alu_id, keep their value.",
+        "why": "Used by stab, together with h_rfw, to show that the divider's operands and operator stay fixed during a division."
+      },
+      "h_rfw": {
+        "asserts": "While the divider is not idle, the register file was not written in the previous cycle (rf_we_wb was low).",
+        "why": "Used by stab, together with h_ins, to show that the divider's operands stay fixed during a division."
+      },
+      "stab": {
+        "asserts": "While the divider is not idle, its inputs op_a_i, op_b_i, operator_i and signed_mode_i keep their value from the previous cycle.",
+        "why": "The reference model is evaluated on the divider's live inputs, so they must stay fixed for the whole division. Every rs, comp, absb, last, chsg and fin lemma, and ops, xo and out, assume it."
+      },
+      "ops": {
+        "asserts": "While the divider is not idle, the operands the core captures for RVFI (rvfi_rs1_data_q, rvfi_rs2_data_q) equal the divider's operands op_a_i and op_b_i.",
+        "why": "Used by xo and the out lemma to identify the operands the checker sees at retirement with the ones the divider worked on."
+      },
+      "cnt": {
+        "asserts": "The step counter div_counter_q is nonzero while the divider is in MD_COMP and zero when it is in MD_LAST.",
+        "why": "Used by comp31, the first step lemma, and by last, to fix which counter value each divider state can have."
+      },
+      "absb": {
+        "asserts": "In MD_ABS_B, op_numerator_q holds the reference model's numerator magnitude u_ref.n, and for DIV the flag div_by_zero_q equals (op_b_i == 0).",
+        "why": "Base case of the datapath chain: comp31, the first MD_COMP step, assumes it."
+      },
+      "last": {
+        "asserts": "In MD_LAST: imd_val_q_i[0] == u_ref.t[0], op_quotient_q == u_ref.qp[0], numerator and denominator registers == u_ref.n and u_ref.d, and for DIV div_by_zero_q == (op_b_i == 0).",
+        "why": "The end of the step chain: it assumes comp1, cnt and reference rows 1..31, and chsg assumes it."
+      },
+      "chsg": {
+        "asserts": "In MD_CHANGE_SIGN, imd_val_q_i[0] holds the reference model's unsigned quotient u_ref.q for DIV or its remainder u_ref.rem for REM, and for DIV div_by_zero_q equals (op_b_i == 0).",
+        "why": "Follows from last and all 32 reference rows; fin assumes it to add the sign fix-up of the result."
+      },
+      "fin": {
+        "asserts": "In MD_FINISH, imd_val_q_i[0] equals u_ref.res, the reference model's final result: the quotient or remainder with Ibex's sign fix-up.",
+        "why": "End of the datapath layer. The out lemma assumes it; without the rs lemmas it was undetermined at 300 s."
+      },
+      "xo": {
+        "asserts": "When a signed DIV or REM retires without fetch error, one cycle earlier the divider was in MD_FINISH with signed_mode_i == 3, the instruction's operator, and op_a_i, op_b_i equal to the checker's rs1/rs2_rdata_or_zero.",
+        "why": "Connects the RVFI retirement cycle to the divider's final cycle. Every xr lemma and the out lemma assume it."
+      },
+      "out_rem": {
+        "asserts": "A retired REM without fetch error writes rvfi_rd_wdata equal to res_rem, the result of the reference model evaluated on the checker's operands, or 0 when rd is x0.",
+        "why": "First half of the target: the core computes what the reference model computes. It combines fin, xo and the 32 xr rows."
+      },
+      "spec_ok": {
+        "asserts": "On every cycle, res_rem of the checker-side reference model equals insn_spec.result, the result of the riscv-formal REM instruction model, including division by zero and overflow.",
+        "why": "Second half of the target: the reference model computes what the spec computes. It takes 43 s from the 32 quotient-bit lemmas; the spec's % is reached through the model's /."
+      },
+      "target": {
+        "asserts": "Assertion _assert_15 of rvfi_insn_check: when check holds and the instruction has no memory fault and no spec trap, the rd_wdata the core reports equals the spec's.",
+        "why": "The riscv-formal insn_rem check on Ibex. Plain Jasper left it undetermined at its 900 s limit; here it follows from out_rem and spec_ok."
+      }
+    }
+  },
+  "ibex_bus_imem": {
+    "title": "bus_imem",
+    "outline": [
+      "The check ties a retired instruction to a bus word fetched many cycles earlier at a symbolic address, so the fact is carried through every storage stage of the fetch path.",
+      "`f_struct`, `f_cap` and `f_addr` are prefetch-buffer bookkeeping; `f_addr` places every outstanding request and FIFO entry relative to the FIFO's base word.",
+      "`imem_ff2_bj`, `imem_ff1_bj` and `imem_ff0_bj` say that each valid FIFO entry obeys the bus assumption, split per conjunct because the combined lemma was too slow.",
+      "`imem_id` moves the fact into the IF/ID registers, and `imem_rv`, with `done_valid`, into the RVFI stage.",
+      "The target `rvfi_testbench.checker_inst._assert_1` follows from `imem_rv` alone."
+    ],
+    "labels": {
+      "f_struct": "outstanding, discard, valid_q fill from 0 ∧ discard ⊆ outstanding ∧ count == Σ outstanding",
+      "f_cap": "Σ valid_q + Σ rdata_outstanding_q + valid_req_q ≤ 3",
+      "f_addr": "head, tail, stored_addr_q, fetch_addr_q == FIFO addr + 4·(words ahead) ∧ (RESET → idle)",
+      "done_valid": "rvfi_id_done → instr_valid_id_q",
+      "imem_ff2_bj": "valid_q[2] → rdata_q[2], err_q[2] obey the imem bus assumption at FIFO addr + 8",
+      "imem_ff1_bj": "valid_q[1] → rdata_q[1], err_q[1] obey the imem bus assumption at FIFO addr + 4",
+      "imem_ff0_bj": "valid_q[0] → rdata_q[0], err_q[0] obey the imem bus assumption at FIFO addr",
+      "imem_id": "in ID: pc == imem_addr → ¬fetch_err ∧ insn[15:0] == imem_data; pc+2: insn[31:16]",
+      "imem_rv": "RVFI stage 0: pc == imem_addr → ¬fetch_err ∧ insn[15:0] == imem_data; pc+2: insn[31:16]",
+      "rvfi_testbench.checker_inst._assert_1": "valid ∧ pc_rdata == imem_addr → insn[15:0] == imem_data"
+    },
+    "explanations": {
+      "f_struct": {
+        "asserts": "In the prefetch buffer, rdata_outstanding_q, branch_discard_q and the FIFO's valid_q fill from bit 0, a discard bit implies its outstanding bit, and the instruction-bus observer's count equals the outstanding requests.",
+        "why": "Bookkeeping base of the fetch layer. f_cap, f_addr, the FIFO-entry lemmas (imem_ff2_bj, imem_ff1_bj, imem_ff0_bj) and imem_id assume it."
+      },
+      "f_cap": {
+        "asserts": "The valid FIFO entries, the outstanding requests and the pending request (valid_req_q) number at most 3 together.",
+        "why": "The FIFO capacity bound (REPORT). f_addr, the FIFO-entry lemmas (imem_ff2_bj, imem_ff1_bj, imem_ff0_bj) and imem_id assume it."
+      },
+      "f_addr": {
+        "asserts": "Each live address is the FIFO's base word (instr_addr_q) plus 4 per word ahead of it: the observer's head and tail requests, stored_addr_q and fetch_addr_q. In controller state RESET nothing is outstanding or stored.",
+        "why": "The lemma that carries the proof (REPORT): it tells which word each bus response belongs to. The RESET guard is needed because Jasper's reset leaves the address flops free."
+      },
+      "done_valid": {
+        "asserts": "An instruction that finishes in the ID stage (rvfi_id_done) is a valid one (instr_valid_id_q).",
+        "why": "imem_rv assumes it together with imem_id, which only speaks about a valid instruction in ID."
+      },
+      "imem_ff2_bj": {
+        "asserts": "If FIFO entry 2 is valid, its word (FIFO address + 8) obeys the bus assumption. 3 members: byte imem_addr+j equals byte j of imem_data, unfaulted (j = 0, 1); the next halfword is unfaulted if imem_data[1:0] = 11 (j = 2).",
+        "why": "Carries the checker's bus assumption into FIFO storage. Split per conjunct because the combined lemma ran over 300 s on entry 0 (REPORT). imem_ff1_bj and imem_id assume it."
+      },
+      "imem_ff1_bj": {
+        "asserts": "If FIFO entry 1 is valid, its word (FIFO address + 4) obeys the bus assumption. 3 members: byte imem_addr+j equals byte j of imem_data, unfaulted (j = 0, 1); the next halfword is unfaulted if imem_data[1:0] = 11 (j = 2).",
+        "why": "Carries the checker's bus assumption into FIFO storage. Split per conjunct because the combined lemma ran over 300 s on entry 0 (REPORT). imem_ff0_bj and imem_id assume it."
+      },
+      "imem_ff0_bj": {
+        "asserts": "If FIFO entry 0 is valid, its word (FIFO address + 0) obeys the bus assumption. 3 members: byte imem_addr+j equals byte j of imem_data, unfaulted (j = 0, 1); the next halfword is unfaulted if imem_data[1:0] = 11 (j = 2).",
+        "why": "Carries the checker's bus assumption into FIFO storage. Split per conjunct because the combined lemma ran over 300 s on entry 0 (REPORT). imem_id assumes it."
+      },
+      "imem_id": {
+        "asserts": "A valid ID instruction at pc_id = imem_addr has no fetch error and its low 16 bits are imem_data; at pc_id + 2 = imem_addr an unfaulted 32-bit one has imem_data in its high 16 bits. Compressed means low bits ≠ 11.",
+        "why": "Moves the fact from the FIFO entries into the IF/ID registers. It is conditioned on instr_valid_id_q because Jasper's reset leaves these registers free. imem_rv assumes it."
+      },
+      "imem_rv": {
+        "asserts": "A valid instruction in RVFI stage 0 at pc = imem_addr has the wrapper's fetch_err clear and insn[15:0] = imem_data; at pc + 2 = imem_addr an unfaulted 32-bit one has insn[31:16] = imem_data.",
+        "why": "The last storage stage before the RVFI outputs. Each of the two targets follows from it alone in about 0.01 s (REPORT)."
+      },
+      "rvfi_testbench.checker_inst._assert_1": {
+        "asserts": "Stock riscv-formal assert: a retired instruction whose pc_rdata is imem_addr has insn[15:0] = imem_data. Meaning read from the assert order in the checker source (first assert of rvfi_bus_imem_check).",
+        "why": "The bus_imem check: the instruction the core reports is the one the bus delivered. Plain Jasper left it undetermined at its 900 s limit; here it follows from imem_rv."
+      }
+    }
+  },
+  "ibex_bus_imem_fault": {
+    "title": "bus_imem_fault",
+    "outline": [
+      "The check ties a retired instruction to a bus fault seen many cycles earlier at a symbolic address, so the fault is carried through every storage stage of the fetch path.",
+      "`f_struct`, `f_cap` and `f_addr` are prefetch-buffer bookkeeping; `f_addr` places every outstanding request and FIFO entry relative to the FIFO's base word.",
+      "`imemf_ff2`, `imemf_ff1` and `imemf_ff0` say that each valid FIFO entry obeys the checker's bus assumption.",
+      "`imemf_id` moves the fault into the IF/ID registers.",
+      "`imemf_rv` moves it into the RVFI stage, using `done_valid` and `fe_trap` to get the trap bit.",
+      "The target `rvfi_testbench.checker_inst._assert_1` follows from `imemf_rv` alone."
+    ],
+    "labels": {
+      "f_struct": "outstanding, discard, valid_q fill from 0 ∧ discard ⊆ outstanding ∧ count == Σ outstanding",
+      "f_cap": "Σ valid_q + Σ rdata_outstanding_q + valid_req_q ≤ 3",
+      "f_addr": "head, tail, stored_addr_q, fetch_addr_q == FIFO addr + 4·(words ahead) ∧ (RESET → idle)",
+      "done_valid": "rvfi_id_done → instr_valid_id_q",
+      "imemf_ff2": "valid_q[2] → rdata_q[2], err_q[2] obey the imem-fault bus assumption at FIFO addr + 8",
+      "imemf_ff1": "valid_q[1] → rdata_q[1], err_q[1] obey the imem-fault bus assumption at FIFO addr + 4",
+      "imemf_ff0": "valid_q[0] → rdata_q[0], err_q[0] obey the imem-fault bus assumption at FIFO addr",
+      "fe_trap": "rvfi_id_done ∧ instr_fetch_err → rvfi_trap_id",
+      "imemf_id": "in ID: pc == imem_addr ∨ (pc+2 == imem_addr ∧ imem_prev_32bit) → instr_fetch_err",
+      "imemf_rv": "RVFI stage 0: pc == imem_addr ∨ (pc+2 == imem_addr ∧ imem_prev_32bit) → trap ∧ fetch_err",
+      "rvfi_testbench.checker_inst._assert_1": "valid ∧ pc_rdata == imem_addr → trap"
+    },
+    "explanations": {
+      "f_struct": {
+        "asserts": "In the prefetch buffer, rdata_outstanding_q, branch_discard_q and the FIFO's valid_q fill from bit 0, a discard bit implies its outstanding bit, and the instruction-bus observer's count equals the outstanding requests.",
+        "why": "Bookkeeping base of the fetch layer. f_cap, f_addr, the FIFO-entry lemmas (imemf_ff2, imemf_ff1, imemf_ff0) and imemf_id assume it."
+      },
+      "f_cap": {
+        "asserts": "The valid FIFO entries, the outstanding requests and the pending request (valid_req_q) number at most 3 together.",
+        "why": "The FIFO capacity bound (REPORT). f_addr, the FIFO-entry lemmas (imemf_ff2, imemf_ff1, imemf_ff0) and imemf_id assume it."
+      },
+      "f_addr": {
+        "asserts": "Each live address is the FIFO's base word (instr_addr_q) plus 4 per word ahead of it: the observer's head and tail requests, stored_addr_q and fetch_addr_q. In controller state RESET nothing is outstanding or stored.",
+        "why": "The lemma that carries the proof (REPORT): it tells which word each bus response belongs to. The RESET guard is needed because Jasper's reset leaves the address flops free."
+      },
+      "done_valid": {
+        "asserts": "An instruction that finishes in the ID stage (rvfi_id_done) is a valid one (instr_valid_id_q).",
+        "why": "imemf_rv assumes it together with imemf_id, which only speaks about a valid instruction in ID."
+      },
+      "imemf_ff2": {
+        "asserts": "If FIFO entry 2 is valid, its word (FIFO address + 8) obeys the bus assumption: its error bit is set if it holds byte imem_addr or imem_addr+1, and under imem_prev_32bit the halfword at imem_addr−2 has low bits 11.",
+        "why": "Carries the checker's bus assumption into FIFO storage. imemf_ff1 and imemf_id assume it."
+      },
+      "imemf_ff1": {
+        "asserts": "If FIFO entry 1 is valid, its word (FIFO address + 4) obeys the bus assumption: its error bit is set if it holds byte imem_addr or imem_addr+1, and under imem_prev_32bit the halfword at imem_addr−2 has low bits 11.",
+        "why": "Carries the checker's bus assumption into FIFO storage. imemf_ff0 and imemf_id assume it."
+      },
+      "imemf_ff0": {
+        "asserts": "If FIFO entry 0 is valid, its word (FIFO address + 0) obeys the bus assumption: its error bit is set if it holds byte imem_addr or imem_addr+1, and under imem_prev_32bit the halfword at imem_addr−2 has low bits 11.",
+        "why": "Carries the checker's bus assumption into FIFO storage. imemf_id assumes it."
+      },
+      "fe_trap": {
+        "asserts": "An instruction that finishes in the ID stage (rvfi_id_done) with a fetch error is reported as trapping (rvfi_trap_id).",
+        "why": "imemf_rv assumes it to turn the fetch error of imemf_id into the trap bit that the targets check."
+      },
+      "imemf_id": {
+        "asserts": "A valid instruction in ID (instr_valid_id_q) has instr_fetch_err set if pc_id = imem_addr, or if pc_id + 2 = imem_addr and imem_prev_32bit holds.",
+        "why": "Moves the fault from the FIFO entries into the IF/ID registers. It is conditioned on instr_valid_id_q because Jasper's reset leaves these registers free. imemf_rv assumes it."
+      },
+      "imemf_rv": {
+        "asserts": "A valid instruction in RVFI stage 0 with pc = imem_addr, or with pc + 2 = imem_addr under imem_prev_32bit, has its trap bit set and the wrapper's fetch_err register set.",
+        "why": "The last stage before the RVFI outputs. The wrapper zeroes rvfi_insn and raises rvfi_mem_fault on fetch_err, so each of the 6 targets follows from it alone."
+      },
+      "rvfi_testbench.checker_inst._assert_1": {
+        "asserts": "Stock riscv-formal assert: a retired instruction whose pc_rdata is imem_addr traps. Meaning read from the assert order in the checker source (first assert of rvfi_bus_imem_fault_check).",
+        "why": "The bus_imem_fault check: an instruction fetched from a faulting address must trap. Plain Jasper left it undetermined at its 900 s limit; here it follows from imemf_rv."
+      }
+    }
+  },
+  "ibex_bus_dmem_fault": {
+    "title": "bus_dmem_fault",
+    "outline": [
+      "The check needs a bus error on the first word of a load or store to survive until the instruction retires, across the LSU's states and a possible second word.",
+      "`dm_cnt`, `dm_busy` and `dm_stall` are bookkeeping that ties together the LSU state, the bus observer's count and the instruction in ID.",
+      "`dm_wgnt_k` carries the proof: while a request waits for its grant, the ALU address equals the address RVFI will report; it is split into eight 4-bit chunks.",
+      "`dm_addr4`, `dm_addr2`, `dm_addr5`, `dm_addr0`, `dm_addr1` and `dm_addr3` locate the observer's head and tail requests relative to that address in each LSU state.",
+      "`dm_err` and `dm_resp` turn a fault on the watched word into an error at the final response; `dm_id` and `dm_dec` cover retirement.",
+      "`dm_rv` restates the result for the RVFI stage, and the target `rvfi_testbench.checker_inst._assert_1` follows from it alone."
+    ],
+    "labels": {
+      "dm_cnt": "data_outstanding == count ∧ ls_fsm_cs ≤ 4 ∧ count fixed by ls_fsm_cs (IDLE: count ≤ 1)",
+      "dm_busy": "LSU busy → instr_valid_id_q ∧ id_fsm_q == MULTI_CYCLE ∧ lsu_req_dec ∧ ¬instr_fetch_err",
+      "dm_stall": "load/store in ID, first cycle or awaiting first grant → ¬rf_we_wb ∧ ¬if_id_pipe_reg_we",
+      "dm_wgnt_k": "awaiting first grant → adder_result_ex_i[4k+3:4k] == rvfi_mem_addr_q[4k+3:4k]",
+      "dm_addr4": "LSU busy ∧ first grant done → rdata_offset_q == rvfi_mem_addr_q[1:0]",
+      "dm_addr2": "WAIT_GNT ∧ handle_misaligned_q → two-word access",
+      "dm_addr5": "count ≠ 0 → head request has be ≠ 0",
+      "dm_addr0": "WAIT_RVALID_MIS → head word addr == rvfi_mem_addr_q[31:2] ∧ two-word access",
+      "dm_addr1": "GNTS_DONE → head, tail word addr == rvfi_mem_addr_q[31:2], +1 ∧ two-word access",
+      "dm_addr3": "IDLE ∧ count == 1 → head word addr == rvfi_mem_addr_q[31:2] + (two-word access)",
+      "dm_err": "rvfi_mem_addr_q in dmem_addr's word ∧ two-word access ∧ first response done → lsu_err_q",
+      "dm_resp": "rvfi_mem_addr_q in dmem_addr's word ∧ lsu_resp_valid_o → data_or_pmp_err",
+      "dm_id": "rvfi_id_done ∧ lsu_req_dec ∧ ¬rvfi_trap_id → rvfi_mem_addr_d not in dmem_addr's word",
+      "dm_dec": "rvfi_id_done ∧ ¬rvfi_trap_id ∧ ¬instr_fetch_err ∧ load/store encoding → lsu_req_dec",
+      "dm_rv": "rvfi_stage_valid[0] ∧ mem_ok → rvfi_stage_mem_addr[0] not in dmem_addr's word",
+      "rvfi_testbench.checker_inst._assert_1": "valid ∧ mem_addr == dmem_addr → ¬mem_rmask[0]"
+    },
+    "explanations": {
+      "dm_cnt": {
+        "asserts": "The wrapper's data_outstanding equals the data-bus observer's count, the LSU state ls_fsm_cs is one of its five states (0 to 4), and the state fixes the count: 0, 1, 0, 2 in states 1 to 4, at most 1 in IDLE.",
+        "why": "Bookkeeping that ties the LSU state machine to the observer's queue of unanswered requests. Every lemma up to dm_id assumes it."
+      },
+      "dm_busy": {
+        "asserts": "While the LSU is busy (ls_fsm_cs not IDLE, or a request unanswered), ID holds a valid load/store (lsu_req_dec) in its MULTI_CYCLE state, without a fetch error.",
+        "why": "Bookkeeping that ties LSU activity to the instruction in ID. dm_stall, dm_wgnt_k, the dm_addr lemmas, dm_err, dm_resp and dm_id assume it."
+      },
+      "dm_stall": {
+        "asserts": "While a valid load/store in ID is in its first cycle or awaits its first grant (state WAIT_GNT_MIS, or WAIT_GNT without handle_misaligned_q), there is no register write (rf_we_wb) and no IF/ID update.",
+        "why": "Assumed only by dm_wgnt_k, which says that the ALU address stays the same while the request waits for its grant."
+      },
+      "dm_wgnt_k": {
+        "asserts": "8 members, k = 0..7, one per 4-bit chunk: while a request awaits its first grant (WAIT_GNT_MIS, or WAIT_GNT without handle_misaligned_q), bits 4k+3:4k of the ALU address adder_result_ex_i equal those of rvfi_mem_addr_q.",
+        "why": "The lemma that carries the proof (REPORT): the address on the bus is the one RVFI will report. Split into 4-bit chunks because the 32-bit form stalled. dm_addr0 and dm_addr3 assume it."
+      },
+      "dm_addr4": {
+        "asserts": "When the LSU is busy and no longer awaits its first grant, rdata_offset_q equals the low two bits of rvfi_mem_addr_q.",
+        "why": "A piece of the address lemma, which was too slow as one lemma and was split in six (NOTES). dm_addr0, dm_addr1, dm_addr3, dm_err and dm_resp assume it."
+      },
+      "dm_addr2": {
+        "asserts": "In WAIT_GNT with handle_misaligned_q set, the access spans two words: by data_type_q and rdata_offset_q it is a word at an offset other than 0, or a halfword at offset 3.",
+        "why": "A piece of the address lemma, which was too slow as one lemma and was split in six (NOTES). dm_addr3, dm_err and dm_resp assume it."
+      },
+      "dm_addr5": {
+        "asserts": "When the data-bus observer holds an unanswered request (count ≠ 0), the byte enables (be) of its head request are not all zero.",
+        "why": "A piece of the address lemma, which was too slow as one lemma and was split in six (NOTES). dm_err and dm_resp assume it."
+      },
+      "dm_addr0": {
+        "asserts": "In state WAIT_RVALID_MIS the observer's head request is at the word of rvfi_mem_addr_q, and the access spans two words (a word at offset ≠ 0, or a halfword at offset 3).",
+        "why": "A piece of the address lemma, which was too slow as one lemma and was split in six (NOTES). dm_addr1, dm_addr3, dm_err and dm_resp assume it."
+      },
+      "dm_addr1": {
+        "asserts": "In state WAIT_RVALID_MIS_GNTS_DONE (GNTS_DONE in the label) the head request is at the word of rvfi_mem_addr_q, the tail request at the next word, and the access spans two words.",
+        "why": "A piece of the address lemma, which was too slow as one lemma and was split in six (NOTES). dm_addr3, dm_err and dm_resp assume it."
+      },
+      "dm_addr3": {
+        "asserts": "In IDLE with one unanswered request, the head request is at the word of rvfi_mem_addr_q, or at the next word when the access spans two words.",
+        "why": "A piece of the address lemma, which was too slow as one lemma and was split in six (NOTES). dm_err and dm_resp assume it."
+      },
+      "dm_err": {
+        "asserts": "For a word-aligned dmem_addr: if rvfi_mem_addr_q is in dmem_addr's word, the access spans two words and its first response is done (WAIT_GNT with handle_misaligned_q, or IDLE with count 1), then lsu_err_q is set.",
+        "why": "Keeps the bus error of the first word until the final response of a two-word access. dm_resp assumes it."
+      },
+      "dm_resp": {
+        "asserts": "For a word-aligned dmem_addr: when the LSU gives its response (lsu_resp_valid_o) for an access whose rvfi_mem_addr_q is in dmem_addr's word, data_or_pmp_err is set.",
+        "why": "Gives the error at the final response (REPORT). dm_id assumes it to rule out a load or store on the faulting word that finishes without a trap."
+      },
+      "dm_id": {
+        "asserts": "For a word-aligned dmem_addr: a load/store (lsu_req_dec) that finishes in ID (rvfi_id_done) without a trap has its memory address rvfi_mem_addr_d outside dmem_addr's word.",
+        "why": "Covers retirement (REPORT): states the result on the signals that the RVFI stage registers. dm_rv assumes it."
+      },
+      "dm_dec": {
+        "asserts": "An instruction that finishes in ID without trap or fetch error, and whose encoding is a load or store (opcode 0000011 or 0100011, or a compressed load/store), has lsu_req_dec set.",
+        "why": "Links the wrapper's encoding test (mem_ok) to the decoder's lsu_req_dec, which dm_id speaks about. dm_rv assumes it."
+      },
+      "dm_rv": {
+        "asserts": "For a word-aligned dmem_addr: a valid instruction in RVFI stage 0 that the wrapper counts as a load/store without trap (mem_ok) has its memory address outside dmem_addr's word.",
+        "why": "The last stage before the RVFI outputs. Each of the 12 targets is proved from it alone."
+      },
+      "rvfi_testbench.checker_inst._assert_1": {
+        "asserts": "Stock riscv-formal assert: a retired instruction whose mem_addr is dmem_addr does not read byte 0 (mem_rmask[0] is clear). Meaning read from the assert order in the checker source (rvfi_bus_dmem_fault_check).",
+        "why": "The bus_dmem_fault check: an access to a faulting data address must not complete. Plain Jasper left it undetermined at its 900 s limit; here it follows from dm_rv."
+      }
+    }
+  },
+  "ibex_insn_branch": {
+    "title": "insn_branch",
+    "labels": {
+      "rvfi_testbench.checker_inst._assert_16": "check ∧ ¬fault ∧ ¬spec_trap → spec_pc_wdata == pc_wdata",
+      "alu_copy": "valid_id → instr_rdata_alu_id == instr_rdata_id",
+      "br_taken": "valid_id ∧ ¬fetch_err ∧ branch ∧ MULTI_CYCLE → bcond(funct3, rs1_data_q, rs2_data_q)",
+      "pc_seq": "valid_id ∧ ¬fetch_err ∧ ¬(jump ∧ MULTI_CYCLE) → pc_if == pc_id + (compressed ? 2 : 4)",
+      "pc_jal": "valid_id ∧ ¬fetch_err ∧ MULTI_CYCLE ∧ JAL → pc_if == pc_id + imm_J(instr_rdata_id)"
+    },
+    "explanations": {
+      "br_taken": {
+        "asserts": "When a valid branch (branch_in_dec) without fetch error is in its second cycle (id_fsm_q = MULTI_CYCLE), bcond holds: the condition of funct3 = instr_rdata_id[14:12] on rvfi_rs1_data_q and rvfi_rs2_data_q.",
+        "why": "Assumed by the pc_wdata target. It says that the captured RVFI operands justify what the second cycle of the branch does: the branch is taken on exactly those operands."
+      },
+      "pc_seq": {
+        "asserts": "While ID holds a valid instruction without a fetch error, pc_if is pc_id plus 2 if instr_is_compressed_id, else plus 4. The second cycle of a jump (jump_in_dec with id_fsm_q = MULTI_CYCLE) is excluded.",
+        "why": "The pc_wdata target assumes it: the IF stage always holds the successor of the ID instruction. A jump is excluded in its second cycle because it sets the PC in its first cycle."
+      },
+      "pc_jal": {
+        "asserts": "When a valid JAL (instr_rdata_id[6:0] = 1101111) without fetch error is in its second cycle (id_fsm_q = MULTI_CYCLE), pc_if equals pc_id plus imm_J, the J-type immediate of instr_rdata_id.",
+        "why": "Assumed by the pc_wdata target. pc_seq excludes the second cycle of a jump, because a jump sets the PC in its first cycle; this lemma covers that cycle for JAL."
+      }
+    }
+  },
+  "ibex_insn_load": {
+    "title": "insn_load",
+    "labels": {
+      "rvfi_testbench.checker_inst._assert_7": "check ∧ mem_access_fault ∧ mem_fault → spec_mem_addr == mem_addr",
+      "alu_copy": "valid_id → instr_rdata_alu_id == instr_rdata_id",
+      "mem_addr": "valid ∧ legal_load_store(insn) → mem_addr == (insn[19:15] ≠ 0 ? rs1_rdata : 0) + imm(insn)",
+      "mem_addr_q": "valid_id ∧ ¬fetch_err ∧ MULTI_CYCLE ∧ lsu_req_dec → mem_addr_q == rs1_data_q + imm",
+      "rvfi_testbench.checker_inst._assert_16": "check ∧ ¬fault ∧ ¬spec_trap → spec_pc_wdata == pc_wdata",
+      "pc_seq": "valid_id ∧ ¬fetch_err ∧ ¬(jump ∧ MULTI_CYCLE) → pc_if == pc_id + (compressed ? 2 : 4)"
+    },
+    "explanations": {
+      "rvfi_testbench.checker_inst._assert_7": {
+        "asserts": "On a check cycle, when the core reports a memory fault (mem_fault, which implies the checker's mem_access_fault), the reported rvfi_mem_addr equals the specification address spec_mem_addr.",
+        "why": "The memory-address assertion in the fault branch of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+      },
+      "mem_addr": {
+        "asserts": "When the checker sees a valid retired load or store with a legal funct3, rvfi_mem_addr equals rvfi_rs1_rdata (0 when rs1 is x0) plus imm, the I-type (load) or S-type (store) immediate of rvfi_insn.",
+        "why": "The address targets _assert_7 and _assert_17 assume only this. It is limited to legal funct3: a store with an illegal funct3 traps without computing an address, and the unrestricted lemma failed."
+      },
+      "mem_addr_q": {
+        "asserts": "When a valid load or store (lsu_req_dec) without fetch error is in its second cycle (id_fsm_q = MULTI_CYCLE), rvfi_mem_addr_q = rvfi_rs1_data_q + imm, the I-type (load) or S-type (store) immediate of instr_rdata_id.",
+        "why": "Assumed by mem_addr. It states the address relation on the registers that capture the RVFI values in the ID stage; mem_addr then states the same relation at the RVFI outputs."
+      },
+      "pc_seq": {
+        "asserts": "While ID holds a valid instruction without a fetch error, pc_if is pc_id plus 2 if instr_is_compressed_id, else plus 4. The second cycle of a jump (jump_in_dec with id_fsm_q = MULTI_CYCLE) is excluded.",
+        "why": "The pc_wdata target assumes it: the IF stage always holds the successor of the ID instruction. A jump is excluded in its second cycle because it sets the PC in its first cycle."
+      }
+    }
+  },
+  "ibex_insn_store": {
+    "title": "insn_store",
+    "labels": {
+      "rvfi_testbench.checker_inst._assert_7": "check ∧ mem_access_fault ∧ mem_fault → spec_mem_addr == mem_addr",
+      "alu_copy": "valid_id → instr_rdata_alu_id == instr_rdata_id",
+      "mem_addr": "valid ∧ legal_load_store(insn) → mem_addr == (insn[19:15] ≠ 0 ? rs1_rdata : 0) + imm(insn)",
+      "mem_addr_q": "valid_id ∧ ¬fetch_err ∧ MULTI_CYCLE ∧ lsu_req_dec → mem_addr_q == rs1_data_q + imm",
+      "rvfi_testbench.checker_inst._assert_16": "check ∧ ¬fault ∧ ¬spec_trap → spec_pc_wdata == pc_wdata",
+      "pc_seq": "valid_id ∧ ¬fetch_err ∧ ¬(jump ∧ MULTI_CYCLE) → pc_if == pc_id + (compressed ? 2 : 4)"
+    },
+    "explanations": {
+      "rvfi_testbench.checker_inst._assert_7": {
+        "asserts": "On a check cycle, when the core reports a memory fault (mem_fault, which implies the checker's mem_access_fault), the reported rvfi_mem_addr equals the specification address spec_mem_addr.",
+        "why": "The memory-address assertion in the fault branch of riscv-formal's instruction check. Plain Jasper left it undetermined at 900 s; the report says induction fails without facts about the ID and IF stages."
+      },
+      "mem_addr": {
+        "asserts": "When the checker sees a valid retired load or store with a legal funct3, rvfi_mem_addr equals rvfi_rs1_rdata (0 when rs1 is x0) plus imm, the I-type (load) or S-type (store) immediate of rvfi_insn.",
+        "why": "The address targets _assert_7 and _assert_17 assume only this. It is limited to legal funct3: a store with an illegal funct3 traps without computing an address, and the unrestricted lemma failed."
+      },
+      "mem_addr_q": {
+        "asserts": "When a valid load or store (lsu_req_dec) without fetch error is in its second cycle (id_fsm_q = MULTI_CYCLE), rvfi_mem_addr_q = rvfi_rs1_data_q + imm, the I-type (load) or S-type (store) immediate of instr_rdata_id.",
+        "why": "Assumed by mem_addr. It states the address relation on the registers that capture the RVFI values in the ID stage; mem_addr then states the same relation at the RVFI outputs."
+      },
+      "pc_seq": {
+        "asserts": "While ID holds a valid instruction without a fetch error, pc_if is pc_id plus 2 if instr_is_compressed_id, else plus 4. The second cycle of a jump (jump_in_dec with id_fsm_q = MULTI_CYCLE) is excluded.",
+        "why": "The pc_wdata target assumes it: the IF stage always holds the successor of the ID instruction. A jump is excluded in its second cycle because it sets the PC in its first cycle."
+      }
+    }
+  },
+  "ibex_insn_c": {
+    "title": "insn_c",
+    "outline": [
+      "The hard assertions of this check compare the RVFI memory address and next PC with the specification; plain Jasper left two or three of the 38 undetermined.",
+      "Ibex captures the address and rs1 in the first ID/EX cycle and holds them through an unbounded number of bus waits, which defeats bounded search and plain induction.",
+      "`fc` proves the relation address = rs1 + offset where it is captured, in the first ID/EX cycle.",
+      "`q` assumes `fc` and shows that the held registers keep the relation in the later cycles.",
+      "`out` assumes `fc` and `q` and carries the relation to the RVFI output stage.",
+      "Each of the 38 targets, shown here as `rvfi_testbench.checker_inst._assert_1`, assumes only `out`; one engine then proves all of them in 27 to 77 s per instance."
+    ],
+    "labels": {
+      "rvfi_testbench.checker_inst._assert_1": "check ∧ fault → trap"
+    }
+  },
+  "ibex_bus_dmem_io": {
+    "title": "bus_dmem_io",
+    "labels": {
+      "obs_cnt": "observer_data.count == data_outstanding ∧ count ≠ 3",
+      "aw_ctl": "WAITG → observer_data.count == 0 ∧ ¬handle_misaligned_q",
+      "aw_prev": "WAITG → $past(WAITG ∨ ISS)",
+      "st_nw": "WAITG ∨ ISS → ¬rf_we_wb",
+      "st_ra": "(WAITG ∨ ISS) ##1 WAITG → $stable(rf_raddr_a, rf_raddr_b)",
+      "st_rf": "(WAITG ∨ ISS) ##1 WAITG → $stable(rf_rdata_a, rf_raddr_a)",
+      "st_opa": "(WAITG ∨ ISS) ##1 WAITG → $stable(alu_operand_a)",
+      "st_opb": "(WAITG ∨ ISS) ##1 WAITG → $stable(alu_operand_b)",
+      "st_adder": "(WAITG ∨ ISS) ##1 WAITG → $stable(alu_adder_result_ex)",
+      "aw_addr": "WAITG → alu_adder_result_ex == rvfi_mem_addr_q",
+      "st_rfb": "(WAITG ∨ ISS) ##1 WAITG → $stable(rf_rdata_b, rf_raddr_b)",
+      "st_wd": "(WAITG ∨ ISS) ##1 WAITG → $stable(lsu_wdata)",
+      "aw_wd": "WAITG → lsu_wdata == rvfi_mem_wdata_q"
+    },
+    "explanations": {
+      "obs_cnt": {
+        "asserts": "The observer queue of the data bus (wrapper.observer_data.count) holds exactly as many transactions as the wrapper's counter data_outstanding, and never three.",
+        "why": "Used by head_a, head_m, mseen and out, which reason about the observer queue; the harness constrains bus responses through data_outstanding, not through the queue."
+      },
+      "st_rfb": {
+        "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, rf_rdata_b and rf_raddr_b keep their values. ISS: first ID cycle, LSU request raised. WAITG: store in ID awaiting its first grant.",
+        "why": "Used by st_wd. It is the store-data counterpart of st_rf and exists only in the write proof."
+      },
+      "st_wd": {
+        "asserts": "From an ISS or WAITG cycle to a WAITG cycle right after it, the store data lsu_wdata keeps its value. ISS: first ID cycle, LSU request raised. WAITG: store in ID awaiting its first grant.",
+        "why": "Used by aw_wd: the store data in a wait cycle is the one of the cycle before, back to the issue cycle where Ibex's RVFI captured it."
+      },
+      "aw_wd": {
+        "asserts": "In a WAITG cycle the store data lsu_wdata equals rvfi_mem_wdata_q, the data Ibex's RVFI captured in the first cycle. WAITG: store in ID past its first cycle, LSU waiting for its first grant.",
+        "why": "Used by head_a and head_m: the observer's head must also hold the store data. The read proof has no such lemma."
+      }
+    }
+  },
+  "ibex_insn_mul": {
+    "title": "insn_mul",
+    "outline": [
+      "Plain Jasper stalls at the first result check: no engine can equate Ibex's three 17×17 multiply-accumulate steps with the checker's 32-bit product.",
+      "The key idea is to rewrite each multiplier as a sum of partial-product rows, one bit of the first operand at a time, so the solver only ever has to match single adders.",
+      "Before any cut, `ts_s_k`, `ts_d_k`, `ts_c_k` give `TS` (spec result = Ibex's recipe on row sums) and `tr_s_k`, `tr_c_k` give `TR` (core multiplier = a row sum).",
+      "Both multipliers are then cut and constrained only by `TS` and `TR`; `rt_j` moves `TR` onto delay registers that record every multiply step.",
+      "Control lemmas (`k_busy`, `k_exec`, `k_first`, `h_all`, `k_stab`) and the per-state lemmas up to `v_ops` and `v_res` tie the recorded steps to the retiring instruction.",
+      "The bridges `b3_k`, `b2_k`, `b1_k` equate checker-side and recorded row sums row by row, `asm` assembles rd_wdata, and `target` follows from `TS`, `asm` and `asm_ts`."
+    ],
+    "labels": {
+      "k_exec": "instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ (mult_en_dec ∨ div_en_dec) → instr_executing",
+      "k_stab": "busy → multdiv_operand_a_ex, multdiv_operand_b_ex == rvfi_rs1_data_q, rvfi_rs2_data_q",
+      "tr_s_k": "k = 0..16: (op_a mod 2^(k+1))·op_b == (op_a mod 2^k)·op_b ± op_a[k]·(op_b ≪ k)",
+      "tr_c_k": "k = 1..17: (op_a mod 2^k)·op_b == sum of the first k rows op_a[i]·(op_b ≪ i)",
+      "TR": "mac_res_signed == row sum of op_a × op_b + accum",
+      "k_busy": "mult_state_q ≠ ALBL → instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ mult_en_dec",
+      "k_first": "mult_state_q == ALBL ∧ mult_en_internal → id_fsm_q == FIRST_CYCLE ∧ rf_ren_a ∧ rf_ren_b",
+      "h_all": "busy → instruction, rf_raddr_a/b, multdiv operands stable ∧ no rf write, rf_ren last cycle",
+      "target": "check ∧ ¬fault ∧ ¬spec_trap → spec_rd_wdata == rd_wdata",
+      "ts_s_k": "k = 0..31: (rs1 mod 2^(k+1))·rs2 == (rs1 mod 2^k)·rs2 + rs1[k]·(rs2 ≪ k)",
+      "ts_d_k": "k = 0..31: ibex_mull(rs1 mod 2^(k+1), rs2) == ibex_mull(rs1 mod 2^k, rs2) + row k",
+      "ts_c_k": "k = 1..32: (rs1 mod 2^k)·rs2 == ibex_mull(rs1 mod 2^k, rs2)",
+      "TS": "insn_spec.result == ibex_mull(rs1, rs2)",
+      "t_albh": "mult_state_q == ALBH → $past(mult_state_q == ALBL ∧ mult_en_internal), same operator",
+      "t_ahbl": "mult_state_q == AHBL → $past(mult_state_q == ALBH ∧ mult_en_internal), same operator",
+      "o_albh": "mult_state_q == ALBH → $past(op_a), $past(op_b) == low halves of rvfi_rs1/rs2_data_q",
+      "o_ahbl": "AHBL ∧ MULL → past op_a, op_b == halves of rvfi_rs1/rs2_data_q for steps ALBL, ALBH",
+      "r_albh": "mult_state_q == ALBH → imd_val_q[0] == $past(mac_res_signed)[33:0] ∧ $past(accum) == 0",
+      "r_ahbl": "AHBL ∧ MULL → imd_val_q[0] and past accum are 16-bit slices of past mac_res_signed",
+      "v_ops": "ret → 3..1 cycles ago op_a, op_b == halves of rs1, rs2 for ALBL, ALBH, AHBL; operator MULL",
+      "v_res": "ret → rd_wdata == (rd ≠ 0 ? {low 16 bits of mac_res_signed 1 and 3 cycles ago} : 0)",
+      "rt_j": "j = 1..3: $past(mac_res_signed, j) == row sum of $past(op_a × op_b, j) + $past(accum, j)",
+      "asm": "ret → rd_wdata == (rd ≠ 0 ? MULL recipe on the checker-side row sums : 0)",
+      "asm_ts": "MULL recipe on the checker-side row sums == ibex_mull(rs1, rs2)",
+      "b3_k": "k = 1..17: ret → rows_k(low rs1, low rs2) == rows_k($past(op_a, 3), $past(op_b, 3))",
+      "b2_k": "k = 1..17: ret → rows_k(low rs1, high rs2) == rows_k($past(op_a, 2), $past(op_b, 2))",
+      "b1_k": "k = 1..17: ret → rows_k(high rs1, low rs2) == rows_k($past(op_a, 1), $past(op_b, 1))"
+    },
+    "explanations": {
+      "k_exec": {
+        "asserts": "A valid multiply or divide instruction in ID, with the ID FSM in its MULTI_CYCLE phase, is executing (instr_executing is high).",
+        "why": "A control lemma for the FSM timeline: assumed by the timeline lemmas (t_albh, t_ahbl) and by v_ops, v_res."
+      },
+      "k_stab": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): the operands multdiv_operand_a_ex and multdiv_operand_b_ex equal the RVFI source values rvfi_rs1_data_q and rvfi_rs2_data_q.",
+        "why": "Operand stability: the checker sees the operands only through RVFI, and this ties the multiplier's inputs to them in every cycle of the operation. Used by o_ahbl and v_ops."
+      },
+      "tr_s_k": {
+        "asserts": "17 lemmas, k = 0..16 (op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}): the signed product of op_a's low k+1 bits with op_b is that of its low k bits plus row k (minus for the sign row, k = 16).",
+        "why": "One-row steps over the first operand are easy for SAT, the whole product is not. tr_c_k chains them to turn the core's 17×17 multiplier into a sum of rows."
+      },
+      "tr_c_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of the low k bits of op_a with op_b (the 17-bit signed multiplier inputs) is the sum of the first k partial-product rows op_a[i]·(op_b ≪ i), the sign row (i = 16) subtracted.",
+        "why": "The induction over the bits of op_a: member k assumes member k−1 and one step of tr_s_k. The last member (k = 17) is the full multiplier and gives TR."
+      },
+      "TR": {
+        "asserts": "In every cycle the multiply-accumulate output mac_res_signed is the row sum Σ op_a[i]·(op_b ≪ i) (sign row subtracted) plus the sign-extended accum; op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}.",
+        "why": "The only constraint on mac_res_signed once it is cut: rt_j assumes it, so later lemmas see single adders instead of a multiplier. Proven on the uncut design."
+      },
+      "k_busy": {
+        "asserts": "Whenever the multiplier FSM is past its first state ALBL, a valid multiply instruction sits in ID and the ID FSM is in its MULTI_CYCLE phase.",
+        "why": "Ties the multiplier FSM to the instruction in ID. Assumed by the timeline and operand lemmas (t_albh, t_ahbl, o_albh, o_ahbl) and by v_ops, v_res."
+      },
+      "k_first": {
+        "asserts": "When the multiplier is in its first state ALBL and enabled (mult_en_internal), the ID FSM is in FIRST_CYCLE and both register-file read enables are high.",
+        "why": "Assumed by the operand lemma for state ALBH (o_albh), which identifies the first step's inputs with the RVFI source data."
+      },
+      "h_all": {
+        "asserts": "6 hold lemmas (h_ins, h_rf, h_raddr, h_ren, h_opst, h_prevm). While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): instruction, rf read addresses, operands stable; a cycle earlier no rf write, read enables high.",
+        "why": "Operand stability: k_stab derives from them that the operands equal the RVFI source data; h_ins is also assumed by the per-state lemmas and by v_ops, v_res."
+      },
+      "rt_j": {
+        "asserts": "3 lemmas, j = 1..3: mac_res_signed recorded j cycles ago by the observer's delay registers is the row sum of the multiplier inputs op_a, op_b recorded j cycles ago plus the accum recorded then (TR, delayed).",
+        "why": "Re-matching a multiplier across cycles is hard for SAT, but one delay stage is structural: PRE proves each from the previous. asm uses them to open the recorded outputs into row sums."
+      },
+      "ts_s_k": {
+        "asserts": "32 lemmas, k = 0..31 over the bits of rs1 (rs1, rs2 are the checker's operand values): Jasper's 32-bit product of rs1's low k+1 bits with rs2 equals that of its low k bits plus rs1[k]·(rs2 ≪ k).",
+        "why": "No Jasper engine proves the plain a·b identity, but one-row steps over the first operand are SAT-easy (at most 19 s at 32 bits). ts_c_k chains them."
+      },
+      "ts_d_k": {
+        "asserts": "32 lemmas, k = 0..31: the same one-row step, adding row k = rs1[k]·(rs2 ≪ k), for ibex_mull: Ibex's three-step recipe (ALBL, ALBH, AHBL) for the low product word, written with 17×17 products as row sums.",
+        "why": "With ts_s_k it lets ts_c_k advance by one row: both sides grow by the same term rs1[k]·(rs2 ≪ k)."
+      },
+      "ts_c_k": {
+        "asserts": "32 lemmas, k = 1..32: Jasper's product of rs1's low k bits with rs2 equals ibex_mull (Ibex's three-step recipe with row-sum products) of the same operands.",
+        "why": "The induction over the bits of rs1: member k assumes member k−1 and the two row steps ts_s_k, ts_d_k. The last member (k = 32) gives TS."
+      },
+      "TS": {
+        "asserts": "In every cycle the checker's spec result (insn_spec.result, rs1·rs2 by Jasper's multiplier) equals ibex_mull(rs1, rs2), Ibex's three-step recipe written with row sums.",
+        "why": "The only constraint on the spec result once it is cut: the target then compares two adder-only expressions. Proven on the uncut design."
+      },
+      "t_albh": {
+        "asserts": "In state ALBH, one cycle earlier the multiplier was in ALBL and enabled, and its operator input then equals the current multdiv_operator. $past stands for the observer's one-cycle delay registers.",
+        "why": "FSM timeline: says which multiply step the values recorded one cycle ago belong to. o_albh and r_albh build on it."
+      },
+      "t_ahbl": {
+        "asserts": "In state AHBL, one cycle earlier the multiplier was in ALBH and enabled, and its operator input then equals the current multdiv_operator. $past stands for the observer's one-cycle delay registers.",
+        "why": "FSM timeline for the third step. o_ahbl, r_ahbl, v_ops and v_res build on it."
+      },
+      "o_albh": {
+        "asserts": "In ALBH, the multiplier inputs recorded one cycle ago (step ALBL; op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}) are the zero-extended low 16-bit halves of rvfi_rs1_data_q and rvfi_rs2_data_q.",
+        "why": "Identifies the first step's inputs with the RVFI source data. o_ahbl extends it to the next state."
+      },
+      "o_ahbl": {
+        "asserts": "In AHBL of a MULL, the 17-bit multiplier inputs op_a, op_b recorded two cycles ago are the low halves of rvfi_rs1_data_q, rvfi_rs2_data_q (step ALBL) and those one cycle ago are low rs1, high rs2 (step ALBH).",
+        "why": "Carries the operand identification through the FSM; v_ops turns it into a statement at the retirement cycle."
+      },
+      "r_albh": {
+        "asserts": "In ALBH, the intermediate register imd_val_q[0] holds the low 34 bits of the multiplier output recorded one cycle ago, and the accumulator input recorded then was 0.",
+        "why": "Tracks where each step's result is stored. r_ahbl continues it, and v_res uses it to express rd_wdata by recorded outputs."
+      },
+      "r_ahbl": {
+        "asserts": "In AHBL of a MULL: imd_val_q[0][31:0] is {output 1 cycle ago [15:0], output 2 cycles ago [15:0]}; accum 1 cycle ago was the output 2 cycles ago [31:16]; accum 2 cycles ago was 0.",
+        "why": "Result bookkeeping one state later than r_albh; v_res assumes it to express rd_wdata by the recorded multiplier outputs."
+      },
+      "v_ops": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the inputs op_a, op_b of 3, 2, 1 cycles ago are the halves of the checker's rs1, rs2 for ALBL (low, low), ALBH (low, high), AHBL (high, low); operator MULL.",
+        "why": "Moves the operand facts to the cycle the checker looks at; every bridge lemma assumes it. It holds without check, which makes it stronger than the target needs."
+      },
+      "v_res": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata joins the low 16 bits of mac_res_signed of 1 and of 3 cycles ago (0 for rd = x0); each recorded accum is the slice carried from the previous output (0 for ALBL).",
+        "why": "Expresses the retired value by the recorded multiplier outputs. asm combines it with rt_j and the bridges."
+      },
+      "asm": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata equals Ibex's MULL recipe evaluated on the checker-side row sums of rs1, rs2 (the observer wire mull_asm), or 0 when rd is x0.",
+        "why": "Joins the core side: v_res gives rd_wdata from recorded outputs, rt_j opens them into row sums, and the last rows of b3_k, b2_k, b1_k replace those by checker-side row sums."
+      },
+      "asm_ts": {
+        "asserts": "The observer wire mull_asm (the MULL recipe on unrolled row sums of the checker's operand halves) equals ibex_mull(rs1, rs2), the same recipe written as a function.",
+        "why": "A combinational link between the form asm ends with and the form TS ends with; the target needs the two to meet."
+      },
+      "target": {
+        "asserts": "riscv-formal insn check for MUL, _assert_15: under check, when the retired instruction has no fault (bad pc, PMA or memory access fault) and the spec does not trap, spec_rd_wdata equals rd_wdata.",
+        "why": "Plain Jasper timed out at 900 s: BMC stalls at depth 8, the first result check, where it must equate Ibex's 17×17 multiply steps with the spec multiplier. From TS, asm, asm_ts it proves in 4 ms."
+      },
+      "b3_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of low rs1 × low rs2 and of the ALBL inputs, 3 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b2_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of low rs1 × high rs2 and of the ALBH inputs, 2 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b1_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of high rs1 × low rs2 and of the AHBL inputs, 1 cycle ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      }
+    }
+  },
+  "ibex_insn_mulh": {
+    "title": "insn_mulh",
+    "outline": [
+      "Plain Jasper cannot equate Ibex's four 17×17 multiply-accumulate steps with the checker's 64-bit product; no engine proves even a plain multiplier identity.",
+      "The key idea is to rewrite each multiplier as a sum of partial-product rows, one bit of the first operand at a time, so the solver only ever has to match single adders.",
+      "Before any cut, `tr_s_k`, `tr_c_k` give `TR` (core multiplier = a row sum) and `ts_s_k`, `ts_d_k`, `ts_c_lo` match the spec product to Ibex's recipe over the low 31 bits of rs1.",
+      "For the sign of rs1, `ts_c_hi` runs the spec chain over the 33 sign-extension rows, `ts_e_k` and `ts_sg2` collapse them (`ts_sig`), and `TS` follows; then both multipliers are cut.",
+      "`rt_j` moves `TR` onto delay registers recording each multiply step; `h_all`, `k_stab`, `t_s`, `o_s`, `r_s`, `v_ops`, `v_res` tie these to the retiring instruction.",
+      "The bridges `b4_k`, `b3_k`, `b2_k`, `b1_k` equate checker-side and recorded row sums row by row, `asm` assembles rd_wdata, and `target` follows from `TS`, `asm` and `asm_ts`."
+    ],
+    "labels": {
+      "k_exec": "instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ (mult_en_dec ∨ div_en_dec) → instr_executing",
+      "k_stab": "busy → multdiv_operand_a_ex, multdiv_operand_b_ex == rvfi_rs1_data_q, rvfi_rs2_data_q",
+      "tr_s_k": "k = 0..16: (op_a mod 2^(k+1))·op_b == (op_a mod 2^k)·op_b ± op_a[k]·(op_b ≪ k)",
+      "tr_c_k": "k = 1..17: (op_a mod 2^k)·op_b == sum of the first k rows op_a[i]·(op_b ≪ i)",
+      "TR": "mac_res_signed == row sum of op_a × op_b + accum",
+      "k_busy": "mult_state_q ≠ ALBL → instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ mult_en_dec",
+      "k_first": "mult_state_q == ALBL ∧ mult_en_internal → id_fsm_q == FIRST_CYCLE ∧ rf_ren_a ∧ rf_ren_b",
+      "h_all": "busy → instruction, rf_raddr_a/b, multdiv operands stable ∧ no rf write, rf_ren last cycle",
+      "target": "check ∧ ¬fault ∧ ¬spec_trap → spec_rd_wdata == rd_wdata",
+      "ts_s_k": "k = 0..63: (rs1x mod 2^(k+1))·rs2x == (rs1x mod 2^k)·rs2x + rs1x[k]·(rs2x ≪ k)",
+      "ts_d_k": "k = 0..30: ibex64(rs1 mod 2^(k+1), rs2) == ibex64(rs1 mod 2^k, rs2) + rs1[k]·(rs2x ≪ k)",
+      "TS": "insn_spec.result == ibex64(rs1, rs2)[63:32]",
+      "k_mulh": "mult_state_q == AHBH → multdiv_operator == MULH",
+      "t_s": "in ALBH, AHBL, AHBH: one cycle ago the state before, mult_en_internal, the same operator",
+      "o_s": "in ALBH, AHBL (MULH), AHBH: past op_a, op_b == earlier steps' halves of rvfi_rs*_data_q",
+      "r_s": "in ALBH, AHBL (MULH), AHBH: imd_val_q[0] == $past(mac_res_signed)[33:0], accum as carried",
+      "v_ops": "ret → 4..1 cycles ago op_a, op_b == halves of rs1, rs2 for ALBL … AHBH; operator MULH",
+      "v_res": "ret → rd_wdata == (rd ≠ 0 ? $past(mac_res_signed)[31:0] : 0) ∧ past accum as carried",
+      "rt_j": "j = 1..4: $past(mac_res_signed, j) == row sum of $past(op_a × op_b, j) + $past(accum, j)",
+      "asm": "ret → rd_wdata == (rd ≠ 0 ? MULH recipe on the checker-side row sums : 0)",
+      "asm_ts": "MULH recipe on the checker-side row sums == ibex64(rs1, rs2)[63:32]",
+      "b4_k": "k = 1..17: ret → rows_k(low rs1, low rs2) == rows_k($past(op_a, 4), $past(op_b, 4))",
+      "b3_k": "k = 1..17: ret → rows_k(low rs1, high rs2) == rows_k($past(op_a, 3), $past(op_b, 3))",
+      "b2_k": "k = 1..17: ret → rows_k(high rs1, low rs2) == rows_k($past(op_a, 2), $past(op_b, 2))",
+      "b1_k": "k = 1..17: ret → rows_k(high rs1, high rs2) == rows_k($past(op_a, 1), $past(op_b, 1))",
+      "ts_c_lo": "k = 1..31: (rs1x mod 2^k)·rs2x == ibex64(rs1 mod 2^k, rs2)",
+      "ts_c_hi": "k = 32..64: (rs1x mod 2^k)·rs2x == ibex64(rs1 mod 2^31, rs2) + rows 31..k−1 of rs1x × rs2x",
+      "ts_e_k": "k = 32..64: rows 31..k−1 of rs1x × rs2x sum to rs1[31]·((rs2x ≪ k) − (rs2x ≪ 31))",
+      "ts_sg2": "ibex64(rs1, rs2) == ibex64(rs1 mod 2^31, rs2) − rs1[31]·(rs2x ≪ 31)",
+      "ts_sig": "ibex64(rs1 mod 2^31, rs2) + rows 31..63 of rs1x × rs2x == ibex64(rs1, rs2)"
+    },
+    "explanations": {
+      "k_exec": {
+        "asserts": "A valid multiply or divide instruction in ID, with the ID FSM in its MULTI_CYCLE phase, is executing (instr_executing is high).",
+        "why": "A control lemma for the FSM timeline: assumed by the timeline lemmas (t_s) and by v_ops, v_res."
+      },
+      "k_stab": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): the operands multdiv_operand_a_ex and multdiv_operand_b_ex equal the RVFI source values rvfi_rs1_data_q and rvfi_rs2_data_q.",
+        "why": "Operand stability: the checker sees the operands only through RVFI, and this ties the multiplier's inputs to them in every cycle of the operation. Used by o_s and v_ops."
+      },
+      "tr_s_k": {
+        "asserts": "17 lemmas, k = 0..16 (op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}): the signed product of op_a's low k+1 bits with op_b is that of its low k bits plus row k (minus for the sign row, k = 16).",
+        "why": "One-row steps over the first operand are easy for SAT, the whole product is not. tr_c_k chains them to turn the core's 17×17 multiplier into a sum of rows."
+      },
+      "tr_c_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of the low k bits of op_a with op_b (the 17-bit signed multiplier inputs) is the sum of the first k partial-product rows op_a[i]·(op_b ≪ i), the sign row (i = 16) subtracted.",
+        "why": "The induction over the bits of op_a: member k assumes member k−1 and one step of tr_s_k. The last member (k = 17) is the full multiplier and gives TR."
+      },
+      "TR": {
+        "asserts": "In every cycle the multiply-accumulate output mac_res_signed is the row sum Σ op_a[i]·(op_b ≪ i) (sign row subtracted) plus the sign-extended accum; op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}.",
+        "why": "The only constraint on mac_res_signed once it is cut: rt_j assumes it, so later lemmas see single adders instead of a multiplier. Proven on the uncut design."
+      },
+      "k_busy": {
+        "asserts": "Whenever the multiplier FSM is past its first state ALBL, a valid multiply instruction sits in ID and the ID FSM is in its MULTI_CYCLE phase.",
+        "why": "Ties the multiplier FSM to the instruction in ID. Assumed by the timeline and operand lemmas (t_s, o_s) and by v_ops, v_res."
+      },
+      "k_first": {
+        "asserts": "When the multiplier is in its first state ALBL and enabled (mult_en_internal), the ID FSM is in FIRST_CYCLE and both register-file read enables are high.",
+        "why": "Assumed by the operand lemma for state ALBH (o_s), which identifies the first step's inputs with the RVFI source data."
+      },
+      "h_all": {
+        "asserts": "6 hold lemmas (h_ins, h_rf, h_raddr, h_ren, h_opst, h_prevm). While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): instruction, rf read addresses, operands stable; a cycle earlier no rf write, read enables high.",
+        "why": "Operand stability: k_stab derives from them that the operands equal the RVFI source data; h_ins is also assumed by the per-state lemmas and by v_ops, v_res."
+      },
+      "rt_j": {
+        "asserts": "4 lemmas, j = 1..4: mac_res_signed recorded j cycles ago by the observer's delay registers is the row sum of the multiplier inputs op_a, op_b recorded j cycles ago plus the accum recorded then (TR, delayed).",
+        "why": "Re-matching a multiplier across cycles is hard for SAT, but one delay stage is structural: PRE proves each from the previous. asm uses them to open the recorded outputs into row sums."
+      },
+      "ts_s_k": {
+        "asserts": "64 lemmas, k = 0..63 (rs1x, rs2x = the checker's rs1, rs2 sign-extended to 64 bits): Jasper's 64-bit product of rs1x's low k+1 bits with rs2x is that of its low k bits plus rs1x[k]·(rs2x ≪ k).",
+        "why": "No Jasper engine proves the plain product identity, but one-row steps over the first operand are SAT-easy (minutes each at 64 bits; k = 3..16 dominate the replay time). The spec chain uses them."
+      },
+      "ts_d_k": {
+        "asserts": "31 lemmas, k = 0..30: the same one-row step for ibex64, Ibex's four-step (ALBL, ALBH, AHBL, AHBH) 64-bit product with 17×17 products as row sums, in MULH's signed mode; rs2x is rs2 sign-extended to 64 bits.",
+        "why": "With ts_s_k it lets ts_c_lo advance by one row: both sides grow by the same term. It stops below bit 31, the sign bit of rs1, which ts_sg2 handles."
+      },
+      "TS": {
+        "asserts": "In every cycle the checker's spec result (insn_spec.result, the upper word of the 64-bit product of the extended rs1, rs2) equals the upper word of ibex64(rs1, rs2), Ibex's four-step recipe on row sums.",
+        "why": "The only constraint on the spec result once it is cut: the target then compares two adder-only expressions. Proven on the uncut design."
+      },
+      "k_mulh": {
+        "asserts": "The multiplier's fourth state AHBH is reached only when multdiv_operator is MULH.",
+        "why": "In AHBH the recorded steps therefore follow the MULH recipe. Assumed by the AHBH members of o_s and r_s and by v_ops."
+      },
+      "t_s": {
+        "asserts": "3 lemmas, one per state ALBH, AHBL, AHBH: one cycle earlier (observer delay registers) the multiplier was in the preceding state and enabled, and its operator input then equals the current multdiv_operator.",
+        "why": "FSM timeline: says which multiply step the values recorded one cycle ago belong to. o_s, r_s, v_ops and v_res build on it."
+      },
+      "o_s": {
+        "asserts": "3 lemmas, for states ALBH, AHBL (MULH only), AHBH: the multiplier inputs op_a, op_b recorded 1..3 cycles ago are the halves of rvfi_rs1/rs2_data_q that the earlier steps use; high halves get the sign bit if signed.",
+        "why": "Identifies every earlier step's inputs with the RVFI source data, each state assuming the previous one; v_ops turns the last into a statement at the retirement cycle."
+      },
+      "r_s": {
+        "asserts": "3 lemmas, for states ALBH, AHBL (MULH only), AHBH: imd_val_q[0] is the low 34 bits of the output recorded one cycle ago; each recorded accum is the slice of the previous step's output the recipe carries (0 for ALBL).",
+        "why": "Tracks where each step's result is stored and what is accumulated, each state assuming the previous one; v_res uses the last to express rd_wdata by recorded outputs."
+      },
+      "v_ops": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the inputs op_a, op_b of 4..1 cycles ago are the halves of the checker's rs1, rs2 for ALBL … AHBH (high rs1 sign-, high rs2 sign-extended); operator MULH.",
+        "why": "Moves the operand facts to the cycle the checker looks at; every bridge lemma assumes it. It holds without check, which makes it stronger than the target needs."
+      },
+      "v_res": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata is mac_res_signed[31:0] one cycle ago (0 for rd = x0); each recorded accum is the slice carried from the output before (0 for ALBL, sign-extended for AHBH).",
+        "why": "Expresses the retired value by the recorded multiplier outputs. asm combines it with rt_j and the bridges."
+      },
+      "asm": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata equals the upper word of Ibex's MULH recipe evaluated on the checker-side row sums of rs1, rs2 (the observer wire mulh_asm), or 0 when rd is x0.",
+        "why": "Joins the core side: v_res gives rd_wdata from recorded outputs, rt_j opens them into row sums, and the last rows of b4_k … b1_k replace those by checker-side row sums."
+      },
+      "asm_ts": {
+        "asserts": "The observer wire mulh_asm (the MULH recipe on unrolled row sums of the checker's operand halves) equals the upper word of ibex64(rs1, rs2), the same recipe written as a function.",
+        "why": "A combinational link between the form asm ends with and the form TS ends with; the target needs the two to meet."
+      },
+      "target": {
+        "asserts": "riscv-formal insn check for MULH, _assert_15: under check, when the retired instruction has no fault (bad pc, PMA or memory access fault) and the spec does not trap, spec_rd_wdata equals rd_wdata.",
+        "why": "Plain Jasper timed out at 900 s: the solver must equate Ibex's 17×17 multiply-accumulate steps with the spec's 64-bit multiplier. Here it follows from TS, asm and asm_ts."
+      },
+      "b4_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of low rs1 × low rs2 and of the ALBL inputs, 4 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b3_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of low rs1 × high rs2 (signed) and of the ALBH inputs, 3 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b2_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of high rs1 (signed) × low rs2 and of the AHBL inputs, 2 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b1_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of high rs1 (signed) × high rs2 (signed) and of the AHBH inputs, 1 cycle ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "ts_c_lo": {
+        "asserts": "31 lemmas, k = 1..31: Jasper's 64-bit product of the low k bits of rs1x with rs2x (the 64-bit extended rs1, rs2) equals ibex64, Ibex's four-step product written with row sums, of rs1's low k bits and rs2.",
+        "why": "The induction over the low 31 bits of rs1: member k assumes member k−1 and the row steps ts_s_k, ts_d_k. ts_c_hi continues it above the sign bit."
+      },
+      "ts_c_hi": {
+        "asserts": "33 lemmas, k = 32..64: the product of rs1x's low k bits with rs2x (the 64-bit extended rs1, rs2) is ibex64, Ibex's four-step product, of rs1 without bit 31 and rs2, plus the rows rs1x[i]·(rs2x ≪ i) for i = 31..k−1.",
+        "why": "For a signed rs1 the spec chain must cover all 64 bits of the extended operand. Each member assumes the previous one and a step of ts_s_k; the last (k = 64) is the full spec product, used by TS."
+      },
+      "ts_e_k": {
+        "asserts": "33 lemmas, k = 32..64: the rows rs1x[i]·(rs2x ≪ i) for i = 31..k−1 (rs1x, rs2x: 64-bit extended rs1, rs2) add up to rs1[31]·((rs2x ≪ k) − (rs2x ≪ 31)); at k = 64 only −rs1[31]·(rs2x ≪ 31) remains.",
+        "why": "A telescoping chain (each member assumes the previous one) that collapses the sign-extension rows. The sign correction as a single lemma stayed undetermined, so it was split into this chain and ts_sg2."
+      },
+      "ts_sg2": {
+        "asserts": "ibex64, Ibex's four-step product, of the full rs1 equals that of rs1 with bit 31 cleared minus rs1[31]·(rs2x ≪ 31), rs2x being the 64-bit extended rs2: one step on the recipe side for the sign bit of rs1.",
+        "why": "The recipe-side half of the split sign correction; with the last member of ts_e_k it gives ts_sig."
+      },
+      "ts_sig": {
+        "asserts": "The end of the spec chain, ibex64 (Ibex's four-step product) of rs1 without bit 31 and rs2 plus the rows 31..63 of the 64-bit extended operands rs1x × rs2x, equals ibex64(rs1, rs2).",
+        "why": "Closes the chain for a signed rs1: with the last member of ts_c_hi it shows the spec's 64-bit product is ibex64(rs1, rs2), which TS states. Proved in one piece it stayed undetermined."
+      }
+    }
+  },
+  "ibex_insn_mulhsu": {
+    "title": "insn_mulhsu",
+    "outline": [
+      "Plain Jasper cannot equate Ibex's four 17×17 multiply-accumulate steps with the checker's 64-bit product; no engine proves even a plain multiplier identity.",
+      "The key idea is to rewrite each multiplier as a sum of partial-product rows, one bit of the first operand at a time, so the solver only ever has to match single adders.",
+      "Before any cut, `tr_s_k`, `tr_c_k` give `TR` (core multiplier = a row sum) and `ts_s_k`, `ts_d_k`, `ts_c_lo` match the spec product to Ibex's recipe over the low 31 bits of rs1.",
+      "For the sign of rs1, `ts_c_hi` runs the spec chain over the 33 sign-extension rows, `ts_e_k` and `ts_sg2` collapse them (`ts_sig`), and `TS` follows; then both multipliers are cut.",
+      "`rt_j` moves `TR` onto delay registers recording each multiply step; `h_all`, `k_stab`, `t_s`, `o_s`, `r_s`, `v_ops`, `v_res` tie these to the retiring instruction.",
+      "The bridges `b4_k`, `b3_k`, `b2_k`, `b1_k` equate checker-side and recorded row sums row by row, `asm` assembles rd_wdata, and `target` follows from `TS`, `asm` and `asm_ts`."
+    ],
+    "labels": {
+      "k_exec": "instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ (mult_en_dec ∨ div_en_dec) → instr_executing",
+      "k_stab": "busy → multdiv_operand_a_ex, multdiv_operand_b_ex == rvfi_rs1_data_q, rvfi_rs2_data_q",
+      "tr_s_k": "k = 0..16: (op_a mod 2^(k+1))·op_b == (op_a mod 2^k)·op_b ± op_a[k]·(op_b ≪ k)",
+      "tr_c_k": "k = 1..17: (op_a mod 2^k)·op_b == sum of the first k rows op_a[i]·(op_b ≪ i)",
+      "TR": "mac_res_signed == row sum of op_a × op_b + accum",
+      "k_busy": "mult_state_q ≠ ALBL → instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ mult_en_dec",
+      "k_first": "mult_state_q == ALBL ∧ mult_en_internal → id_fsm_q == FIRST_CYCLE ∧ rf_ren_a ∧ rf_ren_b",
+      "h_all": "busy → instruction, rf_raddr_a/b, multdiv operands stable ∧ no rf write, rf_ren last cycle",
+      "target": "check ∧ ¬fault ∧ ¬spec_trap → spec_rd_wdata == rd_wdata",
+      "ts_s_k": "k = 0..63: (rs1x mod 2^(k+1))·rs2x == (rs1x mod 2^k)·rs2x + rs1x[k]·(rs2x ≪ k)",
+      "ts_d_k": "k = 0..30: ibex64(rs1 mod 2^(k+1), rs2) == ibex64(rs1 mod 2^k, rs2) + rs1[k]·(rs2x ≪ k)",
+      "TS": "insn_spec.result == ibex64(rs1, rs2)[63:32]",
+      "k_mulh": "mult_state_q == AHBH → multdiv_operator == MULH",
+      "t_s": "in ALBH, AHBL, AHBH: one cycle ago the state before, mult_en_internal, the same operator",
+      "o_s": "in ALBH, AHBL (MULH), AHBH: past op_a, op_b == earlier steps' halves of rvfi_rs*_data_q",
+      "r_s": "in ALBH, AHBL (MULH), AHBH: imd_val_q[0] == $past(mac_res_signed)[33:0], accum as carried",
+      "v_ops": "ret → 4..1 cycles ago op_a, op_b == halves of rs1, rs2 for ALBL … AHBH; operator MULH",
+      "v_res": "ret → rd_wdata == (rd ≠ 0 ? $past(mac_res_signed)[31:0] : 0) ∧ past accum as carried",
+      "rt_j": "j = 1..4: $past(mac_res_signed, j) == row sum of $past(op_a × op_b, j) + $past(accum, j)",
+      "asm": "ret → rd_wdata == (rd ≠ 0 ? MULH recipe on the checker-side row sums : 0)",
+      "asm_ts": "MULH recipe on the checker-side row sums == ibex64(rs1, rs2)[63:32]",
+      "b4_k": "k = 1..17: ret → rows_k(low rs1, low rs2) == rows_k($past(op_a, 4), $past(op_b, 4))",
+      "b3_k": "k = 1..17: ret → rows_k(low rs1, high rs2) == rows_k($past(op_a, 3), $past(op_b, 3))",
+      "b2_k": "k = 1..17: ret → rows_k(high rs1, low rs2) == rows_k($past(op_a, 2), $past(op_b, 2))",
+      "b1_k": "k = 1..17: ret → rows_k(high rs1, high rs2) == rows_k($past(op_a, 1), $past(op_b, 1))",
+      "ts_c_lo": "k = 1..31: (rs1x mod 2^k)·rs2x == ibex64(rs1 mod 2^k, rs2)",
+      "ts_c_hi": "k = 32..64: (rs1x mod 2^k)·rs2x == ibex64(rs1 mod 2^31, rs2) + rows 31..k−1 of rs1x × rs2x",
+      "ts_e_k": "k = 32..64: rows 31..k−1 of rs1x × rs2x sum to rs1[31]·((rs2x ≪ k) − (rs2x ≪ 31))",
+      "ts_sg2": "ibex64(rs1, rs2) == ibex64(rs1 mod 2^31, rs2) − rs1[31]·(rs2x ≪ 31)",
+      "ts_sig": "ibex64(rs1 mod 2^31, rs2) + rows 31..63 of rs1x × rs2x == ibex64(rs1, rs2)"
+    },
+    "explanations": {
+      "k_exec": {
+        "asserts": "A valid multiply or divide instruction in ID, with the ID FSM in its MULTI_CYCLE phase, is executing (instr_executing is high).",
+        "why": "A control lemma for the FSM timeline: assumed by the timeline lemmas (t_s) and by v_ops, v_res."
+      },
+      "k_stab": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): the operands multdiv_operand_a_ex and multdiv_operand_b_ex equal the RVFI source values rvfi_rs1_data_q and rvfi_rs2_data_q.",
+        "why": "Operand stability: the checker sees the operands only through RVFI, and this ties the multiplier's inputs to them in every cycle of the operation. Used by o_s and v_ops."
+      },
+      "tr_s_k": {
+        "asserts": "17 lemmas, k = 0..16 (op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}): the signed product of op_a's low k+1 bits with op_b is that of its low k bits plus row k (minus for the sign row, k = 16).",
+        "why": "One-row steps over the first operand are easy for SAT, the whole product is not. tr_c_k chains them to turn the core's 17×17 multiplier into a sum of rows."
+      },
+      "tr_c_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of the low k bits of op_a with op_b (the 17-bit signed multiplier inputs) is the sum of the first k partial-product rows op_a[i]·(op_b ≪ i), the sign row (i = 16) subtracted.",
+        "why": "The induction over the bits of op_a: member k assumes member k−1 and one step of tr_s_k. The last member (k = 17) is the full multiplier and gives TR."
+      },
+      "TR": {
+        "asserts": "In every cycle the multiply-accumulate output mac_res_signed is the row sum Σ op_a[i]·(op_b ≪ i) (sign row subtracted) plus the sign-extended accum; op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}.",
+        "why": "The only constraint on mac_res_signed once it is cut: rt_j assumes it, so later lemmas see single adders instead of a multiplier. Proven on the uncut design."
+      },
+      "k_busy": {
+        "asserts": "Whenever the multiplier FSM is past its first state ALBL, a valid multiply instruction sits in ID and the ID FSM is in its MULTI_CYCLE phase.",
+        "why": "Ties the multiplier FSM to the instruction in ID. Assumed by the timeline and operand lemmas (t_s, o_s) and by v_ops, v_res."
+      },
+      "k_first": {
+        "asserts": "When the multiplier is in its first state ALBL and enabled (mult_en_internal), the ID FSM is in FIRST_CYCLE and both register-file read enables are high.",
+        "why": "Assumed by the operand lemma for state ALBH (o_s), which identifies the first step's inputs with the RVFI source data."
+      },
+      "h_all": {
+        "asserts": "6 hold lemmas (h_ins, h_rf, h_raddr, h_ren, h_opst, h_prevm). While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): instruction, rf read addresses, operands stable; a cycle earlier no rf write, read enables high.",
+        "why": "Operand stability: k_stab derives from them that the operands equal the RVFI source data; h_ins is also assumed by the per-state lemmas and by v_ops, v_res."
+      },
+      "rt_j": {
+        "asserts": "4 lemmas, j = 1..4: mac_res_signed recorded j cycles ago by the observer's delay registers is the row sum of the multiplier inputs op_a, op_b recorded j cycles ago plus the accum recorded then (TR, delayed).",
+        "why": "Re-matching a multiplier across cycles is hard for SAT, but one delay stage is structural: PRE proves each from the previous. asm uses them to open the recorded outputs into row sums."
+      },
+      "ts_s_k": {
+        "asserts": "64 lemmas, k = 0..63 (rs1x, rs2x = the checker's rs1 sign-extended, rs2 zero-extended to 64 bits): Jasper's 64-bit product of rs1x's low k+1 bits with rs2x is that of its low k bits plus rs1x[k]·(rs2x ≪ k).",
+        "why": "No Jasper engine proves the plain product identity, but one-row steps over the first operand are SAT-easy (minutes each at 64 bits; k = 3..16 dominate the replay time). The spec chain uses them."
+      },
+      "ts_d_k": {
+        "asserts": "31 lemmas, k = 0..30: the same one-row step for ibex64, Ibex's four-step (ALBL, ALBH, AHBL, AHBH) 64-bit product with 17×17 products as row sums, in MULHSU's signed mode; rs2x is rs2 zero-extended to 64 bits.",
+        "why": "With ts_s_k it lets ts_c_lo advance by one row: both sides grow by the same term. It stops below bit 31, the sign bit of rs1, which ts_sg2 handles."
+      },
+      "TS": {
+        "asserts": "In every cycle the checker's spec result (insn_spec.result, the upper word of the 64-bit product of the extended rs1, rs2) equals the upper word of ibex64(rs1, rs2), Ibex's four-step recipe on row sums.",
+        "why": "The only constraint on the spec result once it is cut: the target then compares two adder-only expressions. Proven on the uncut design."
+      },
+      "k_mulh": {
+        "asserts": "The multiplier's fourth state AHBH is reached only when multdiv_operator is MULH.",
+        "why": "In AHBH the recorded steps therefore follow the MULH recipe. Assumed by the AHBH members of o_s and r_s and by v_ops."
+      },
+      "t_s": {
+        "asserts": "3 lemmas, one per state ALBH, AHBL, AHBH: one cycle earlier (observer delay registers) the multiplier was in the preceding state and enabled, and its operator input then equals the current multdiv_operator.",
+        "why": "FSM timeline: says which multiply step the values recorded one cycle ago belong to. o_s, r_s, v_ops and v_res build on it."
+      },
+      "o_s": {
+        "asserts": "3 lemmas, for states ALBH, AHBL (MULH only), AHBH: the multiplier inputs op_a, op_b recorded 1..3 cycles ago are the halves of rvfi_rs1/rs2_data_q that the earlier steps use; high halves get the sign bit if signed.",
+        "why": "Identifies every earlier step's inputs with the RVFI source data, each state assuming the previous one; v_ops turns the last into a statement at the retirement cycle."
+      },
+      "r_s": {
+        "asserts": "3 lemmas, for states ALBH, AHBL (MULH only), AHBH: imd_val_q[0] is the low 34 bits of the output recorded one cycle ago; each recorded accum is the slice of the previous step's output the recipe carries (0 for ALBL).",
+        "why": "Tracks where each step's result is stored and what is accumulated, each state assuming the previous one; v_res uses the last to express rd_wdata by recorded outputs."
+      },
+      "v_ops": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the inputs op_a, op_b of 4..1 cycles ago are the halves of the checker's rs1, rs2 for ALBL … AHBH (high rs1 sign-, high rs2 zero-extended); operator MULH.",
+        "why": "Moves the operand facts to the cycle the checker looks at; every bridge lemma assumes it. It holds without check, which makes it stronger than the target needs."
+      },
+      "v_res": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata is mac_res_signed[31:0] one cycle ago (0 for rd = x0); each recorded accum is the slice carried from the output before (0 for ALBL, sign-extended for AHBH).",
+        "why": "Expresses the retired value by the recorded multiplier outputs. asm combines it with rt_j and the bridges."
+      },
+      "asm": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata equals the upper word of Ibex's MULH recipe evaluated on the checker-side row sums of rs1, rs2 (the observer wire mulh_asm), or 0 when rd is x0.",
+        "why": "Joins the core side: v_res gives rd_wdata from recorded outputs, rt_j opens them into row sums, and the last rows of b4_k … b1_k replace those by checker-side row sums."
+      },
+      "asm_ts": {
+        "asserts": "The observer wire mulh_asm (the MULH recipe on unrolled row sums of the checker's operand halves) equals the upper word of ibex64(rs1, rs2), the same recipe written as a function.",
+        "why": "A combinational link between the form asm ends with and the form TS ends with; the target needs the two to meet."
+      },
+      "target": {
+        "asserts": "riscv-formal insn check for MULHSU, _assert_15: under check, when the retired instruction has no fault (bad pc, PMA or memory access fault) and the spec does not trap, spec_rd_wdata equals rd_wdata.",
+        "why": "Plain Jasper timed out at 900 s: the solver must equate Ibex's 17×17 multiply-accumulate steps with the spec's 64-bit multiplier. Here it follows from TS, asm and asm_ts."
+      },
+      "b4_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of low rs1 × low rs2 and of the ALBL inputs, 4 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b3_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of low rs1 × high rs2 and of the ALBH inputs, 3 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b2_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of high rs1 (signed) × low rs2 and of the AHBL inputs, 2 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b1_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of high rs1 (signed) × high rs2 and of the AHBH inputs, 1 cycle ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "ts_c_lo": {
+        "asserts": "31 lemmas, k = 1..31: Jasper's 64-bit product of the low k bits of rs1x with rs2x (the 64-bit extended rs1, rs2) equals ibex64, Ibex's four-step product written with row sums, of rs1's low k bits and rs2.",
+        "why": "The induction over the low 31 bits of rs1: member k assumes member k−1 and the row steps ts_s_k, ts_d_k. ts_c_hi continues it above the sign bit."
+      },
+      "ts_c_hi": {
+        "asserts": "33 lemmas, k = 32..64: the product of rs1x's low k bits with rs2x (the 64-bit extended rs1, rs2) is ibex64, Ibex's four-step product, of rs1 without bit 31 and rs2, plus the rows rs1x[i]·(rs2x ≪ i) for i = 31..k−1.",
+        "why": "For a signed rs1 the spec chain must cover all 64 bits of the extended operand. Each member assumes the previous one and a step of ts_s_k; the last (k = 64) is the full spec product, used by TS."
+      },
+      "ts_e_k": {
+        "asserts": "33 lemmas, k = 32..64: the rows rs1x[i]·(rs2x ≪ i) for i = 31..k−1 (rs1x, rs2x: 64-bit extended rs1, rs2) add up to rs1[31]·((rs2x ≪ k) − (rs2x ≪ 31)); at k = 64 only −rs1[31]·(rs2x ≪ 31) remains.",
+        "why": "A telescoping chain (each member assumes the previous one) that collapses the sign-extension rows. The sign correction as a single lemma stayed undetermined, so it was split into this chain and ts_sg2."
+      },
+      "ts_sg2": {
+        "asserts": "ibex64, Ibex's four-step product, of the full rs1 equals that of rs1 with bit 31 cleared minus rs1[31]·(rs2x ≪ 31), rs2x being the 64-bit extended rs2: one step on the recipe side for the sign bit of rs1.",
+        "why": "The recipe-side half of the split sign correction; with the last member of ts_e_k it gives ts_sig."
+      },
+      "ts_sig": {
+        "asserts": "The end of the spec chain, ibex64 (Ibex's four-step product) of rs1 without bit 31 and rs2 plus the rows 31..63 of the 64-bit extended operands rs1x × rs2x, equals ibex64(rs1, rs2).",
+        "why": "Closes the chain for a signed rs1: with the last member of ts_c_hi it shows the spec's 64-bit product is ibex64(rs1, rs2), which TS states. Proved in one piece it stayed undetermined."
+      }
+    }
+  },
+  "ibex_insn_mulhu": {
+    "title": "insn_mulhu",
+    "outline": [
+      "Plain Jasper cannot equate Ibex's four 17×17 multiply-accumulate steps with the checker's 64-bit product; no engine proves even a plain multiplier identity.",
+      "The key idea is to rewrite each multiplier as a sum of partial-product rows, one bit of the first operand at a time, so the solver only ever has to match single adders.",
+      "Before any cut, `ts_s_k`, `ts_d_k`, `ts_c_k`, `ts_eq` give `TS` (spec result = Ibex's recipe on row sums) and `tr_s_k`, `tr_c_k` give `TR` (core multiplier = a row sum).",
+      "Both multipliers are then cut and constrained only by `TS` and `TR`; `rt_j` moves `TR` onto delay registers that record every multiply step.",
+      "Control lemmas (`k_busy`, `k_mulh`, `h_all`, `k_stab`) and the per-state lemmas `t_s`, `o_s`, `r_s` up to `v_ops`, `v_res` tie the recorded steps to the retiring instruction.",
+      "The bridges `b4_k`, `b3_k`, `b2_k`, `b1_k` equate checker-side and recorded row sums row by row, `asm` assembles rd_wdata, and `target` follows from `TS`, `asm` and `asm_ts`."
+    ],
+    "labels": {
+      "k_exec": "instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ (mult_en_dec ∨ div_en_dec) → instr_executing",
+      "k_stab": "busy → multdiv_operand_a_ex, multdiv_operand_b_ex == rvfi_rs1_data_q, rvfi_rs2_data_q",
+      "tr_s_k": "k = 0..16: (op_a mod 2^(k+1))·op_b == (op_a mod 2^k)·op_b ± op_a[k]·(op_b ≪ k)",
+      "tr_c_k": "k = 1..17: (op_a mod 2^k)·op_b == sum of the first k rows op_a[i]·(op_b ≪ i)",
+      "TR": "mac_res_signed == row sum of op_a × op_b + accum",
+      "k_busy": "mult_state_q ≠ ALBL → instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ mult_en_dec",
+      "k_first": "mult_state_q == ALBL ∧ mult_en_internal → id_fsm_q == FIRST_CYCLE ∧ rf_ren_a ∧ rf_ren_b",
+      "h_all": "busy → instruction, rf_raddr_a/b, multdiv operands stable ∧ no rf write, rf_ren last cycle",
+      "target": "check ∧ ¬fault ∧ ¬spec_trap → spec_rd_wdata == rd_wdata",
+      "ts_s_k": "k = 0..31: (rs1x mod 2^(k+1))·rs2x == (rs1x mod 2^k)·rs2x + rs1x[k]·(rs2x ≪ k)",
+      "ts_d_k": "k = 0..31: ibex64(rs1 mod 2^(k+1), rs2) == ibex64(rs1 mod 2^k, rs2) + rs1[k]·(rs2x ≪ k)",
+      "TS": "insn_spec.result == ibex64(rs1, rs2)[63:32]",
+      "k_mulh": "mult_state_q == AHBH → multdiv_operator == MULH",
+      "t_s": "in ALBH, AHBL, AHBH: one cycle ago the state before, mult_en_internal, the same operator",
+      "o_s": "in ALBH, AHBL (MULH), AHBH: past op_a, op_b == earlier steps' halves of rvfi_rs*_data_q",
+      "r_s": "in ALBH, AHBL (MULH), AHBH: imd_val_q[0] == $past(mac_res_signed)[33:0], accum as carried",
+      "v_ops": "ret → 4..1 cycles ago op_a, op_b == halves of rs1, rs2 for ALBL … AHBH; operator MULH",
+      "v_res": "ret → rd_wdata == (rd ≠ 0 ? $past(mac_res_signed)[31:0] : 0) ∧ past accum as carried",
+      "rt_j": "j = 1..4: $past(mac_res_signed, j) == row sum of $past(op_a × op_b, j) + $past(accum, j)",
+      "asm": "ret → rd_wdata == (rd ≠ 0 ? MULH recipe on the checker-side row sums : 0)",
+      "asm_ts": "MULH recipe on the checker-side row sums == ibex64(rs1, rs2)[63:32]",
+      "b4_k": "k = 1..17: ret → rows_k(low rs1, low rs2) == rows_k($past(op_a, 4), $past(op_b, 4))",
+      "b3_k": "k = 1..17: ret → rows_k(low rs1, high rs2) == rows_k($past(op_a, 3), $past(op_b, 3))",
+      "b2_k": "k = 1..17: ret → rows_k(high rs1, low rs2) == rows_k($past(op_a, 2), $past(op_b, 2))",
+      "b1_k": "k = 1..17: ret → rows_k(high rs1, high rs2) == rows_k($past(op_a, 1), $past(op_b, 1))",
+      "ts_c_k": "k = 1..32: (rs1x mod 2^k)·rs2x == ibex64(rs1 mod 2^k, rs2)",
+      "ts_eq": "ibex64(rs1 mod 2^32, rs2) == ibex64(rs1, rs2)"
+    },
+    "explanations": {
+      "k_exec": {
+        "asserts": "A valid multiply or divide instruction in ID, with the ID FSM in its MULTI_CYCLE phase, is executing (instr_executing is high).",
+        "why": "A control lemma for the FSM timeline: assumed by the timeline lemmas (t_s) and by v_ops, v_res."
+      },
+      "k_stab": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): the operands multdiv_operand_a_ex and multdiv_operand_b_ex equal the RVFI source values rvfi_rs1_data_q and rvfi_rs2_data_q.",
+        "why": "Operand stability: the checker sees the operands only through RVFI, and this ties the multiplier's inputs to them in every cycle of the operation. Used by o_s and v_ops."
+      },
+      "tr_s_k": {
+        "asserts": "17 lemmas, k = 0..16 (op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}): the signed product of op_a's low k+1 bits with op_b is that of its low k bits plus row k (minus for the sign row, k = 16).",
+        "why": "One-row steps over the first operand are easy for SAT, the whole product is not. tr_c_k chains them to turn the core's 17×17 multiplier into a sum of rows."
+      },
+      "tr_c_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of the low k bits of op_a with op_b (the 17-bit signed multiplier inputs) is the sum of the first k partial-product rows op_a[i]·(op_b ≪ i), the sign row (i = 16) subtracted.",
+        "why": "The induction over the bits of op_a: member k assumes member k−1 and one step of tr_s_k. The last member (k = 17) is the full multiplier and gives TR."
+      },
+      "TR": {
+        "asserts": "In every cycle the multiply-accumulate output mac_res_signed is the row sum Σ op_a[i]·(op_b ≪ i) (sign row subtracted) plus the sign-extended accum; op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}.",
+        "why": "The only constraint on mac_res_signed once it is cut: rt_j assumes it, so later lemmas see single adders instead of a multiplier. Proven on the uncut design."
+      },
+      "k_busy": {
+        "asserts": "Whenever the multiplier FSM is past its first state ALBL, a valid multiply instruction sits in ID and the ID FSM is in its MULTI_CYCLE phase.",
+        "why": "Ties the multiplier FSM to the instruction in ID. Assumed by the timeline and operand lemmas (t_s, o_s) and by v_ops, v_res."
+      },
+      "k_first": {
+        "asserts": "When the multiplier is in its first state ALBL and enabled (mult_en_internal), the ID FSM is in FIRST_CYCLE and both register-file read enables are high.",
+        "why": "Assumed by the operand lemma for state ALBH (o_s), which identifies the first step's inputs with the RVFI source data."
+      },
+      "h_all": {
+        "asserts": "6 hold lemmas (h_ins, h_rf, h_raddr, h_ren, h_opst, h_prevm). While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): instruction, rf read addresses, operands stable; a cycle earlier no rf write, read enables high.",
+        "why": "Operand stability: k_stab derives from them that the operands equal the RVFI source data; h_ins is also assumed by the per-state lemmas and by v_ops, v_res."
+      },
+      "rt_j": {
+        "asserts": "4 lemmas, j = 1..4: mac_res_signed recorded j cycles ago by the observer's delay registers is the row sum of the multiplier inputs op_a, op_b recorded j cycles ago plus the accum recorded then (TR, delayed).",
+        "why": "Re-matching a multiplier across cycles is hard for SAT, but one delay stage is structural: PRE proves each from the previous. asm uses them to open the recorded outputs into row sums."
+      },
+      "ts_s_k": {
+        "asserts": "32 lemmas, k = 0..31 (rs1x, rs2x = the checker's rs1, rs2 zero-extended to 64 bits): Jasper's 64-bit product of rs1x's low k+1 bits with rs2x is that of its low k bits plus rs1x[k]·(rs2x ≪ k).",
+        "why": "No Jasper engine proves the plain product identity, but one-row steps over the first operand are SAT-easy (minutes each at 64 bits; k = 3..16 dominate the replay time). The spec chain uses them."
+      },
+      "ts_d_k": {
+        "asserts": "32 lemmas, k = 0..31: the same one-row step for ibex64, Ibex's four-step (ALBL, ALBH, AHBL, AHBH) 64-bit product with 17×17 products as row sums, in MULHU's signed mode; rs2x is rs2 zero-extended to 64 bits.",
+        "why": "With ts_s_k it lets ts_c_k advance by one row: both sides grow by the same term."
+      },
+      "TS": {
+        "asserts": "In every cycle the checker's spec result (insn_spec.result, the upper word of the 64-bit product of the extended rs1, rs2) equals the upper word of ibex64(rs1, rs2), Ibex's four-step recipe on row sums.",
+        "why": "The only constraint on the spec result once it is cut: the target then compares two adder-only expressions. Proven on the uncut design."
+      },
+      "k_mulh": {
+        "asserts": "The multiplier's fourth state AHBH is reached only when multdiv_operator is MULH.",
+        "why": "In AHBH the recorded steps therefore follow the MULH recipe. Assumed by the AHBH members of o_s and r_s and by v_ops."
+      },
+      "t_s": {
+        "asserts": "3 lemmas, one per state ALBH, AHBL, AHBH: one cycle earlier (observer delay registers) the multiplier was in the preceding state and enabled, and its operator input then equals the current multdiv_operator.",
+        "why": "FSM timeline: says which multiply step the values recorded one cycle ago belong to. o_s, r_s, v_ops and v_res build on it."
+      },
+      "o_s": {
+        "asserts": "3 lemmas, for states ALBH, AHBL (MULH only), AHBH: the multiplier inputs op_a, op_b recorded 1..3 cycles ago are the halves of rvfi_rs1/rs2_data_q that the earlier steps use; high halves get the sign bit if signed.",
+        "why": "Identifies every earlier step's inputs with the RVFI source data, each state assuming the previous one; v_ops turns the last into a statement at the retirement cycle."
+      },
+      "r_s": {
+        "asserts": "3 lemmas, for states ALBH, AHBL (MULH only), AHBH: imd_val_q[0] is the low 34 bits of the output recorded one cycle ago; each recorded accum is the slice of the previous step's output the recipe carries (0 for ALBL).",
+        "why": "Tracks where each step's result is stored and what is accumulated, each state assuming the previous one; v_res uses the last to express rd_wdata by recorded outputs."
+      },
+      "v_ops": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the inputs op_a, op_b of 4..1 cycles ago are the halves of the checker's rs1, rs2 for ALBL … AHBH (high rs1 zero-, high rs2 zero-extended); operator MULH.",
+        "why": "Moves the operand facts to the cycle the checker looks at; every bridge lemma assumes it. It holds without check, which makes it stronger than the target needs."
+      },
+      "v_res": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata is mac_res_signed[31:0] one cycle ago (0 for rd = x0); each recorded accum is the slice carried from the output before (0 for ALBL, zero-extended for AHBH).",
+        "why": "Expresses the retired value by the recorded multiplier outputs. asm combines it with rt_j and the bridges."
+      },
+      "asm": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata equals the upper word of Ibex's MULH recipe evaluated on the checker-side row sums of rs1, rs2 (the observer wire mulh_asm), or 0 when rd is x0.",
+        "why": "Joins the core side: v_res gives rd_wdata from recorded outputs, rt_j opens them into row sums, and the last rows of b4_k … b1_k replace those by checker-side row sums."
+      },
+      "asm_ts": {
+        "asserts": "The observer wire mulh_asm (the MULH recipe on unrolled row sums of the checker's operand halves) equals the upper word of ibex64(rs1, rs2), the same recipe written as a function.",
+        "why": "A combinational link between the form asm ends with and the form TS ends with; the target needs the two to meet."
+      },
+      "target": {
+        "asserts": "riscv-formal insn check for MULHU, _assert_15: under check, when the retired instruction has no fault (bad pc, PMA or memory access fault) and the spec does not trap, spec_rd_wdata equals rd_wdata.",
+        "why": "Plain Jasper timed out at 900 s: the solver must equate Ibex's 17×17 multiply-accumulate steps with the spec's 64-bit multiplier. Here it follows from TS, asm and asm_ts."
+      },
+      "b4_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of low rs1 × low rs2 and of the ALBL inputs, 4 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b3_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of low rs1 × high rs2 and of the ALBH inputs, 3 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b2_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of high rs1 × low rs2 and of the AHBL inputs, 2 cycles ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b1_k": {
+        "asserts": "17 lemmas, k = 1..17. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the first k partial-product rows (rows_k) of high rs1 × high rs2 and of the AHBH inputs, 1 cycle ago, have the same sum.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v_ops and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "ts_c_k": {
+        "asserts": "32 lemmas, k = 1..32: Jasper's 64-bit product of the low k bits of rs1x with rs2x (the zero-extended rs1, rs2) equals ibex64, Ibex's four-step product written with row sums, of rs1's low k bits and rs2.",
+        "why": "The induction over the bits of rs1: member k assumes member k−1 and the two row steps ts_s_k, ts_d_k. The last member (k = 32) is the full spec product, used by TS."
+      },
+      "ts_eq": {
+        "asserts": "ibex64, Ibex's four-step product on row sums, applied to rs1 masked with all 32 bits set equals the one applied to rs1 itself (the mask changes nothing).",
+        "why": "The chain ts_c_k ends with the masked form of the recipe, TS is stated with the unmasked one; this lemma connects them."
+      }
+    }
+  },
+  "ibex_insn_divu": {
+    "title": "insn_divu",
+    "outline": [
+      "Plain Jasper stalls at the first result check: it cannot equate Ibex's 32-step restoring divider with the checker's / operator.",
+      "Jasper's divider has a prefix structure, so `sp_c_k` matches it to a step-by-step model of Ibex's divider one quotient bit at a time; this gives `TS`, and the spec result is cut.",
+      "Control lemmas (`k_busyd`, `k_exec`, `h_ins`, `h_opst`, `k_stab`) tie the divider FSM to the instruction in ID and keep its operands equal to the RVFI source data.",
+      "`d_absb` and `d_c_k` show that at each counter value the divider registers equal the model on delayed operands; `rt_k` retimes the model so each step is one subtract-compare.",
+      "`d_cs`, `d_fin`, `d_fz`, `d_fpath` carry the result to the FINISH state and `v_path`, `v_op`, `v_full`, `v_zero` to the retirement cycle, with division by zero as a separate path.",
+      "The bridge `b_k` equates the model on the checker's operands with the model on the delayed operands step by step, `asm` gives rd_wdata, and `target` follows from `TS` and `asm`."
+    ],
+    "labels": {
+      "k_exec": "instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ (mult_en_dec ∨ div_en_dec) → instr_executing",
+      "k_stab": "busy → multdiv_operand_a_ex, multdiv_operand_b_ex == rvfi_rs1_data_q, rvfi_rs2_data_q",
+      "h_ins": "instr_valid_id ∧ id_fsm_q == MULTI_CYCLE → $past(instr_valid_id) ∧ $stable(instr_rdata_id)",
+      "h_rf": "busy → ¬$past(rf_we_wb)",
+      "h_raddr": "busy → $stable(rf_raddr_a) ∧ $stable(rf_raddr_b)",
+      "h_ren": "busy → $past(rf_ren_a ∧ rf_ren_b) ∧ $past(instr_valid_id)",
+      "h_opst": "busy → $stable(multdiv_operand_a_ex) ∧ $stable(multdiv_operand_b_ex)",
+      "h_prevm": "busy → $past(mult_en_dec ∨ div_en_dec) ∧ $past(MULTI_CYCLE ∨ instr_first_cycle_id)",
+      "sp_c_k": "c = 31..0: rs2 ≠ 0 → (rs1 ≫ c) / rs2 and % rs2 == model quotient ≫ c, remainder at step c",
+      "TS": "insn_spec.result == (rs2 == 0 ? 0xffffffff : model quotient on rs1, rs2)",
+      "k_busyd": "md_state_q ≠ MD_IDLE → instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ div_en_dec",
+      "d_absb": "md_state_q == MD_ABS_B → op_numerator_q == |rs1| ∧ op_quotient_q == 0 ∧ $past(MD_ABS_A)",
+      "d_c_k": "c = 31..0: MD_COMP ∧ div_counter_q == c → imd_val_q[0], op_quotient_q == model at step c",
+      "rt_k": "k = 0..31: $past(model after k steps, operands k cycles old) == same, operands k+1 old",
+      "rt_f32": "$past(model result on operands 32 cycles old) == model result on operands 33 cycles old",
+      "rt_f33": "$past(model result on operands 33 cycles old) == model result on operands 34 cycles old",
+      "d_cs": "MD_CHANGE_SIGN ∧ DIVU → imd_val_q[0] == model quotient on operands 32 cycles old",
+      "d_fin": "MD_FINISH after MD_CHANGE_SIGN ∧ DIVU → imd_val_q[0] == model quotient, operands 33 old",
+      "d_fz": "MD_FINISH after MD_IDLE ∧ DIVU → rvfi_rs2_data_q == 0 ∧ imd_val_q[0] == 0xffffffff",
+      "d_fpath": "md_state_q == MD_FINISH → $past(md_state_q) ∈ {MD_CHANGE_SIGN, MD_IDLE}",
+      "v_path": "ret → $past(md_state_q) == MD_FINISH ∧ $past(md_state_q, 2) ∈ {MD_CHANGE_SIGN, MD_IDLE}",
+      "v_op": "ret → $past(DIVU) ∧ rd_wdata == (rd ≠ 0 ? $past(imd_val_q[0]) : 0)",
+      "v_full": "ret via CHANGE_SIGN → rd_wdata == (rd ≠ 0 ? model quotient, operands 34 cycles old : 0)",
+      "v_zero": "ret via IDLE → rs2 == 0 ∧ rd_wdata == (rd ≠ 0 ? 0xffffffff : 0)",
+      "b_k": "c = 31..0: ret via CHANGE_SIGN → model step c on rs1, rs2 == on operands 34 cycles old",
+      "asm": "ret → rd_wdata == (rd ≠ 0 ? (rs2 == 0 ? 0xffffffff : model quotient on rs1, rs2) : 0)",
+      "target": "check ∧ ¬fault ∧ ¬spec_trap → spec_rd_wdata == rd_wdata"
+    },
+    "explanations": {
+      "k_exec": {
+        "asserts": "A valid multiply or divide instruction in ID, with the ID FSM in its MULTI_CYCLE phase, is executing (instr_executing is high).",
+        "why": "A control lemma for the FSM timeline: assumed by d_absb, d_c_k, d_cs, d_fin, d_fz, d_fpath and the retirement lemmas v_*."
+      },
+      "k_stab": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): the operands multdiv_operand_a_ex and multdiv_operand_b_ex equal the RVFI source values rvfi_rs1_data_q and rvfi_rs2_data_q.",
+        "why": "Operand stability: the checker sees the operands only through RVFI, and this ties the divider's inputs to them in every cycle of the operation. Used by the divider state lemmas d_* and by v_full, v_zero."
+      },
+      "h_ins": {
+        "asserts": "A valid instruction in ID with the ID FSM in MULTI_CYCLE was already valid in ID one cycle earlier, with the same instruction word.",
+        "why": "The instruction does not change during a multi-cycle operation. Assumed by h_raddr, h_ren, h_prevm, by the divider state lemmas d_* and by the retirement lemmas v_*."
+      },
+      "h_rf": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): there was no register-file write from writeback (rf_we_wb) in the previous cycle.",
+        "why": "Assumed by h_opst: with unchanged read addresses (h_raddr) and no write, the operands read from the register file stay the same."
+      },
+      "h_raddr": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): the register-file read addresses rf_raddr_a and rf_raddr_b are unchanged since the previous cycle.",
+        "why": "Follows from the stable instruction word (h_ins); h_opst assumes it for operand stability."
+      },
+      "h_ren": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): one cycle earlier both register-file read enables were high and the instruction in ID was valid.",
+        "why": "Assumed by k_stab, which equates the divider's operands with the RVFI source data."
+      },
+      "h_opst": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): multdiv_operand_a_ex and multdiv_operand_b_ex are unchanged since the previous cycle.",
+        "why": "Operand stability, from h_raddr and h_rf. k_stab assumes it to keep the operands equal to the RVFI source data over the whole operation."
+      },
+      "h_prevm": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): one cycle earlier the instruction was already a mul/div and the ID FSM was in MULTI_CYCLE or the instruction was in its first cycle.",
+        "why": "Assumed by k_stab, together with h_opst and h_ren."
+      },
+      "sp_c_k": {
+        "asserts": "32 lemmas, c = 31..0, for rs2 ≠ 0 (rs1, rs2: the checker's operands): Jasper's (rs1 ≫ c) / rs2 and (rs1 ≫ c) % rs2 are quotient bits 31..c and the remainder after step c of the model, Ibex's restoring divider unrolled.",
+        "why": "Jasper's / and % have a prefix structure: the result for shift c follows from shift c+1 in milliseconds. Each member assumes the previous one; the last (c = 0) is the full division, used by TS."
+      },
+      "TS": {
+        "asserts": "In every cycle the checker's spec result (rs2 == 0 ? all ones : rs1 / rs2) is all ones for rs2 = 0 and otherwise the quotient of the model (Ibex's restoring divider unrolled in the observer) after 32 steps on rs1, rs2.",
+        "why": "The only constraint on the spec result once it is cut: the target then needs no divider. Proven on the uncut design from the last member of sp_c_k."
+      },
+      "k_busyd": {
+        "asserts": "Whenever the divider FSM is not in MD_IDLE, a valid divide instruction sits in ID and the ID FSM is in its MULTI_CYCLE phase.",
+        "why": "Ties the divider FSM to the instruction in ID. Assumed by d_absb, d_c_k, d_cs, d_fin, d_fz, d_fpath and the retirement lemmas v_*."
+      },
+      "d_absb": {
+        "asserts": "In MD_ABS_B the numerator register holds |rs1|, i.e. rvfi_rs1_data_q negated only if the signed mode marks it signed and it is negative; the quotient register is 0 and the previous state was MD_ABS_A.",
+        "why": "Base case of the per-counter chain: the first member of d_c_k (counter 31) assumes it."
+      },
+      "d_c_k": {
+        "asserts": "32 lemmas, c = 31..0. In MD_COMP (MD_LAST for c = 0) at div_counter_q = c: imd_val_q[0], op_quotient_q are the unrolled Ibex-divider model's compare value and quotient after 31−c steps on the operands of 31−c cycles ago.",
+        "why": "One invariant per counter value, so each step is a single subtract-compare match: member c assumes member c+1 and one retiming lemma of rt_k. d_cs continues from the last member."
+      },
+      "rt_k": {
+        "asserts": "32 lemmas, k = 0..31: compare value and quotient of the unrolled Ibex-divider model after k steps on the divider operands of k cycles ago, delayed by one cycle, equal the same values on the operands of k+1 cycles ago.",
+        "why": "Retiming: one delay stage is structural, and PRE proves each lemma when it is proved alone (in one batch they fall to SAT and blow up). d_c_k uses one per counter step, d_cs the last."
+      },
+      "rt_f32": {
+        "asserts": "The final quotient and remainder of the model (Ibex's restoring divider unrolled in the observer) on the divider operands of 32 cycles ago, delayed by one cycle, equal those on the operands of 33 cycles ago.",
+        "why": "Retiming step (proved by PRE) that d_fin uses to move the result from the MD_CHANGE_SIGN cycle to MD_FINISH."
+      },
+      "rt_f33": {
+        "asserts": "The final quotient and remainder of the model (Ibex's restoring divider unrolled in the observer) on the divider operands of 33 cycles ago, delayed by one cycle, equal those on the operands of 34 cycles ago.",
+        "why": "Retiming step (proved by PRE) that v_full uses to move the result from MD_FINISH to the retirement cycle."
+      },
+      "d_cs": {
+        "asserts": "In MD_CHANGE_SIGN for a DIVU (operator DIV, signed mode 00): imd_val_q[0][31:0] is the final quotient of the model (Ibex's divider unrolled) on the numerator, denominator of 32 cycles ago, which equal the current ones.",
+        "why": "End of the compare loop: assumes the last member of d_c_k and of rt_k. The lemma needs the operator condition to hold. d_fin continues from it."
+      },
+      "d_fin": {
+        "asserts": "In MD_FINISH after MD_CHANGE_SIGN, for a DIVU (operator DIV, signed mode 00): imd_val_q[0][31:0] is the final quotient of the unrolled Ibex-divider model on the operands of 33 cycles ago, the RVFI source data.",
+        "why": "The result on the regular path, one cycle before retirement; v_full assumes it. Needs the operator condition, like d_cs."
+      },
+      "d_fz": {
+        "asserts": "In MD_FINISH entered directly from MD_IDLE, for a DIVU (operator DIV, signed mode 00): rvfi_rs2_data_q is 0 and imd_val_q[0][31:0] is all ones, the divide-by-zero result.",
+        "why": "The divide-by-zero shortcut skips the compare loop, so it gets its own lemma; v_zero assumes it."
+      },
+      "d_fpath": {
+        "asserts": "MD_FINISH is entered only from MD_CHANGE_SIGN (the regular path) or from MD_IDLE (the divide-by-zero shortcut).",
+        "why": "Lets v_path split the retirement into exactly these two cases."
+      },
+      "v_path": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the divider was in MD_FINISH one cycle ago and in MD_CHANGE_SIGN or MD_IDLE two cycles ago ($past = the observer's delay registers of md_state_q).",
+        "why": "The case split at the cycle the checker looks at: v_full and b_k handle the regular path, v_zero the shortcut, and asm joins them."
+      },
+      "v_op": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): one cycle ago the operator was DIV with signed mode 00 (DIVU), and rd_wdata is the imd_val_q[0][31:0] recorded one cycle ago, or 0 for rd = x0.",
+        "why": "Connects the retired value to the divider's result register and supplies the operator condition of d_fin and d_fz. v_full and v_zero assume it."
+      },
+      "v_full": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault), MD_CHANGE_SIGN 2 cycles ago: rd_wdata is the unrolled Ibex-divider model's final quotient on the operands of 34 cycles ago (0 for rd = x0), i.e. the checker's rs1, rs2.",
+        "why": "The retired value as the model on delayed operands that equal the checker's; b_k then carries the model over to rs1, rs2 themselves, and asm uses both."
+      },
+      "v_zero": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault) with MD_IDLE two cycles ago (the shortcut path): the checker's rs2 is 0 and rd_wdata is all ones, the spec's divide-by-zero result, or 0 for rd = x0.",
+        "why": "Covers division by zero, where the core never runs the compare loop; asm joins it with the regular path."
+      },
+      "b_k": {
+        "asserts": "32 lemmas, c = 31..0. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault), MD_CHANGE_SIGN 2 cycles ago: step c of the unrolled Ibex-divider model is the same on the checker's rs1, rs2 as on the operands of 34 cycles ago.",
+        "why": "Re-matching a big arithmetic block in one go is hard for SAT, a single step is easy: each member assumes v_full and the previous step. asm uses the last member (c = 0), the final result."
+      },
+      "asm": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata is all ones if rs2 = 0 and otherwise the final quotient of the model (Ibex's divider unrolled) on the checker's rs1, rs2, or 0 when rd is x0.",
+        "why": "Joins the two paths (v_full with the last member of b_k, and v_zero) into the core-side half of the target; TS gives the same expression for the spec result."
+      },
+      "target": {
+        "asserts": "riscv-formal insn check for DIVU, _assert_15: under check, when the retired instruction has no fault (bad pc, PMA or memory access fault) and the spec does not trap, spec_rd_wdata equals rd_wdata.",
+        "why": "Plain Jasper timed out at 900 s: its BMC stalls at the first result check of a divide (depth 42), where it must equate Ibex's long division with the spec's /. Here it follows from TS and asm."
+      }
+    }
+  },
+  "ibex_insn_remu": {
+    "title": "insn_remu",
+    "outline": [
+      "Plain Jasper stalls at the first result check: it cannot equate Ibex's 32-step restoring divider with the checker's % operator.",
+      "Jasper's divider has a prefix structure, so `sp_c_k` matches it to a step-by-step model of Ibex's divider one quotient bit at a time; this gives `TS`, and the spec result is cut.",
+      "Control lemmas (`k_busyd`, `k_exec`, `h_ins`, `h_opst`, `k_stab`) tie the divider FSM to the instruction in ID and keep its operands equal to the RVFI source data.",
+      "`d_absb` and `d_c_k` show that at each counter value the divider registers equal the model on delayed operands; `rt_k` retimes the model so each step is one subtract-compare.",
+      "`d_cs`, `d_fin`, `d_fz`, `d_fpath` carry the result to the FINISH state and `v_path`, `v_op`, `v_full`, `v_zero` to the retirement cycle, with division by zero as a separate path.",
+      "The bridge `b_k` equates the model on the checker's operands with the model on the delayed operands step by step, `asm` gives rd_wdata, and `target` follows from `TS` and `asm`."
+    ],
+    "labels": {
+      "k_exec": "instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ (mult_en_dec ∨ div_en_dec) → instr_executing",
+      "k_stab": "busy → multdiv_operand_a_ex, multdiv_operand_b_ex == rvfi_rs1_data_q, rvfi_rs2_data_q",
+      "h_ins": "instr_valid_id ∧ id_fsm_q == MULTI_CYCLE → $past(instr_valid_id) ∧ $stable(instr_rdata_id)",
+      "h_rf": "busy → ¬$past(rf_we_wb)",
+      "h_raddr": "busy → $stable(rf_raddr_a) ∧ $stable(rf_raddr_b)",
+      "h_ren": "busy → $past(rf_ren_a ∧ rf_ren_b) ∧ $past(instr_valid_id)",
+      "h_opst": "busy → $stable(multdiv_operand_a_ex) ∧ $stable(multdiv_operand_b_ex)",
+      "h_prevm": "busy → $past(mult_en_dec ∨ div_en_dec) ∧ $past(MULTI_CYCLE ∨ instr_first_cycle_id)",
+      "sp_c_k": "c = 31..0: rs2 ≠ 0 → (rs1 ≫ c) / rs2 and % rs2 == model quotient ≫ c, remainder at step c",
+      "TS": "insn_spec.result == (rs2 == 0 ? rs1 : model remainder on rs1, rs2)",
+      "k_busyd": "md_state_q ≠ MD_IDLE → instr_valid_id ∧ id_fsm_q == MULTI_CYCLE ∧ div_en_dec",
+      "d_absb": "md_state_q == MD_ABS_B → op_numerator_q == |rs1| ∧ op_quotient_q == 0 ∧ $past(MD_ABS_A)",
+      "d_c_k": "c = 31..0: MD_COMP ∧ div_counter_q == c → imd_val_q[0], op_quotient_q == model at step c",
+      "rt_k": "k = 0..31: $past(model after k steps, operands k cycles old) == same, operands k+1 old",
+      "rt_f32": "$past(model result on operands 32 cycles old) == model result on operands 33 cycles old",
+      "rt_f33": "$past(model result on operands 33 cycles old) == model result on operands 34 cycles old",
+      "d_cs": "MD_CHANGE_SIGN ∧ REMU → imd_val_q[0] == model remainder on operands 32 cycles old",
+      "d_fin": "MD_FINISH after MD_CHANGE_SIGN ∧ REMU → imd_val_q[0] == model remainder, operands 33 old",
+      "d_fz": "MD_FINISH after MD_IDLE ∧ REMU → rvfi_rs2_data_q == 0 ∧ imd_val_q[0] == rvfi_rs1_data_q",
+      "d_fpath": "md_state_q == MD_FINISH → $past(md_state_q) ∈ {MD_CHANGE_SIGN, MD_IDLE}",
+      "v_path": "ret → $past(md_state_q) == MD_FINISH ∧ $past(md_state_q, 2) ∈ {MD_CHANGE_SIGN, MD_IDLE}",
+      "v_op": "ret → $past(REMU) ∧ rd_wdata == (rd ≠ 0 ? $past(imd_val_q[0]) : 0)",
+      "v_full": "ret via CHANGE_SIGN → rd_wdata == (rd ≠ 0 ? model remainder, operands 34 cycles old : 0)",
+      "v_zero": "ret via IDLE → rs2 == 0 ∧ rd_wdata == (rd ≠ 0 ? rs1 : 0)",
+      "b_k": "c = 31..0: ret via CHANGE_SIGN → model step c on rs1, rs2 == on operands 34 cycles old",
+      "asm": "ret → rd_wdata == (rd ≠ 0 ? (rs2 == 0 ? rs1 : model remainder on rs1, rs2) : 0)",
+      "target": "check ∧ ¬fault ∧ ¬spec_trap → spec_rd_wdata == rd_wdata"
+    },
+    "explanations": {
+      "k_exec": {
+        "asserts": "A valid multiply or divide instruction in ID, with the ID FSM in its MULTI_CYCLE phase, is executing (instr_executing is high).",
+        "why": "A control lemma for the FSM timeline: assumed by d_absb, d_c_k, d_cs, d_fin, d_fz, d_fpath and the retirement lemmas v_*."
+      },
+      "k_stab": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): the operands multdiv_operand_a_ex and multdiv_operand_b_ex equal the RVFI source values rvfi_rs1_data_q and rvfi_rs2_data_q.",
+        "why": "Operand stability: the checker sees the operands only through RVFI, and this ties the divider's inputs to them in every cycle of the operation. Used by the divider state lemmas d_* and by v_full, v_zero."
+      },
+      "h_ins": {
+        "asserts": "A valid instruction in ID with the ID FSM in MULTI_CYCLE was already valid in ID one cycle earlier, with the same instruction word.",
+        "why": "The instruction does not change during a multi-cycle operation. Assumed by h_raddr, h_ren, h_prevm, by the divider state lemmas d_* and by the retirement lemmas v_*."
+      },
+      "h_rf": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): there was no register-file write from writeback (rf_we_wb) in the previous cycle.",
+        "why": "Assumed by h_opst: with unchanged read addresses (h_raddr) and no write, the operands read from the register file stay the same."
+      },
+      "h_raddr": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): the register-file read addresses rf_raddr_a and rf_raddr_b are unchanged since the previous cycle.",
+        "why": "Follows from the stable instruction word (h_ins); h_opst assumes it for operand stability."
+      },
+      "h_ren": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): one cycle earlier both register-file read enables were high and the instruction in ID was valid.",
+        "why": "Assumed by k_stab, which equates the divider's operands with the RVFI source data."
+      },
+      "h_opst": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): multdiv_operand_a_ex and multdiv_operand_b_ex are unchanged since the previous cycle.",
+        "why": "Operand stability, from h_raddr and h_rf. k_stab assumes it to keep the operands equal to the RVFI source data over the whole operation."
+      },
+      "h_prevm": {
+        "asserts": "While busy (a valid mul/div in ID, id_fsm_q in MULTI_CYCLE): one cycle earlier the instruction was already a mul/div and the ID FSM was in MULTI_CYCLE or the instruction was in its first cycle.",
+        "why": "Assumed by k_stab, together with h_opst and h_ren."
+      },
+      "sp_c_k": {
+        "asserts": "32 lemmas, c = 31..0, for rs2 ≠ 0 (rs1, rs2: the checker's operands): Jasper's (rs1 ≫ c) / rs2 and (rs1 ≫ c) % rs2 are quotient bits 31..c and the remainder after step c of the model, Ibex's restoring divider unrolled.",
+        "why": "Jasper's / and % have a prefix structure: the result for shift c follows from shift c+1 in milliseconds. Each member assumes the previous one; the last (c = 0) is the full division, used by TS."
+      },
+      "TS": {
+        "asserts": "In every cycle the checker's spec result (rs2 == 0 ? rs1 : rs1 % rs2) is rs1 for rs2 = 0 and otherwise the remainder of the model (Ibex's restoring divider unrolled in the observer) after 32 steps on rs1, rs2.",
+        "why": "The only constraint on the spec result once it is cut: the target then needs no divider. Proven on the uncut design from the last member of sp_c_k."
+      },
+      "k_busyd": {
+        "asserts": "Whenever the divider FSM is not in MD_IDLE, a valid divide instruction sits in ID and the ID FSM is in its MULTI_CYCLE phase.",
+        "why": "Ties the divider FSM to the instruction in ID. Assumed by d_absb, d_c_k, d_cs, d_fin, d_fz, d_fpath and the retirement lemmas v_*."
+      },
+      "d_absb": {
+        "asserts": "In MD_ABS_B the numerator register holds |rs1|, i.e. rvfi_rs1_data_q negated only if the signed mode marks it signed and it is negative; the quotient register is 0 and the previous state was MD_ABS_A.",
+        "why": "Base case of the per-counter chain: the first member of d_c_k (counter 31) assumes it."
+      },
+      "d_c_k": {
+        "asserts": "32 lemmas, c = 31..0. In MD_COMP (MD_LAST for c = 0) at div_counter_q = c: imd_val_q[0], op_quotient_q are the unrolled Ibex-divider model's compare value and quotient after 31−c steps on the operands of 31−c cycles ago.",
+        "why": "One invariant per counter value, so each step is a single subtract-compare match: member c assumes member c+1 and one retiming lemma of rt_k. d_cs continues from the last member."
+      },
+      "rt_k": {
+        "asserts": "32 lemmas, k = 0..31: compare value and quotient of the unrolled Ibex-divider model after k steps on the divider operands of k cycles ago, delayed by one cycle, equal the same values on the operands of k+1 cycles ago.",
+        "why": "Retiming: one delay stage is structural, and PRE proves each lemma when it is proved alone (in one batch they fall to SAT and blow up). d_c_k uses one per counter step, d_cs the last."
+      },
+      "rt_f32": {
+        "asserts": "The final quotient and remainder of the model (Ibex's restoring divider unrolled in the observer) on the divider operands of 32 cycles ago, delayed by one cycle, equal those on the operands of 33 cycles ago.",
+        "why": "Retiming step (proved by PRE) that d_fin uses to move the result from the MD_CHANGE_SIGN cycle to MD_FINISH."
+      },
+      "rt_f33": {
+        "asserts": "The final quotient and remainder of the model (Ibex's restoring divider unrolled in the observer) on the divider operands of 33 cycles ago, delayed by one cycle, equal those on the operands of 34 cycles ago.",
+        "why": "Retiming step (proved by PRE) that v_full uses to move the result from MD_FINISH to the retirement cycle."
+      },
+      "d_cs": {
+        "asserts": "In MD_CHANGE_SIGN for a REMU (operator REM, signed mode 00): imd_val_q[0][31:0] is the final remainder of the model (Ibex's divider unrolled) on the numerator, denominator of 32 cycles ago, which equal the current ones.",
+        "why": "End of the compare loop: assumes the last member of d_c_k and of rt_k. The lemma needs the operator condition to hold. d_fin continues from it."
+      },
+      "d_fin": {
+        "asserts": "In MD_FINISH after MD_CHANGE_SIGN, for a REMU (operator REM, signed mode 00): imd_val_q[0][31:0] is the final remainder of the unrolled Ibex-divider model on the operands of 33 cycles ago, the RVFI source data.",
+        "why": "The result on the regular path, one cycle before retirement; v_full assumes it. Needs the operator condition, like d_cs."
+      },
+      "d_fz": {
+        "asserts": "In MD_FINISH entered directly from MD_IDLE, for a REMU (operator REM, signed mode 00): rvfi_rs2_data_q is 0 and imd_val_q[0][31:0] is rvfi_rs1_data_q, the divide-by-zero result.",
+        "why": "The divide-by-zero shortcut skips the compare loop, so it gets its own lemma; v_zero assumes it."
+      },
+      "d_fpath": {
+        "asserts": "MD_FINISH is entered only from MD_CHANGE_SIGN (the regular path) or from MD_IDLE (the divide-by-zero shortcut).",
+        "why": "Lets v_path split the retirement into exactly these two cases."
+      },
+      "v_path": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): the divider was in MD_FINISH one cycle ago and in MD_CHANGE_SIGN or MD_IDLE two cycles ago ($past = the observer's delay registers of md_state_q).",
+        "why": "The case split at the cycle the checker looks at: v_full and b_k handle the regular path, v_zero the shortcut, and asm joins them."
+      },
+      "v_op": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): one cycle ago the operator was REM with signed mode 00 (REMU), and rd_wdata is the imd_val_q[0][31:0] recorded one cycle ago, or 0 for rd = x0.",
+        "why": "Connects the retired value to the divider's result register and supplies the operator condition of d_fin and d_fz. v_full and v_zero assume it."
+      },
+      "v_full": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault), MD_CHANGE_SIGN 2 cycles ago: rd_wdata is the unrolled Ibex-divider model's final remainder on the operands of 34 cycles ago (0 for rd = x0), i.e. the checker's rs1, rs2.",
+        "why": "The retired value as the model on delayed operands that equal the checker's; b_k then carries the model over to rs1, rs2 themselves, and asm uses both."
+      },
+      "v_zero": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault) with MD_IDLE two cycles ago (the shortcut path): the checker's rs2 is 0 and rd_wdata is rs1, the spec's divide-by-zero result, or 0 for rd = x0.",
+        "why": "Covers division by zero, where the core never runs the compare loop; asm joins it with the regular path."
+      },
+      "b_k": {
+        "asserts": "32 lemmas, c = 31..0. At ret (valid ∧ spec_valid ∧ ¬mem_access_fault), MD_CHANGE_SIGN 2 cycles ago: step c of the unrolled Ibex-divider model is the same on the checker's rs1, rs2 as on the operands of 34 cycles ago.",
+        "why": "Re-matching a big arithmetic block in one go is hard for SAT, a single step is easy: each member assumes v_full and the previous step. asm uses the last member (c = 0), the final result."
+      },
+      "asm": {
+        "asserts": "At ret (valid ∧ spec_valid ∧ ¬mem_access_fault): rd_wdata is rs1 if rs2 = 0 and otherwise the final remainder of the model (Ibex's divider unrolled) on the checker's rs1, rs2, or 0 when rd is x0.",
+        "why": "Joins the two paths (v_full with the last member of b_k, and v_zero) into the core-side half of the target; TS gives the same expression for the spec result."
+      },
+      "target": {
+        "asserts": "riscv-formal insn check for REMU, _assert_15: under check, when the retired instruction has no fault (bad pc, PMA or memory access fault) and the spec does not trap, spec_rd_wdata equals rd_wdata.",
+        "why": "Plain Jasper timed out at 900 s: its BMC stalls at the first result check of a divide (depth 42), where it must equate Ibex's long division with the spec's %. Here it follows from TS and asm."
+      }
     }
   }
 }

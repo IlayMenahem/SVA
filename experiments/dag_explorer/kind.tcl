@@ -26,6 +26,20 @@ namespace eval jgu::kind {
     variable twin_suffix __twin
 }
 
+# The sweep adds assumptions of its own (the induction hypothesis) and proves nothing, so the
+# assume guard of jglib is switched off before the commands it traces are wrapped.
+if {[namespace exists ::jgu::guard]} {
+    foreach {jgu_kind_command jgu_kind_op jgu_kind_handler} {
+        prove enter on_prove_enter prove leave on_prove_leave
+        elaborate leave on_elaborate exit enter on_exit
+    } {
+        catch {::trace remove execution ::$jgu_kind_command $jgu_kind_op \
+            ::jgu::guard::$jgu_kind_handler}
+    }
+    unset jgu_kind_command jgu_kind_op jgu_kind_handler
+    proc jgu::setup_done {} {}
+}
+
 # Wrap the Jasper commands whose side effects the sweep must follow.
 foreach jgu_kind_command {assume elaborate} {
     if {[info commands ::jgu::kind::real_$jgu_kind_command] eq ""} {
@@ -40,9 +54,10 @@ proc assume {args} {
     return [::jgu::kind::real_assume {*}$args]
 }
 
-# A new elaboration discards the freed initial state.
+# A new elaboration discards the freed initial state and every lemma twin.
 proc elaborate {args} {
     set jgu::kind::freed 0
+    set jgu::kind::twin_on [dict create]
     return [::jgu::kind::real_elaborate {*}$args]
 }
 
