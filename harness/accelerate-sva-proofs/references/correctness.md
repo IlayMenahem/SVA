@@ -27,4 +27,4 @@ Check assumption consistency, antecedent reachability, and reset release: satisf
 
 Changes to RTL, premises, helpers, abstractions, or configuration invalidate affected evidence. Recheck dependent results in the final context; reuse cached results only with sufficient context validation and replayable dependencies.
 
-The validator checks bookkeeping and evidence integrity, not lemma truth, abstraction soundness, report interpretation, manifest completeness, or nonvacuity.
+The checker proves every node again with only its declared parents and the benchmark's assumes, and allows only over-approximating abstractions, so lemma truth and the DAG are checked. It does not check nonvacuity of the benchmark or how a report reads the result.

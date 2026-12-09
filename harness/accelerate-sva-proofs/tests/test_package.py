@@ -1,6 +1,5 @@
 """Check installable package references without external dependencies."""
 
-import json
 import re
 import unittest
 from pathlib import Path
@@ -17,11 +16,6 @@ class Package(unittest.TestCase):
                         self.assertTrue(
                             (document.parent / target.split("#")[0]).is_file()
                         )
-
-    def test_ledger_template_parses_without_replay(self):
-        ledger = json.loads((ROOT / "assets/proof-ledger.json").read_text())
-        self.assertEqual(ledger["schema_version"], 1)
-        self.assertNotIn("replay", ledger)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ Reduce total CPU time by composing three strategies:
 2. **Bottleneck identification:** Use the baseline run's diagnostics to identify the bottleneck; its CPU time is the baseline CPU time.
 3. **Shrink:** If parameters are large, derive a reduced configuration for fast iteration (see [Scaling](#scaling)).
 4. **DAG build:** Build a DAG of obligations and abstractions layer by layer, top to bottom, starting with the target. Each layer is a set of obligations and abstractions that can be proved with k-induction (k<=4) assuming only the layers below it; the bottom layer assumes only supplied premises. When a lemma or the target resists proof, hunt for a counterexample (see [Counterexample hunting](#counterexample-hunting)) instead of adding an assumption.
-5. **Replay:** Replay the proof at the original parameters in one recorded session from clean prover state: each node with the single engine that proved it fastest, independent nodes in parallel, and each node assuming only its proved dependencies. The proof is accepted only if [`validate_proof.py`](references/recording.md#validate-a-proof) passes.
+5. **Certificate:** Write the proof at the original parameters as a [certificate](references/certificate.md): each node with the single engine that proved it fastest, assuming only its proved parent lemmas. Run the checker on it yourself. The proof is accepted only if the checker passes the certificate.
 6. **Report:** Follow [Evidence and reporting](#evidence-and-reporting).
 
 ## Compositions
@@ -44,7 +44,8 @@ Hunt for it alongside the DAG build:
 - When an induction step fails, check whether its counterexample state is reachable before excluding it with a helper lemma.
 
 A counterexample whose start state is reachable from reset in the original design shows that the target is false: report it with its trace and the reachability argument, and stop.
-Never add an assumption that excludes reachable behavior to make the target provable; the only premises of a proof are the supplied ones. `jasper-utils` enforces this: a run whose proof used an added assumption that the run did not prove fails with exit code 65 (see "Assume guard" in its README).
+Give a false target as a `witness` node of the certificate, so the checker reproduces the counterexample on the unabstracted design.
+Never add an assumption that excludes reachable behavior to make the target provable; the only premises of a proof are the benchmark's own. The checker enforces this: it proves every node with only the benchmark's assumes and the node's parent lemmas enabled.
 
 ## Scaling
 
@@ -68,17 +69,17 @@ Examples:
 
 ## Evidence and reporting
 
-Use [recording and validation](references/recording.md) for the bundled run recorder and proof validator.
+Hand in the proof as a [certificate](references/certificate.md); the checker's verdict on it is the result.
 
 Write every report, for one task or for a suite of tasks, in the [report format](references/reporting.md).
 
-Report the dependency DAG, abstractions, and replay commands.
+Report the dependency DAG, abstractions, and the check command.
 Include a render of the proof DAG: a diagram with one node per obligation and an edge from each obligation to every helper it assumes, with abstractions marked on the obligations they apply to.
 
 The report's headline table should list the following statistics:
 - Whether the target was proved
 - Agent time cost: the API cost, or an estimate from API pricing and token usage.
-- wall time: the total time from the start of your run to the end of the replay, or of the baseline if it settles the target.
+- wall time: the total time from the start of your run to the end of your own check of the certificate, or of the baseline if it settles the target.
 - discovery CPU time (including failed attempts and baseline acquisition)
 - proof CPU time (including helpers and preservation obligations).
 - number of verifier calls

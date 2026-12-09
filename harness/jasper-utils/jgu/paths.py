@@ -39,3 +39,27 @@ def require_relative(path: str) -> str:
             f"path must be relative and inside the working directory: {path}"
         )
     return posix.as_posix()
+
+
+def confined(path: str | Path, cwd: Path) -> Path:
+    """A local path with its symlinks followed, checked to lie inside cwd.
+
+    jgu may run outside an agent's sandbox, so it must never read or write a file that the
+    agent could not reach itself: every local path it is given goes through this check.
+
+    Args:
+        path: A path, absolute or relative to cwd.
+        cwd: The directory jgu was started in.
+
+    Returns:
+        The resolved path.
+
+    Raises:
+        ValueError: If the resolved path is neither cwd nor below it.
+    """
+    root = cwd.resolve()
+    resolved = (root / path).resolve()
+    if resolved != root and root not in resolved.parents:
+        raise ValueError(f"path leaves the working directory: {path}")
+
+    return resolved

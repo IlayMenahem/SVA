@@ -13,9 +13,9 @@ Inputs: YosysHQ/riscv-formal @c992aa61, lowRISC/ibex @4dd3932a (CHERIoT-merged s
 - `gen_harness.py --core <core> --rvf-src <riscv-formal checkout> --out <dir>`: (re)writes `<dir>` with
   `common.tcl`, the core's files, `instances/<name>/` and `instances.json` (group, checker, rigid
   signals, target kind, top module). Needs Python >= 3.9 (genchecks.py).
-- `common.tcl`: analyze, elaborate, clock, reset, rigid constants, `rvf_targets`. It ends with
-  `jgu::setup_done`, so jasper-utils fails any run whose proof uses an assumption that is neither
-  in this harness nor proven in the run.
+- `common.tcl`: analyze, elaborate, clock, reset, rigid constants, `rvf_targets`. It needs no
+  library and is also the benchmark setup of `harness/proof-check`, which accepts a proof only
+  when it uses no assumption besides the ones this file and the analyzed sources make.
 - `cores/<core>/checks.cfg`: genchecks configuration. `cores/<core>/core.tcl`: `rvf_core_incdirs` and
   `rvf_analyze_core`. Ibex also has `wrapper.sv` and `ibex.f`.
 
@@ -44,7 +44,7 @@ stock asserts; for `cover` and `csrc_hpm_*` (no assertion) the checker's covers.
   `assume (reset == $initstate)`. Registers without reset start free, as with yosys `prep -nordff`.
   `initial` blocks and declaration initializers are ignored by Jasper.
 - **Anyconst.** `rvformal_rand_const_reg` is an undriven reg outside YOSYS (free every cycle); each one is
-  held rigid with `jgu::rigid`. `rvformal_rand_reg` stays free every cycle.
+  held rigid by an assume named `jgu_rigid_<signal>`. `rvformal_rand_reg` stays free every cycle.
 - **Reset copies of an anyconst.** An anyconst is X during Jasper's reset analysis, so a checker register
   that the checker's reset branch loads from it would start as its own free value. `setup.tcl` lists
   these registers (`rvf_reset_copies`, from `RESET_COPIES` in `gen_harness.py`; only `bus_dmem`'s

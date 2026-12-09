@@ -8,10 +8,8 @@ analyze -sv12 [jgu::script_dir]/counter.sv
 elaborate -top counter
 clock clk
 reset rst
-# The benchmark's own premise: k is one free constant. jgu::setup_done ends the setup, so
-# the assume guard counts every later assumption as added.
+# The benchmark's own premise: k is one free constant.
 set k_premise [jgu::rigid k]
-jgu::setup_done
 jgu::caps
 
 # Declare every added assumption, lemma and target before the first prove.

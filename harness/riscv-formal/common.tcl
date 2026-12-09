@@ -3,15 +3,13 @@
 # rvf_clock, rvf_reset, rvf_rigid, rvf_reset_copies, rvf_no_order_wrap, rvf_target_kind and rvf_home
 # (the core's harness directory). It analyzes, elaborates, sets clock and reset and holds the
 # anyconst registers rigid.
-# It never calls prove.
+# It never calls prove and needs no library. It also serves as the benchmark setup of
+# harness/proof-check/check.tcl: observer files in the global check_aux are analyzed after the
+# instance, and check_targets and check_protected are set.
 #
 # Environment:
 #   RVF_HARNESS   the core's harness directory (contains this file, core.tcl, instances/)
 #   RVF_SRC_ROOT  directory with riscv-formal/ and the core sources (ibex/, picorv32/)
-#   JGU_LIB       jasper-utils Tcl library
-if {![llength [info procs jgu::rigid]]} {
-    source $::env(JGU_LIB)
-}
 set rvf_src_root $::env(RVF_SRC_ROOT)
 set rvf_src $rvf_src_root/riscv-formal
 set rvf_dir $rvf_home/instances/$rvf_inst
@@ -26,6 +24,7 @@ rvf_analyze_core $rvf_src_root
 # the stock ones. No YOSYS define (see README).
 set rvf_incdirs [list $rvf_dir $rvf_home $rvf_src/checks $rvf_src/insns {*}[rvf_core_incdirs $rvf_src_root]]
 analyze -sv12 {*}[lmap d $rvf_incdirs {string cat +incdir+ $d}] $rvf_dir/$rvf_inst.sv
+foreach file [expr {[info exists check_aux] ? $check_aux : {}}] { analyze -sv12 $file }
 # No multiplier, divider or array is blackboxed.
 elaborate -top $rvf_top -disable_auto_bbox
 
@@ -34,9 +33,8 @@ reset $rvf_reset
 
 # riscv-formal "anyconst" registers (rvformal_rand_const_reg) are undriven regs outside YOSYS:
 # free on every cycle in Jasper. Hold each at one free value.
-set rvf_rigid_names {}
 foreach sig $rvf_rigid {
-    lappend rvf_rigid_names [jgu::rigid $sig]
+    assume -name jgu_rigid_[regsub -all {[^A-Za-z0-9_]} $sig _] "##1 \$stable($sig)"
 }
 
 # Checker registers that the checker's reset branch loads from an anyconst (rvf_reset_copies:
@@ -55,21 +53,13 @@ foreach ch $rvf_no_order_wrap {
         "!(rvfi_valid\[$ch\] && rvfi_order\[[expr {64 * $ch}] +: 64\] == 64'hFFFFFFFFFFFFFFFF)"
 }
 
-# The setup is complete: the assumptions above (rigid constants, reset copies, no order wrap)
-# belong to the benchmark. jasper-utils fails a run whose proof uses any other assumption that
-# the run did not prove.
-jgu::setup_done
-
 # Target properties of this instance: the stock asserts (the covers for cover and csrc_hpm, whose
-# checkers have no assertion).
+# checkers have no assertion; a precondition cover is not a target).
 proc rvf_targets {} {
-    global rvf_target_kind
-    if {$rvf_target_kind eq "cover"} {
-        set covers {}
-        foreach c [jgu::props cover] {
-            if {![string match *:precondition* $c]} { lappend covers $c }
-        }
-        return $covers
-    }
-    return [jgu::props assert]
+    set stock [get_property_list -include [list type $::rvf_target_kind]]
+
+    return [lsearch -all -inline -not $stock *:precondition*]
 }
+
+set check_targets [rvf_targets]
+set check_protected [list $rvf_clock $rvf_reset]

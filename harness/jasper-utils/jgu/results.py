@@ -14,10 +14,6 @@ TIME_PREFIX = "JGU_TIME"
 RESULT_PREFIX = "JGU_RESULT"
 STATUS_PREFIX = "JGU_STATUS"
 SAMPLE_PREFIX = "JGU_CPUSAMPLE"
-GUARD_PREFIX = "JGU_ASSUME_GUARD"
-UNPROVED_PREFIX = "JGU_ASSUME_UNPROVED"
-GUARD_FILE = "assume_guard.txt"
-GUARD_MISSING = "missing"
 RESULT_KINDS = frozenset({"assert", "cover"})
 
 
@@ -49,23 +45,6 @@ class LogResult:
 
 
 @dataclass(frozen=True)
-class UnprovedAssume:
-    """An added assumption that the run used in a proof without proving it."""
-
-    name: str
-    proofs: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class GuardVerdict:
-    """The assume-guard verdict of a run (jglib's assume_guard.txt): status is pass, fail
-    or error, and unproved lists the assumptions that made it fail."""
-
-    status: str
-    unproved: tuple[UnprovedAssume, ...]
-
-
-@dataclass(frozen=True)
 class RunRecord:
     """Everything jgu knows about one fetched run directory."""
 
@@ -76,7 +55,6 @@ class RunRecord:
     log_results: tuple[LogResult, ...]
     results: tuple[Mapping[str, object], ...] | None
     results_errors: tuple[str, ...]
-    guard: GuardVerdict | None = None
 
 
 @dataclass(frozen=True)
@@ -167,26 +145,6 @@ def parse_log_results(text: str) -> list[LogResult]:
     ]
 
 
-def parse_guard(text: str) -> GuardVerdict | None:
-    """The verdict in an assume_guard.txt, or None when it has no JGU_ASSUME_GUARD line.
-
-    >>> parse_guard("JGU_ASSUME_GUARD status=fail unproved=1\nJGU_ASSUME_UNPROVED name=p proofs=a,b")
-    GuardVerdict(status='fail', unproved=(UnprovedAssume(name='p', proofs=('a', 'b')),))
-    """
-    verdicts = field_lines(text, GUARD_PREFIX)
-    if not verdicts:
-        return None
-    unproved = tuple(
-        UnprovedAssume(
-            name=fields.get("name", "-"),
-            proofs=tuple(filter(None, fields.get("proofs", "").split(","))),
-        )
-        for fields in field_lines(text, UNPROVED_PREFIX)
-    )
-
-    return GuardVerdict(status=verdicts[-1].get("status", "error"), unproved=unproved)
-
-
 def property_errors(index: int, item: object) -> list[str]:
     """Schema errors of one results.json property (accelerate-sva-proofs references/recording.md)."""
     where = f"properties[{index}]"
@@ -263,7 +221,6 @@ def load_run(run_dir: Path) -> RunRecord:
     results, errors = load_results(run_dir / "results.json")
     time_text = read_text(run_dir / "time.txt")
     sample_text = read_text(run_dir / "cpu_sample.txt")
-    guard_text = read_text(run_dir / GUARD_FILE)
     return RunRecord(
         name=run_dir.name,
         exit_code=parse_exit_code(read_text(run_dir / "exit_code")),
@@ -272,7 +229,6 @@ def load_run(run_dir: Path) -> RunRecord:
         log_results=tuple(parse_log_results(read_text(run_dir / "jg.log") or "")),
         results=results,
         results_errors=errors,
-        guard=parse_guard(guard_text) if guard_text is not None else None,
     )
 
 
@@ -369,8 +325,7 @@ def seconds_field(name: str, value: float | None) -> str:
 
 
 def format_run(record: RunRecord) -> str:
-    """One JGU_SUMMARY line plus one line per results.json property, per unproved
-    assumption and per schema error."""
+    """One JGU_SUMMARY line plus one line per results.json property and per schema error."""
     time = record.time
     summary = " ".join(
         [
@@ -384,13 +339,8 @@ def format_run(record: RunRecord) -> str:
             "results="
             + (",".join(f"{k}:{v}" for k, v in run_statuses(record).items()) or "-"),
             f"results_json={results_state(record)}",
-            f"assume_guard={record.guard.status if record.guard else GUARD_MISSING}",
         ]
     )
-    unproved = [
-        f"  unproved assume: {u.name} used by {','.join(u.proofs) or '-'}"
-        for u in (record.guard.unproved if record.guard else ())
-    ]
     properties = [
         f"  {p.get('id')}: {p.get('kind')} {p.get('status')} engine={p.get('engine')} "
         f"assumed={','.join(map(str, p.get('assumed') or [])) or '-'}"
@@ -400,7 +350,6 @@ def format_run(record: RunRecord) -> str:
         [
             summary,
             *properties,
-            *unproved,
             *(f"  error: {e}" for e in record.results_errors),
         ]
     )

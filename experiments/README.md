@@ -6,6 +6,8 @@ ebmc/        EBMC build (hw-cbmc, gitignored) and the recorded setup (setup.json
 pi/          Pi + lean-ctx campaign harness, its config, tests, and validation probes
 dag_explorer/  builds the proof DAG website; minimize.py shrinks a proof DAG while every node stays 1-inductive
 rvf_baseline/  plain-Jasper baseline of the riscv-formal hard checks, one session per instance
+orchestrate.py  one sandboxed agent per task; each task's certificates are checked by ../harness/proof-check
+proof_audit/   certificates extracted from earlier runs' replays, and the audit that checks them
 ```
 
 Run outputs go in `../results/`, one folder per run (gitignored).

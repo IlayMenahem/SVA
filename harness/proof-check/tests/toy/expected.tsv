@@ -1,0 +1,28 @@
+good	VERDICT PASS
+good_abstractions	VERDICT PASS
+good_observer	VERDICT PASS
+false_lemma	parent le9 is not an earlier proven lemma
+unknown_parent	parent nolemma is not an earlier proven lemma
+child_before_parent	parent le9 is not an earlier proven lemma
+cycle	parent b is not an earlier proven lemma
+false_lemma_as_constraint	parent lie is not an earlier proven lemma
+cut_without_lemma	nodes without the claimed status: never12
+cut_clock	bad signal to abstract: clk
+cut_switch	bad signal to abstract: -clear
+unknown_abstraction	unknown abstraction assume
+witness_with_cut	reach9: bad engine: stopat
+witness_of_true_assert	nodes without the claimed status: never12
+cover_as_target	reach9 is a cover
+missing_target	targets without a node: k_stable
+target_twice	k_stable is not a target without a node
+expression_switch	bad expression
+backslash	backslash
+bad_engine	bad engine
+lemma_named_as_target	stopped without a verdict
+observer_assume	an observer changes the benchmark's assumes or targets
+observer_redefines_design	an observer changes the logic the benchmark depends on
+observer_drives_design	an observer changes the logic the benchmark depends on
+observer_assert	an observer changes the benchmark's assumes or targets
+observer_drives_commented	an observer changes the logic the benchmark depends on
+observer_output_port	an observer changes the logic the benchmark depends on
+good_observer_reads	VERDICT PASS

@@ -102,8 +102,8 @@ class Cli(TempDirTest):
 
         path = self.write("t.vcd", JASPER_VCD)
         printed = io.StringIO()
-        with contextlib.redirect_stdout(printed):
-            self.assertEqual(main(["vcd", str(path), "--list"]), 0)
+        with contextlib.chdir(path.parent), contextlib.redirect_stdout(printed):
+            self.assertEqual(main(["vcd", path.name, "--list"]), 0)
         self.assertIn("counter.sub.data\t8", printed.getvalue())
 
 

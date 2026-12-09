@@ -1,0 +1,5 @@
+https://github.com/TechnionFV/large_lemma_miners.git
+ffc5b03e28b7b352621ff4811fa1dfd4edfad989
+benchmarks/hard/*.sv, unmodified except lrg_arb_lrg_{4,8,16}_ebmc.sv: the declaration
+`int idx;` is moved to the top of its always_comb block, because Jasper rejects a
+declaration that follows statements.

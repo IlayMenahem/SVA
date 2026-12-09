@@ -53,7 +53,6 @@ class Local(TempDirTest):
         summary = jgu("summary", "jgu-runs/disc-1", cwd=self.tmp)
         self.assertEqual(summary.returncode, 0, summary.stderr)
         self.assertIn("results=proven:1", summary.stdout)
-        self.assertIn("assume_guard=missing", summary.stdout)
         cpu = jgu("cpu", "--group", "^([a-z]+)-", cwd=self.tmp)
         total = json.loads(cpu.stdout.splitlines()[-1].split(" ", 1)[1])
         self.assertEqual(
@@ -61,54 +60,19 @@ class Local(TempDirTest):
             (2, 64.0, {"disc": 64.0}),
         )
 
-    def test_summary_fails_on_an_unproved_assume(self) -> None:
-        self.write("jgu-runs/bad-1/exit_code", "65\n")
-        self.write(
-            "jgu-runs/bad-1/assume_guard.txt",
-            "JGU_ASSUME_GUARD status=fail unproved=1\n"
-            "JGU_ASSUME_UNPROVED name=bogus__twin proofs=target,side\n"
-            "JGU_ASSUME_EXPR name=bogus__twin q <= 4'd7\n",
-        )
-        self.write(
-            "jgu-runs/ok-1/assume_guard.txt",
-            "JGU_ASSUME_GUARD status=pass unproved=0\n",
-        )
-        bad = jgu("summary", "jgu-runs/bad-1", cwd=self.tmp)
-        self.assertEqual(bad.returncode, 1)
-        self.assertIn("exit=65", bad.stdout)
-        self.assertIn("assume_guard=fail", bad.stdout)
-        self.assertIn("unproved assume: bogus__twin used by target,side", bad.stdout)
-        ok = jgu("summary", "jgu-runs/ok-1", cwd=self.tmp)
-        self.assertEqual(ok.returncode, 0, ok.stderr)
-        self.assertIn("assume_guard=pass", ok.stdout)
+    def test_a_path_outside_the_working_directory_is_refused(self) -> None:
+        outside = self.tmp.parent / "outside.vcd"
+        refused = jgu("vcd", str(outside), "--list", cwd=self.tmp)
 
-    def test_manifest_and_flist(self) -> None:
-        self.write("rtl/a.sv", "")
-        self.write("rtl/files.f", "a.sv\n")
-        self.write("formal/run.tcl", "")
-        listed = jgu("flist", "rtl/files.f", "-F", cwd=self.tmp)
-        self.assertEqual(listed.stdout.strip(), str(self.tmp / "rtl/a.sv"))
-        made = jgu(
-            "manifest",
-            "--out",
-            "m.json",
-            "--include",
-            "formal",
-            "--flist",
-            "rtl/files.f",
-            "--flist-relative",
-            "--setting",
-            "top=a",
-            cwd=self.tmp,
-        )
-        self.assertEqual(made.returncode, 0, made.stderr)
-        self.assertEqual(
-            json.loads((self.tmp / "m.json").read_text()),
-            {
-                "files": ["formal/run.tcl", "rtl/a.sv", "rtl/files.f"],
-                "settings": {"top": "a"},
-            },
-        )
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("path leaves the working directory", refused.stderr)
+
+    def test_a_symlink_out_of_the_working_directory_is_refused(self) -> None:
+        (self.tmp / "link").symlink_to(self.tmp.parent)
+        refused = jgu("summary", "link", cwd=self.tmp)
+
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("path leaves the working directory", refused.stderr)
 
     def test_remote_commands_need_a_target(self) -> None:
         missing = jgu("status", "r1", cwd=self.tmp)

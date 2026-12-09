@@ -167,6 +167,7 @@ def run_comparison(top: orch.Run) -> None:
         report=top.dir / "COMPARISON.md",
         host=None,
         jgu_root=None,
+        settings=None,
     )
     ag.prompt.write_text(
         COMPARISON_PROMPT.format(

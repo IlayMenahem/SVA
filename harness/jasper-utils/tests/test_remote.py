@@ -1,14 +1,13 @@
-"""Tests for jgu.remote's pure builders and for record/run argv round trips in jgu.cli."""
+"""Tests for jgu.remote's pure builders."""
 
 import io
 import os
 import subprocess
 import tarfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
-from jgu import cli, remote
+from jgu import remote
 from support import TempDirTest
 
 TARGET = remote.Target(host="prover-1", root="ws/task")
@@ -137,44 +136,24 @@ class Archive(TempDirTest):
                 remote.sync_files(self.tmp, [bad])
 
 
-class RecordCommand(unittest.TestCase):
-    def test_recorded_command_reproduces_the_spec(self) -> None:
-        spec = remote.RunSpec(
-            run="rec-1",
-            tcl="f/run.tcl",
-            sync=("f", "rtl"),
-            timeout_s=900,
-            jobs=4,
-            jg="/opt/jg",
-            env=(("A", "x y"),),
-            sample_cpu=False,
-        )
-        argv = cli.run_command(TARGET, spec, Path("jgu-runs/rec-1"))
-        args = cli.build_parser().parse_args(argv[2:])
-        self.assertEqual(cli.run_spec(args, args.run), spec)
-        self.assertEqual(remote.make_target(args.host, args.root), TARGET)
-        self.assertEqual(args.out, "jgu-runs/rec-1")
+class Confinement(TempDirTest):
+    def test_a_synced_symlink_to_an_outside_directory_is_refused(self) -> None:
+        (self.tmp / "inside").mkdir()
+        self.write("inside/a.sv", "")
+        outside = self.tmp.parent / "jgu-outside-dir"
+        outside.mkdir(exist_ok=True)
+        (outside / "secret.sv").write_text("")
+        (self.tmp / "link").symlink_to(outside)
 
-    def test_report_names_follow_options(self) -> None:
-        spec = remote.RunSpec(run="r", tcl="t.tcl", sync=(), timeout_s=1, jobs=1)
-        self.assertEqual(
-            cli.report_names(spec, with_results=True),
-            [
-                "jg.log",
-                "time.txt",
-                "exit_code",
-                "results.json",
-                "cpu_sample.txt",
-                "assume_guard.txt",
-            ],
-        )
-        unsampled = remote.RunSpec(
-            run="r", tcl="t.tcl", sync=(), timeout_s=1, jobs=1, sample_cpu=False
-        )
-        self.assertEqual(
-            cli.report_names(unsampled, with_results=False),
-            ["jg.log", "time.txt", "exit_code", "assume_guard.txt"],
-        )
+        self.assertEqual(remote.sync_files(self.tmp, ["inside"]), ["inside/a.sv"])
+        with self.assertRaises(ValueError):
+            remote.sync_files(self.tmp, ["link"])
+
+    def test_shell_sends_the_command_on_stdin(self) -> None:
+        argv = remote.ssh_argv(TARGET.host, ["sh", "-s"], stdin_null=False)
+
+        self.assertNotIn("-n", argv)
+        self.assertEqual(argv[-2:], ["sh", "-s"])
 
 
 if __name__ == "__main__":

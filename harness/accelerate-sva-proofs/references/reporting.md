@@ -11,19 +11,19 @@ Never drop the DAGs section: every report, including the final suite report, sho
 
 <One sentence: the agent (model, effort), the skill, the verifier and its version, and the reference the times are compared with.>
 
-<One sentence with the finding to remember, such as the share of CPU spent on the replay.>
+<One sentence with the finding to remember, such as the share of CPU spent on the final check.>
 
 ## Headline
 
 Run summary
 | | |
 |---|---|
-| Proved | **<proved>/<total> instances**, unbounded; `validate_proof.py` accepted every ledger |
+| Proved | **<proved>/<total> instances**, unbounded; the checker passed every certificate |
 | Run wall time | <min> |
 | Agent cost | **$<cost>** (<billed or estimated>) |
 | Total CPU | **<s>** |
 | Discovery CPU | <s> |
-| Proof (replay) CPU | **<s>** |
+| Proof (check) CPU | **<s>** |
 | Verifier calls | <n> |
 | DAG (nodes / depth) | <n> / <d> |
 | Abstractions used | <list, or "none; every proof is a helper-lemma DAG"> |
@@ -53,7 +53,7 @@ Agent wall: The time the agent took from reading the assert and design, to the c
 
 ## DAGs
 
-In this section we visualize the DAGs of the proofs, as recorded in each task's `proof-ledger*.json`.
+In this section we visualize the DAGs of the proofs, as given by each task's `certs/*/certificate.tcl`.
 An arrow points from a lemma to the node that assumes it, so the target is at the top.
 Statements are abbreviated and omit the clock and the `disable iff (rst)` clause.
 
@@ -73,9 +73,9 @@ flowchart BT
   d_k --> target
 ```
 
-## Replay
+## Check
 
-<Replay and validation commands, and where the evidence is stored.>
+<The check commands, and where the certificates and verdicts are stored.>
 
 ## Notes
 
@@ -87,12 +87,12 @@ flowchart BT
 - **Headline:** a two-column table with an empty header row, holding the statistics required by the skill. Bold the values a reader looks for first.
 - **Per task:** one row per task in a suite report, one row per instance in a task report. A `Key` defines every column before the table. Separate the values of a parameter sweep with ` / `, write `TO` for a timeout, and use thousands separators.
 - **What the proofs look like:** classify the proofs, one bullet per category with a bold name, and name the lemma that carries each proof.
-- **DAGs:** required in every report. A suite report draws the DAG of every task it summarizes, rebuilt from that task's `proof-ledger*.json`; pointing to the task reports is not enough.
-  - One `###` subsection and one `flowchart BT` per proof, with node ids taken from the ledger.
+- **DAGs:** required in every report. A suite report draws the DAG of every task it summarizes, rebuilt from that task's certificates; pointing to the task reports is not enough.
+  - One `###` subsection and one `flowchart BT` per proof, with node ids taken from the certificate.
   - Label each node `id: statement`, abbreviated with `≤ ≠ ∧ ∨ ¬ → ∀ ∃`.
   - Draw a family of lemmas as a single `[[id (×N): statement]]` node.
   - Mark an abstraction on the obligation it applies to, as a last label line `abs: <kind> <signal>`.
   - Instances that share a DAG shape share one diagram, with a table of their parameters below it.
   - Single-node proofs and flat DAGs of leaf lemmas go in a table (`Task | Target | Leaf lemmas`) with one example diagram.
-- **Replay:** only in a task report.
-- Take every number from the ledgers, recorded runs, and logs, and say where one is missing.
+- **Check:** only in a task report.
+- Take every status and proof time from the checker's verdicts, every other number from the logs, and say where one is missing.

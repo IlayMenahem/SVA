@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
-from .paths import require_relative, walk_files
+from .paths import confined, require_relative, walk_files
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = PACKAGE_ROOT / "remote" / "jgu_run.sh"
@@ -169,7 +169,10 @@ def sync_files(cwd: Path, paths: Sequence[str]) -> list[str]:
     missing = [p for p in paths if not (cwd / require_relative(p)).exists()]
     if missing:
         raise FileNotFoundError(f"sync paths do not exist: {', '.join(missing)}")
-    files = (f for p in paths for f in walk_files(cwd / require_relative(p)))
+    files = [f for p in paths for f in walk_files(cwd / require_relative(p))]
+    for file in files:
+        confined(file, cwd)
+
     return sorted({f.relative_to(cwd).as_posix() for f in files})
 
 
@@ -291,6 +294,24 @@ def upload_run(target: Target, spec: RunSpec, cwd: Path) -> int:
 
 def push(target: Target, cwd: Path, paths: Sequence[str]) -> int:
     return stream_upload(push_argv(target), cwd, sync_files(cwd, paths), {})
+
+
+def shell(target: Target, command: str) -> int:
+    """Run a shell command on the host with the workspace root as its directory.
+
+    The command travels on stdin, so it needs no quoting for the host's login shell.
+
+    Args:
+        target: The host and workspace root; the root is created when missing.
+        command: Any sh command line.
+
+    Returns:
+        The command's exit code (255 when ssh fails).
+    """
+    script = f"mkdir -p {target.root} && cd {target.root} && {{ {command}\n}}\n"
+    argv = ssh_argv(target.host, ["sh", "-s"], stdin_null=False)
+
+    return subprocess.run(argv, input=script.encode(), check=False).returncode
 
 
 def start(target: Target, run: str, detach: bool) -> int:

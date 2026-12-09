@@ -1,9 +1,8 @@
 # jasper-utils
 
 Shared infrastructure for running JasperGold on remote hosts: upload inputs, run one
-Jasper session per run directory, stop it cleanly, fetch outputs, tally CPU time, record
-runs for `accelerate-sva-proofs`, and read traces. Use it instead of writing your own
-runners, reporters and parsers.
+Jasper session per run directory, stop it cleanly, fetch outputs, tally CPU time and read
+traces. Use it instead of writing your own runners, reporters and parsers.
 
 It is design-agnostic: nothing here knows about a particular core, benchmark or check.
 
@@ -24,7 +23,7 @@ jasper-utils/bin/jgu run --run counter-001 \
 This prints (actual output):
 
 ```
-JGU_SUMMARY run=counter-final-001 exit=0 wall_s=3.5 time_cpu_s=0.7 sampled_cpu_s=0.1 effective_cpu_s=0.7 results=cex:1,covered:1,proven:3 results_json=ok assume_guard=pass
+JGU_SUMMARY run=counter-final-001 exit=0 wall_s=3.5 time_cpu_s=0.7 sampled_cpu_s=0.1 effective_cpu_s=0.7 results=cex:1,covered:1,proven:3 results_json=ok
   le9: assert proven engine=Hp assumed=-
   never12: assert proven engine=PRE assumed=le9
   k_stable: assert proven engine=PRE assumed=jgu_rigid_k
@@ -48,22 +47,10 @@ outputs: jgu-runs/counter-final-001
    jgu wait disc-007 --max 3000 --fetch    # exit 0 done, 3 still running, 1 lost
    jgu status disc-007 ; jgu list ; jgu kill disc-007
    ```
-4. **Account.** `jgu cpu` totals the fetched runs (or every remote run with `--remote`). Add
+4. **Other remote commands.** `jgu sh 'ls -l runs'` runs any shell command on the host, in
+   `$JGU_ROOT`.
+5. **Account.** `jgu cpu` totals the fetched runs (or every remote run with `--remote`). Add
    `--group '^([a-z]+)-'` to subtotal by run-name prefix. Report `effective_cpu_s`.
-5. **Record a replay** for `accelerate-sva-proofs`:
-   ```sh
-   jgu record --name replay-001 --tool-version 'Cadence Jasper 2024.06p002' \
-       --sync formal --tcl formal/replay.tcl --flist rtl/files.f --flist-relative
-   ```
-   - It writes the manifest to `proof-runs/manifests/replay-001.json`. The manifest holds the
-     synced files, the Tcl script, the uploaded jgu support files, the `--flist` sources and
-     any `--include` paths, plus the run's settings.
-   - It then runs `jgu run` under `record_run.py`, with `jg.log`, `time.txt`, `exit_code`,
-     `results.json` and `cpu_sample.txt` as reports.
-   - The Tcl script must write `results.json` (`jgu::finish` does), otherwise the record has
-     errors.
-   - In the ledger, cite `reports/003-results.json`.
-
 Run names are never reused: the remote `mkdir` fails when a name exists, and local output
 directories must be new. Pick a fresh name, such as `-002`, for every run.
 
@@ -72,16 +59,14 @@ directories must be new. Pick a fresh name, such as `-002`, for every run.
 | Command | Purpose |
 |---|---|
 | `run --run NAME --tcl F [--sync P]... [--detach]` | Upload, then start one session. Options: `--timeout`, `--jobs`, `--env K=V`, `--jg`, `--no-sample-cpu`, `--out`. |
-| `record --name NAME ...` | `run` under `record_run.py` with a generated manifest. Options: `--tool-version`, `--manifest`, `--include`, `--flist`, `--setting`, `--skill`. |
 | `push PATH...` | Upload shared inputs into `$JGU_ROOT`. |
+| `sh COMMAND` | Run a shell command on the host, in `$JGU_ROOT`; the exit code is the command's. |
 | `status RUN`, `list` | One `JGU_STATUS` line per run, with `state` = new, running, done or lost. |
 | `wait RUN [--poll S] [--max S] [--fetch]` | Poll until the run is no longer active. |
 | `kill RUN` | Stop a run and keep its time record (see below). |
 | `fetch RUN [--out DIR]` | Copy the outputs into a fresh local directory and summarize them. |
-| `summary DIR...` | Summarize fetched runs. Exits 1 if a `results.json` is invalid or an assume guard did not pass. |
+| `summary DIR...` | Summarize fetched runs. Exits 1 if a `results.json` is invalid. |
 | `cpu [DIR...] [--remote] [--group RE]` | CPU table plus one `JGU_CPU_TOTAL {json}` line. |
-| `manifest --out F ...` | Write a `record_run.py` manifest (`--include`, `--flist`, `--base`, `--setting`). |
-| `flist F [-F] [--var K=V] [--json]` | Expand a `.f` file: `${VAR}`, `-f`/`-F` nesting, `+incdir+`, `+define+`, `-v`. |
 | `vcd F --sig RE... [--clock RE] [--radix hex\|bin\|dec]` | Print a VCD as one row per clock cycle, numbered like Jasper (from 1). `--list` lists the signals. |
 
 `--host` and `--root` default to `$JGU_HOST` and `$JGU_ROOT`. Setting `JGU_SSH_MUX=0`
@@ -106,7 +91,6 @@ its working directory, and these variables are set: `JGU_ROOT` (absolute), `JGU_
 | `jgu::lemma id expr` | Declare an assert plus a disabled assume twin. Declare all lemmas before the first prove. |
 | `jgu::prove_node prop deps engine limit_s ?id? ?premises?` | Enable the dependency twins, prove, record, then disable them. |
 | `jgu::rigid sig ?cut?` | Hold a signal at one free value (`##1 $stable`). With `cut` = 1 it stops the signal first. |
-| `jgu::setup_done` | End the benchmark's setup: the assumptions that exist now belong to the benchmark (see the assume guard). |
 | `jgu::precondition_covers props` | The automatic `<assert>:precondition*` covers. |
 | `jgu::record ...`, `jgu::record_prop prop engine assumed ?id?` | Add a `results.json` entry. |
 | `jgu::write_results ?path?`, `jgu::finish ?path?` | Write `results.json` in the skill's schema. `finish` then exits. |
@@ -125,42 +109,6 @@ jgu::prove_node cov_pre {} Ht 300
 jgu::finish
 ```
 
-## Assume guard
-
-A proof counts only when every assumption it used belongs to the benchmark or was proven in
-the same session. `jglib.tcl` checks this in every run:
-
-- **Benchmark assumptions** are the ones written in the analyzed HDL, plus the ones that
-  exist when the benchmark's setup script calls `jgu::setup_done` (rigid constants and other
-  premises that the setup adds in Tcl). The setup script calls it once per elaboration,
-  before any prove. A second call, or a call after a prove, is an error.
-- **Added assumptions** are all others. An added assumption is proven when an assert with
-  the same expression (a `jgu::lemma` twin) or its source assert (`assume -from_assert`)
-  reached `proven` after the same elaboration, using only benchmark or proven assumptions.
-  Lemmas that assume each other in a circle prove nothing.
-- **A run fails** when a `proven` assert or an `unreachable` cover was obtained while an
-  unproved added assumption was enabled. The run's `exit_code` is 65, `results.json` is
-  renamed to `results.rejected.json`, and the summary names the assumption:
-  ```
-  JGU_SUMMARY run=guard-bad-001 exit=65 ... results_json=missing assume_guard=fail
-    unproved assume: bogus__twin used by never8
-  ```
-- **Counterexamples never fail a run.** A trace found under extra assumptions is a trace of
-  the benchmark, so narrowing assumptions are fine for counterexample hunting.
-- **To test whether a candidate lemma is enough before proving it**, read the statuses in
-  `jg.log`; the run fails until a run proves the lemma too.
-
-`assume_guard.txt` holds the verdict: one `JGU_ASSUME_GUARD status=pass|fail|error` line, and
-for each unproved assumption a `JGU_ASSUME_UNPROVED name= proofs=` line and a
-`JGU_ASSUME_EXPR name= <expression>` line. `jg.log` has the same lines, and one
-`JGU_ASSUME_SETUP name=` line per assumption accepted by `jgu::setup_done`.
-
-The verdict is written when the script exits. A session that ends normally without one
-fails with `exit_code` 66: the script did not source `$JGU_LIB`.
-
-The guard reads assume properties only. It does not judge stopats, abstractions, a changed
-reset or clock, or edited HDL files.
-
 ## Remote run directory and output formats
 
 `$JGU_ROOT/runs/<run>/` contains:
@@ -175,13 +123,10 @@ reset or clock, or edited HDL files.
 - **`time.txt`**: GNU time output. When jg exits non-zero it also has a line like
   `Command exited with non-zero status N`, followed by
   `JGU_TIME wall= user= sys= maxrss_kb=`.
-- **`exit_code`**: 0 means jg exited normally and the assume guard passed, 65 means a proof
-  used an unproved added assumption, 66 means the script left no assume-guard verdict, 124
-  means the session hit `--timeout`, and 143 means it was killed.
-- **`assume_guard.txt`**: the assume-guard verdict.
+- **`exit_code`**: jg's exit code; 124 means the session hit `--timeout`, and 143 means it
+  was killed.
 - **`cpu_sample.txt`**: `JGU_CPUSAMPLE total_cpu_s= procs= peak_procs= samples=`.
-- **`results.json`**: written by the Tcl script. A failed assume guard renames it to
-  `results.rejected.json`.
+- **`results.json`**: written by the Tcl script.
 - **`out/`**: free space for the Tcl script (traces, VCDs). `fetch` copies it.
 
 Jasper runs as `/usr/bin/time timeout -k 30 T jg -batch -proj jgproj -tcl F`. `jgu kill`
@@ -241,21 +186,18 @@ against stub Jasper commands, and is skipped if `tclsh` is not installed.
 
 `examples/counter` is the live smoke test. Run it with `jgu run`, then check:
 
-- `exit=0` and `assume_guard=pass`;
+- `exit=0`;
 - `results=cex:1,covered:1,proven:3`;
 - `out/never5.vcd` exists.
 
+## Local paths
+
+Every local path given to `jgu` must lie inside the directory it is started in, with symlinks
+followed. An orchestrator may run `jgu` outside an agent's sandbox as the agent's only way to
+reach the hosts, so `jgu` never reads or writes a file the agent could not reach itself.
+
 ## For orchestrators
 
-Copy the folder into each agent's task directory and tell the agent about it:
-
-```python
-shutil.copytree(
-    REPO / "harness" / "jasper-utils",
-    task_dir / "jasper-utils",
-    ignore=shutil.ignore_patterns("__pycache__"),
-)
-```
-
-Add this line to the agent's prompt: *"Reusable Jasper utilities are in `jasper-utils/`
-(read its README.md); prefer them over writing your own runners and parsers."*
+`experiments/orchestrate.py` puts this repository's `jgu` on each agent's `PATH` and copies
+this folder into the task directory for its README and Tcl library. A proof is accepted by
+`harness/proof-check`, not by anything in this folder.
