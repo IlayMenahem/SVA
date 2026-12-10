@@ -162,12 +162,6 @@ test('layers: target first, dependencies deeper than their parents', () => {
   assert.equal(layers.get('s_bound'), 3);
 });
 
-test('placeRow keeps the minimum gaps and follows the desired centres', () => {
-  assert.deepEqual(L.placeRow([0, 100], [50]), [0, 100]);
-  assert.deepEqual(L.placeRow([10, 10], [50]), [-15, 35]);
-  assert.deepEqual(L.placeRow([], []), []);
-});
-
 test('layout: no overlaps, edges run upward, long edges are routed', () => {
   const nodes = fifo().nodes;
   const result = L.layout(nodes, 'target', {});
@@ -191,9 +185,101 @@ test('layout: no overlaps, edges run upward, long edges are routed', () => {
     assert.equal(first[1], result.nodes[edge.from].y);
     assert.equal(last[1], result.nodes[edge.to].y + result.nodes[edge.to].h);
   }
-  const skipping = result.edges.find((edge) => edge.from === 's_ptr' && edge.to === 'target');
-  assert.equal(skipping.points.length, 4, 'two dummies between layers 3 and 0');
   assert.equal(result.order[0], 'target');
+});
+
+/** Every drawn segment of a layout, with the index of its edge. */
+function segments(result) {
+  return result.edges.flatMap((edge, index) => edge.points.slice(1).map((end, i) => ({ index, a: edge.points[i], b: end })));
+}
+
+const horizontal = (seg) => seg.a[1] === seg.b[1];
+
+/** Pairs of segments of different edges that cross at a point inside both. */
+function crossings(result) {
+  const segs = segments(result);
+  const inside = (v, p, q) => Math.min(p, q) < v && v < Math.max(p, q);
+  let count = 0;
+  for (const h of segs.filter(horizontal)) {
+    for (const v of segs.filter((seg) => !horizontal(seg))) {
+      if (h.index !== v.index && inside(v.a[0], h.a[0], h.b[0]) && inside(h.a[1], v.a[1], v.b[1])) count += 1;
+    }
+  }
+  return count;
+}
+
+/** Checks every layout must pass: orthogonal upward edges that avoid all cards and never run on top of each other. */
+function assertCleanEdges(result) {
+  const boxes = Object.entries(result.nodes);
+  for (const seg of segments(result)) {
+    const name = `${result.edges[seg.index].from}->${result.edges[seg.index].to}`;
+    assert.ok(seg.a[0] === seg.b[0] || seg.a[1] === seg.b[1], `${name} has a diagonal segment`);
+    assert.ok(seg.b[1] <= seg.a[1], `${name} runs downward`);
+    const [x0, x1] = [Math.min(seg.a[0], seg.b[0]), Math.max(seg.a[0], seg.b[0])];
+    const [y0, y1] = [seg.b[1], seg.a[1]];
+    for (const [id, box] of boxes) {
+      const cuts = x1 > box.x && x0 < box.x + box.w && y1 > box.y && y0 < box.y + box.h;
+      assert.ok(!cuts, `${name} cuts the card of ${id}`);
+    }
+  }
+  for (const edge of result.edges) {
+    const jogs = segments({ edges: [edge] }).filter((seg) => horizontal(seg) && seg.a[0] !== seg.b[0]);
+    assert.ok(jogs.length <= 2, `${edge.from}->${edge.to} has ${jogs.length} jogs`);
+  }
+  const runs = segments(result).filter(horizontal);
+  for (const r of runs) {
+    for (const t of runs) {
+      if (r.index >= t.index || r.a[1] !== t.a[1]) continue;
+      const apart = Math.max(r.a[0], r.b[0]) < Math.min(t.a[0], t.b[0]) || Math.max(t.a[0], t.b[0]) < Math.min(r.a[0], r.b[0]);
+      assert.ok(apart, 'two jogs share a track where they overlap');
+    }
+  }
+}
+
+test('layout routes edges around the cards', () => {
+  assertCleanEdges(L.layout(fifo().nodes, 'target', {}));
+  // Long edges past several rows, with cards of different heights.
+  const nodes = [
+    { id: 't', deps: ['a', 'b', 'c', 'z'] },
+    { id: 'a', deps: ['d', 'e', 'z'] },
+    { id: 'b', deps: ['e', 'f'] },
+    { id: 'c', deps: ['f', 'g', 'z'] },
+    { id: 'd', deps: ['h'] },
+    { id: 'e', deps: ['h', 'z'] },
+    { id: 'f', deps: ['z'] },
+    { id: 'g', deps: ['h', 'z'] },
+    { id: 'h', deps: ['z'] },
+    { id: 'z', deps: [] },
+  ];
+  const sizes = Object.fromEntries(nodes.map((node, i) => [node.id, { w: 224, h: 80 + 30 * (i % 3) }]));
+  assertCleanEdges(L.layout(nodes, 't', sizes));
+});
+
+test('assignTracks separates overlapping jogs so they neither cross needlessly nor share a vertical', () => {
+  const [left, right] = [{ from: 0, to: 100 }, { from: 50, to: 150 }];
+  assert.equal(L.assignTracks([left, right]), 2);
+  assert.ok(right.level < left.level, 'of two rightward jogs the right one turns lower');
+  const [a, b] = [{ from: 150, to: 50 }, { from: 100, to: 0 }];
+  L.assignTracks([a, b]);
+  assert.ok(b.level < a.level, 'of two leftward jogs the left one turns lower');
+  const [leaving, arriving] = [{ from: 624, to: 567 }, { from: 537, to: 624 }];
+  L.assignTracks([arriving, leaving]);
+  assert.ok(leaving.level < arriving.level, 'a jog leaving x = 624 turns below the jog arriving there');
+  const apart = [{ from: 0, to: 10 }, { from: 50, to: 60 }];
+  assert.equal(L.assignTracks(apart), 1);
+  assert.equal(L.assignTracks([]), 0);
+});
+
+test('layout draws a planar DAG without crossings', () => {
+  assert.equal(crossings(L.layout(fifo().nodes, 'target', {})), 0);
+  const nodes = [
+    { id: 't', deps: ['a', 'b'] },
+    { id: 'a', deps: ['x', 'y'] },
+    { id: 'b', deps: ['y', 'x'] },
+    { id: 'x', deps: [] },
+    { id: 'y', deps: [] },
+  ];
+  assert.equal(crossings(L.layout(nodes, 't', {})), 0, 'the 4-cycle a-x-b-y needs x and y on different layers');
 });
 
 test('layout uses measured sizes and handles a single node', () => {

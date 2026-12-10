@@ -117,7 +117,7 @@ button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.page { max-width: 1480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.page { display: flex; flex-direction: column; gap: 16px; }
 .masthead h1 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
 
 .app { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -170,10 +170,14 @@ select {
 
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .dag-col { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.dag-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); }
-.canvas { position: relative; }
+.dag-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); }
+.sizer { position: relative; overflow: hidden; margin: 0 auto; }
+.canvas { position: relative; transform-origin: 0 0; }
+.zoom { display: flex; align-items: center; gap: 4px; align-self: flex-end; }
+.zoom .seg { min-width: 30px; }
+.zoom output { min-width: 44px; text-align: center; font: 12px var(--font-mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .canvas svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
-.edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
 .edge.off { stroke: var(--edge-dim); stroke-dasharray: 5 4; stroke-width: 1.25; }
 .edge.dropped { stroke: var(--edge-dim); stroke-dasharray: 1 5; stroke-linecap: round; stroke-width: 1.75; }
 .edge.added { stroke: var(--accent); stroke-width: 2; }
@@ -265,7 +269,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
 .runs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 
 @media (min-width: 1200px) {
-  .workspace { grid-template-columns: minmax(0, 1fr) 320px; }
+  .workspace { grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 420px); }
   .details { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
 }
 @media (max-width: 760px) {
@@ -312,8 +316,14 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
 
       <div class="workspace">
         <div class="dag-col">
-          <div class="dag-scroll" id="dag-scroll" tabindex="0" role="region" aria-label="Proof DAG">
-            <div class="canvas" id="canvas"></div>
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" class="seg" id="zoom-out" aria-label="Zoom out" title="Zoom out (−, or Ctrl/⌘ + wheel)">−</button>
+            <output id="zoom-level">100%</output>
+            <button type="button" class="seg" id="zoom-in" aria-label="Zoom in" title="Zoom in (+, or Ctrl/⌘ + wheel)">+</button>
+            <button type="button" class="seg" id="zoom-fit" title="Fit the DAG to the frame width (0)">Fit</button>
+          </div>
+          <div class="dag-scroll" id="dag-scroll" tabindex="0" role="region" aria-label="Proof DAG" aria-keyshortcuts="+ - 0">
+            <div class="sizer" id="sizer"><div class="canvas" id="canvas"></div></div>
           </div>
           <p class="live" id="live" aria-live="polite"></p>
         </div>
@@ -361,6 +371,13 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   const NO_MINIMAL_TITLE = 'This proof has no 1-inductive DAG.';
   const STRUCTURE_ONLY_NOTE = 'Induction depth was not measured for this proof.';
   const REMOVED_TITLE = 'Removed: the minimal DAG does not need this lemma.';
+  const ZOOM_MIN = 0.2;
+  const ZOOM_MAX = 2;
+  const ZOOM_STEP = 1.25;
+  const WHEEL_RATE = 0.01;
+  const FRAME_MIN_H = 240;
+  const FRAME_MARGIN = 32;
+  const CORNER = 6;
   const EDGE_ARROW = { edge: 'arrow', 'edge off': 'arrow-off', 'edge dropped': 'arrow-off', 'edge added': 'arrow-added' };
 
   const $ = (id) => document.getElementById(id);
@@ -376,6 +393,10 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     computed: null,
     cards: new Map(),
     edgeEls: [],
+    size: null,
+    zoom: 1,
+    fit: true,
+    gestureFrom: 1,
   };
 
   /** Create an element: `attrs.class`, `attrs.text`, other keys become attributes. */
@@ -547,6 +568,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
 
   function buildDag() {
     const { instance } = view;
+    view.fit = true;
     const canvas = $('canvas');
     view.cards = new Map();
     view.edgeEls = [];
@@ -613,7 +635,87 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   function centreCard(id) {
     const frame = $('dag-scroll');
     const card = view.cards.get(id).card;
-    frame.scrollLeft = card.offsetLeft + card.offsetWidth / 2 - frame.clientWidth / 2;
+    frame.scrollLeft = (card.offsetLeft + card.offsetWidth / 2) * view.zoom - frame.clientWidth / 2;
+    frame.scrollTop = (card.offsetTop + card.offsetHeight / 2) * view.zoom - frame.clientHeight / 2;
+  }
+
+  // ---------- zoom ----------
+
+  /** The zoom at which the DAG fills the frame width, never above 100%. */
+  const fitZoom = () => Math.max(ZOOM_MIN, Math.min(1, $('dag-scroll').clientWidth / view.size.w));
+
+  /**
+   * Size the frame to the fitted DAG, at most the window height, so that
+   * zooming scrolls inside the frame instead of resizing it.
+   */
+  function sizeFrame() {
+    if (!view.size) return;
+    const frame = $('dag-scroll');
+    const fitted = view.size.h * fitZoom() + 2;
+    frame.style.height = `${Math.round(Math.min(fitted, Math.max(FRAME_MIN_H, window.innerHeight - FRAME_MARGIN)))}px`;
+  }
+
+  function applyZoom() {
+    const z = view.zoom;
+    $('canvas').style.transform = z === 1 ? '' : `scale(${z})`;
+    $('sizer').style.width = `${view.size.w * z}px`;
+    $('sizer').style.height = `${view.size.h * z}px`;
+    $('zoom-level').textContent = `${Math.round(z * 100)}%`;
+    $('zoom-out').disabled = z <= ZOOM_MIN;
+    $('zoom-in').disabled = z >= ZOOM_MAX;
+    $('zoom-fit').setAttribute('aria-pressed', String(view.fit));
+  }
+
+  /**
+   * Set the zoom, keeping one point of the DAG in place: the point under
+   * `anchor` (client coordinates of a pointer) or else the middle of the frame.
+   */
+  function setZoom(z, fit, anchor = null) {
+    const frame = $('dag-scroll');
+    const box = frame.getBoundingClientRect();
+    const offsetX = anchor ? anchor.x - box.left - frame.clientLeft : frame.clientWidth / 2;
+    const offsetY = anchor ? anchor.y - box.top - frame.clientTop : frame.clientHeight / 2;
+    const pointX = (frame.scrollLeft + offsetX) / view.zoom;
+    const pointY = (frame.scrollTop + offsetY) / view.zoom;
+    view.fit = fit;
+    view.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+    applyZoom();
+    frame.scrollLeft = pointX * view.zoom - offsetX;
+    frame.scrollTop = pointY * view.zoom - offsetY;
+  }
+
+  /** Ctrl/⌘ + wheel and trackpad pinch (which browsers report as a wheel with Ctrl) zoom towards the pointer. */
+  function onWheel(event) {
+    if (!(event.ctrlKey || event.metaKey) || !view.size) return;
+    event.preventDefault();
+    const lines = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+    setZoom(view.zoom * Math.exp(-event.deltaY * lines * WHEEL_RATE), false, { x: event.clientX, y: event.clientY });
+  }
+
+  /** Safari reports a trackpad pinch as gesture events with a running scale instead. */
+  function onGesture(event) {
+    event.preventDefault();
+    if (event.type === 'gesturestart') view.gestureFrom = view.zoom;
+    else setZoom(view.gestureFrom * event.scale, false, { x: event.clientX, y: event.clientY });
+  }
+
+  /** + / − zoom and 0 fits while the DAG frame has focus; browser shortcuts with Ctrl/⌘ are left alone. */
+  function onZoomKey(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || !view.size) return;
+    const action = { '+': ZOOM_STEP, '=': ZOOM_STEP, '-': 1 / ZOOM_STEP, _: 1 / ZOOM_STEP }[event.key];
+    if (action) setZoom(view.zoom * action, false);
+    else if (event.key === '0') setZoom(fitZoom(), true);
+    else return;
+    event.preventDefault();
+  }
+
+  /** After the frame changes width: resize it, and refit unless the reader chose a zoom. */
+  function refit() {
+    if (!view.size) return;
+    sizeFrame();
+    if (!view.fit) return;
+    const z = fitZoom();
+    if (Math.abs(z - view.zoom) > 0.001) setZoom(z, true);
   }
 
   const centreTarget = () => centreCard(view.instance.target);
@@ -638,15 +740,22 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     return defs;
   }
 
+  /** SVG path through orthogonal `points`, each bend rounded off. */
   function edgePath(points) {
-    let d = `M${points[0][0]} ${points[0][1]}`;
-    for (let i = 1; i < points.length; i += 1) {
-      const [x0, y0] = points[i - 1];
-      const [x1, y1] = points[i];
-      const mid = (y0 + y1) / 2;
-      d += ` C${x0} ${mid} ${x1} ${mid} ${x1} ${y1}`;
+    const pts = points.filter((p, i) => i === 0 || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1]);
+    const length = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+    const towards = (from, to, r) => {
+      const t = r / length(from, to);
+      return `${from[0] + (to[0] - from[0]) * t} ${from[1] + (to[1] - from[1]) * t}`;
+    };
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i + 1 < pts.length; i += 1) {
+      const [before, corner, after] = [pts[i - 1], pts[i], pts[i + 1]];
+      const r = Math.min(CORNER, length(before, corner) / 2, length(corner, after) / 2);
+      d += ` L${towards(corner, before, r)} Q${corner[0]} ${corner[1]} ${towards(corner, after, r)}`;
     }
-    return d;
+    const last = pts[pts.length - 1];
+    return `${d} L${last[0]} ${last[1]}`;
   }
 
   function layoutDag() {
@@ -665,6 +774,10 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     const canvas = $('canvas');
     canvas.style.width = `${result.width}px`;
     canvas.style.height = `${result.height}px`;
+    view.size = { w: result.width, h: result.height };
+    if (view.fit) view.zoom = fitZoom();
+    applyZoom();
+    sizeFrame();
     const svg = canvas.querySelector('svg');
     svg.setAttribute('width', result.width);
     svg.setAttribute('height', result.height);
@@ -952,6 +1065,14 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       show(view.task.id, view.instance.id, { writeHash: false });
     });
     $('reset').addEventListener('click', reset);
+    $('zoom-in').addEventListener('click', () => setZoom(view.zoom * ZOOM_STEP, false));
+    $('zoom-out').addEventListener('click', () => setZoom(view.zoom / ZOOM_STEP, false));
+    $('zoom-fit').addEventListener('click', () => setZoom(fitZoom(), true));
+    $('dag-scroll').addEventListener('wheel', onWheel, { passive: false });
+    for (const type of ['gesturestart', 'gesturechange']) $('dag-scroll').addEventListener(type, onGesture);
+    $('dag-scroll').addEventListener('keydown', onZoomKey);
+    if (window.ResizeObserver) new ResizeObserver(refit).observe($('dag-scroll'));
+    window.addEventListener('resize', refit);
     $('canvas').addEventListener('click', (event) => {
       const sw = event.target.closest('.switch');
       if (sw) {

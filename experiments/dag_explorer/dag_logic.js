@@ -15,12 +15,20 @@
 const DagLogic = (() => {
   const NODE_W = 224;
   const DEFAULT_NODE_H = 96;
-  const DUMMY_W = 14;
   const GAP_X = 24;
+  const EDGE_GAP = 12;
   const GAP_Y = 64;
   const PAD = 16;
-  const ORDER_SWEEPS = 6;
-  const PLACE_ROUNDS = 4;
+  const ORDER_SWEEPS = 24;
+  const ORDER_RESTARTS = 24;
+  const ORDER_PATIENCE = 4;
+  const SEARCH_RESTARTS = 8;
+  const LAYER_EVALUATIONS = 2000;
+  const EXTRA_LAYERS = 4;
+  const layeringCache = new Map();
+  const RELAX_ROUNDS = 20;
+  const TRACK_GAP = 10;
+  const SAME_X = 0.5;
   const DEFAULT_KMAX = 10;
   const COMPACT_DIGITS = 7;
   const CONFIRMED_SOURCES = ['measured', 'implied', 'checked'];
@@ -323,32 +331,40 @@ const DagLogic = (() => {
     return layer;
   }
 
-  /** Least-squares positions for a row of centres, keeping at least `gaps[i]` between neighbours. */
-  function placeRow(desired, gaps) {
-    const offsets = [0];
-    gaps.forEach((gap, i) => offsets.push(offsets[i] + gap));
-    const blocks = [];
-    desired.forEach((value, i) => {
-      blocks.push({ sum: value - offsets[i], count: 1 });
-      while (blocks.length > 1) {
-        const last = blocks[blocks.length - 1];
-        const prev = blocks[blocks.length - 2];
-        if (prev.sum / prev.count <= last.sum / last.count) break;
-        blocks.splice(blocks.length - 2, 2, { sum: prev.sum + last.sum, count: prev.count + last.count });
-      }
-    });
-    const positions = [];
-    for (const block of blocks) {
-      for (let i = 0; i < block.count; i += 1) positions.push(block.sum / block.count + offsets[positions.length]);
-    }
-    return positions;
-  }
-
   const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 
+  /**
+   * Shorten edges: move each lemma within the layers its parents and lemmas
+   * allow, towards the side with more edges, until nothing moves.
+   */
+  function tightenLayers(nodes, targetId, layerOf) {
+    const parents = parentsMap(nodes);
+    const layer = new Map(layerOf);
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (const node of nodes) {
+        if (node.id === targetId) continue;
+        const above = parents.get(node.id);
+        const below = node.deps;
+        const low = above.length ? 1 + Math.max(...above.map((id) => layer.get(id))) : 1;
+        const high = below.length ? Math.min(...below.map((id) => layer.get(id))) - 1 : Infinity;
+        let want = layer.get(node.id);
+        if (below.length > above.length && Number.isFinite(high)) want = high;
+        else if (below.length < above.length) want = low;
+        if (want !== layer.get(node.id)) {
+          layer.set(node.id, want);
+          moved = true;
+        }
+      }
+    }
+    return layer;
+  }
+
   /** Build the layer items: real nodes plus one dummy per layer an edge skips. */
-  function buildItems(nodes, targetId, sizes) {
-    const layerOf = computeLayers(nodes, targetId);
+  function buildItems(nodes, targetId, sizes, layering) {
+    const used = [...new Set(layering.values())].sort((a, b) => a - b);
+    const layerOf = new Map([...layering].map(([id, l]) => [id, used.indexOf(l)]));
     const items = new Map();
     for (const node of nodes) {
       const size = sizes[node.id] || {};
@@ -368,7 +384,7 @@ const DagLogic = (() => {
         const chain = [dep];
         for (let l = layerOf.get(dep) - 1; l > layerOf.get(parent.id); l -= 1) {
           const id = `~${dep}>${parent.id}@${l}`;
-          items.set(id, { id, real: false, w: DUMMY_W, h: 0, layer: l, up: [], down: [] });
+          items.set(id, { id, real: false, w: 0, h: 0, layer: l, up: [], down: [] });
           chain.push(id);
         }
         chain.push(parent.id);
@@ -382,50 +398,311 @@ const DagLogic = (() => {
     return { items, chains };
   }
 
-  /** Order each row to cut crossings, by repeated barycentre sweeps. */
-  function orderRows(items) {
-    const depth = Math.max(...[...items.values()].map((item) => item.layer));
-    const rows = Array.from({ length: depth + 1 }, () => []);
-    items.forEach((item) => rows[item.layer].push(item.id));
-    const indexIn = (row) => new Map(row.map((id, i) => [id, i]));
-    const reorder = (l, neighbours) => {
-      const position = indexIn(rows[l + neighbours.step]);
-      const current = indexIn(rows[l]);
-      const key = (id) => {
-        const near = items.get(id)[neighbours.side];
-        return near.length ? mean(near.map((n) => position.get(n))) : current.get(id);
-      };
-      rows[l] = rows[l].map((id) => [id, key(id)]).sort((a, b) => a[1] - b[1]).map((pair) => pair[0]);
+  /** Seeded pseudo-random numbers in [0, 1), so a DAG always gets the same layout. */
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-    for (let sweep = 0; sweep < ORDER_SWEEPS; sweep += 1) {
-      for (let l = 1; l <= depth; l += 1) reorder(l, { side: 'up', step: -1 });
-      for (let l = depth - 1; l >= 0; l -= 1) reorder(l, { side: 'down', step: 1 });
-    }
-    return rows;
   }
 
-  /** Assign each item a horizontal centre; rows are ordered and never overlap. */
-  function placeColumns(items, rows) {
-    const gapsOf = (row) => row.slice(1).map((id, i) => (items.get(row[i]).w + items.get(id).w) / 2 + GAP_X);
-    const centre = new Map();
-    for (const row of rows) {
-      const spread = placeRow(row.map(() => 0), gapsOf(row));
-      const shift = mean(spread);
-      row.forEach((id, i) => centre.set(id, spread[i] - shift));
+  /** Crossings between row `l` and row `l + 1` (edges join an item to its `up` neighbours). */
+  function rowCrossings(rows, l, items) {
+    const upper = new Map(rows[l].map((id, i) => [id, i]));
+    const ends = [];
+    rows[l + 1].forEach((id, i) => items.get(id).up.forEach((n) => ends.push([i, upper.get(n)])));
+    let count = 0;
+    for (let a = 0; a < ends.length; a += 1) {
+      for (let b = a + 1; b < ends.length; b += 1) {
+        if ((ends[a][0] - ends[b][0]) * (ends[a][1] - ends[b][1]) < 0) count += 1;
+      }
     }
-    const settle = (l, side) => {
-      const row = rows[l];
-      const desired = row.map((id) => {
-        const near = items.get(id)[side];
-        return near.length ? mean(near.map((n) => centre.get(n))) : centre.get(id);
+    return count;
+  }
+
+  /** Total edge crossings of a row ordering. */
+  function countCrossings(rows, items) {
+    let total = 0;
+    for (let l = 0; l + 1 < rows.length; l += 1) total += rowCrossings(rows, l, items);
+    return total;
+  }
+
+  /** Crossings among the edges of `u` and `v` on both sides when `u` stands left of `v`. */
+  function pairCrossings(u, v, items, position) {
+    let count = 0;
+    for (const side of ['up', 'down']) {
+      for (const a of items.get(u)[side]) {
+        for (const b of items.get(v)[side]) if (position.get(a) > position.get(b)) count += 1;
+      }
+    }
+    return count;
+  }
+
+  /** Swap neighbours in every row while a swap removes crossings. */
+  function transpose(rows, items) {
+    const position = new Map();
+    rows.forEach((row) => row.forEach((id, i) => position.set(id, i)));
+    let improved = true;
+    while (improved) {
+      improved = false;
+      for (const row of rows) {
+        for (let i = 0; i + 1 < row.length; i += 1) {
+          const [u, v] = [row[i], row[i + 1]];
+          if (pairCrossings(v, u, items, position) < pairCrossings(u, v, items, position)) {
+            [row[i], row[i + 1]] = [v, u];
+            position.set(v, i);
+            position.set(u, i + 1);
+            improved = true;
+          }
+        }
+      }
+    }
+  }
+
+  /** Reorder row `l` by the barycentre (or median) of its neighbours on `side`. */
+  function sortRow(rows, l, items, side, useMedian) {
+    const near = side === 'up' ? rows[l - 1] : rows[l + 1];
+    const position = new Map(near.map((id, i) => [id, i]));
+    const keyed = rows[l].map((id, i) => {
+      const spots = items.get(id)[side].map((n) => position.get(n)).sort((a, b) => a - b);
+      if (!spots.length) return [id, null, i];
+      const mid = Math.floor(spots.length / 2);
+      const key = useMedian ? (spots.length % 2 ? spots[mid] : (spots[mid - 1] + spots[mid]) / 2) : mean(spots);
+      return [id, key, i];
+    });
+    // Items without neighbours on this side keep their slot; the others are sorted around them.
+    const movable = keyed.filter((entry) => entry[1] !== null).sort((a, b) => a[1] - b[1] || a[2] - b[2]);
+    let next = 0;
+    rows[l] = keyed.map((entry) => (entry[1] === null ? entry[0] : movable[next++][0]));
+  }
+
+  /**
+   * Order each row to cut crossings: from several starting orders, alternate
+   * barycentre or median sweeps with neighbour swaps, and keep the ordering
+   * with the fewest crossings.
+   */
+  function orderRows(items, restarts = ORDER_RESTARTS) {
+    const depth = Math.max(...[...items.values()].map((item) => item.layer));
+    const start = Array.from({ length: depth + 1 }, () => []);
+    items.forEach((item) => start[item.layer].push(item.id));
+    const random = seededRandom(items.size);
+    let best = start.map((row) => [...row]);
+    let bestCount = countCrossings(best, items);
+    for (let restart = 0; restart < restarts && bestCount > 0; restart += 1) {
+      const rows = start.map((row) => [...row]);
+      if (restart > 0) {
+        for (const row of rows) {
+          for (let i = row.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(random() * (i + 1));
+            [row[i], row[j]] = [row[j], row[i]];
+          }
+        }
+      }
+      let stale = 0;
+      for (let sweep = 0; sweep < ORDER_SWEEPS && stale < ORDER_PATIENCE; sweep += 1) {
+        const useMedian = sweep % 2 === 1;
+        for (let l = 1; l <= depth; l += 1) sortRow(rows, l, items, 'up', useMedian);
+        for (let l = depth - 1; l >= 0; l -= 1) sortRow(rows, l, items, 'down', useMedian);
+        transpose(rows, items);
+        const count = countCrossings(rows, items);
+        if (count < bestCount) {
+          best = rows.map((row) => [...row]);
+          bestCount = count;
+          stale = 0;
+        } else stale += 1;
+        if (bestCount === 0) break;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Block of each item (item -> root id): the dummies of one long edge form a
+   * block, so the edge runs straight, except where its segment between two
+   * rows crosses another long edge's; every card is a block of its own.
+   */
+  function edgeBlocks(items, rows) {
+    const root = new Map([...items.keys()].map((id) => [id, id]));
+    const isDummy = (id) => !items.get(id).real;
+    for (let l = 1; l < rows.length; l += 1) {
+      const pos = new Map(rows[l - 1].map((id, i) => [id, i]));
+      const inner = rows[l].filter(isDummy).map((v) => [v, items.get(v).up[0]]).filter(([, u]) => isDummy(u));
+      inner.forEach(([v, u], i) => {
+        const crossed = inner.some(([, w], j) => j !== i && j < i !== pos.get(w) < pos.get(u));
+        if (!crossed) root.set(v, root.get(u));
       });
-      placeRow(desired, gapsOf(row)).forEach((x, i) => centre.set(row[i], x));
-    };
-    for (let round = 0; round < PLACE_ROUNDS; round += 1) {
-      for (let l = 1; l < rows.length; l += 1) settle(l, 'up');
-      for (let l = rows.length - 2; l >= 0; l -= 1) settle(l, 'down');
     }
+    return root;
+  }
+
+  /** Leftmost centres for blocks: longest path over the row-neighbour separations. */
+  function compactBlocks(rows, root, separation) {
+    const roots = [...new Set(rows.flat().map((id) => root.get(id)))];
+    const next = new Map(roots.map((r) => [r, new Map()]));
+    const waiting = new Map(roots.map((r) => [r, 0]));
+    for (const row of rows) {
+      for (let i = 1; i < row.length; i += 1) {
+        const [a, b] = [root.get(row[i - 1]), root.get(row[i])];
+        const gap = separation(row[i - 1], row[i]);
+        if (!next.get(a).has(b)) waiting.set(b, waiting.get(b) + 1);
+        next.get(a).set(b, Math.max(next.get(a).get(b) || 0, gap));
+      }
+    }
+    const x = new Map(roots.map((r) => [r, 0]));
+    const queue = roots.filter((r) => waiting.get(r) === 0);
+    while (queue.length) {
+      const a = queue.shift();
+      for (const [b, gap] of next.get(a)) {
+        x.set(b, Math.max(x.get(b), x.get(a) + gap));
+        waiting.set(b, waiting.get(b) - 1);
+        if (!waiting.get(b)) queue.push(b);
+      }
+    }
+    return new Map(rows.flat().map((id) => [id, x.get(root.get(id))]));
+  }
+
+  /**
+   * Move each group of vertically aligned items, as one piece, towards the mean
+   * of its other neighbours, as far as its row neighbours allow.
+   */
+  function relaxBlocks(items, rows, centre, separation) {
+    const slot = new Map();
+    rows.forEach((row) => row.forEach((id, i) => slot.set(id, [row, i])));
+    for (let round = 0; round < RELAX_ROUNDS; round += 1) {
+      const owner = new Map([...items.keys()].map((id) => [id, id]));
+      const find = (id) => (owner.get(id) === id ? id : find(owner.get(id)));
+      for (const item of items.values()) {
+        for (const u of item.up) if (Math.abs(centre.get(u) - centre.get(item.id)) < SAME_X) owner.set(find(u), find(item.id));
+      }
+      const groups = new Map();
+      for (const id of items.keys()) (groups.get(find(id)) || groups.set(find(id), []).get(find(id))).push(id);
+      let moved = false;
+      for (const group of groups.values()) {
+        const inside = new Set(group);
+        const outside = group.flatMap((id) => [...items.get(id).up, ...items.get(id).down]).filter((n) => !inside.has(n));
+        if (!outside.length) continue;
+        let [low, high] = [-Infinity, Infinity];
+        for (const id of group) {
+          const [row, i] = slot.get(id);
+          if (i > 0) low = Math.max(low, centre.get(row[i - 1]) + separation(row[i - 1], id));
+          if (i + 1 < row.length) high = Math.min(high, centre.get(row[i + 1]) - separation(id, row[i + 1]));
+        }
+        const shift = Math.min(high, Math.max(low, mean(outside.map((n) => centre.get(n))))) - centre.get(group[0]);
+        if (Math.abs(shift) < SAME_X) continue;
+        group.forEach((id) => centre.set(id, centre.get(id) + shift));
+        moved = true;
+      }
+      if (!moved) break;
+    }
+  }
+
+  /**
+   * Horizontal centres: blocks packed to the left and to the right, averaged,
+   * then relaxed towards their neighbours. Long edges stay straight and row
+   * neighbours never overlap.
+   */
+  function placeColumns(items, rows) {
+    // Cards keep GAP_X apart; an edge passing a row keeps EDGE_GAP from cards and other edges.
+    const separation = (a, b) => (items.get(a).w + items.get(b).w) / 2 + (items.get(a).real && items.get(b).real ? GAP_X : EDGE_GAP);
+    const root = edgeBlocks(items, rows);
+    const left = compactBlocks(rows, root, separation);
+    const right = compactBlocks(rows.map((row) => [...row].reverse()), root, separation);
+    // The right packing measures from the right edge; place that edge where the left packing ends.
+    const end = Math.max(...left.values());
+    const centre = new Map([...items.keys()].map((id) => [id, (left.get(id) + end - right.get(id)) / 2]));
+    relaxBlocks(items, rows, centre, separation);
     return centre;
+  }
+
+  /**
+   * Horizontal track of each jog in one gap between rows. A jog `{from, to}`
+   * runs from the lower row's x to the upper row's x; level 0 is the track
+   * nearest the lower row. Overlapping jogs get different tracks: among
+   * rightward jogs the right one turns lower, among leftward jogs the left
+   * one, so jogs that do not cross in the row order do not cross in the
+   * drawing; a jog leaving from the x where another arrives turns below it,
+   * so their vertical parts never run on top of each other.
+   * @returns {number} the number of tracks
+   */
+  function assignTracks(jogs) {
+    const near = (a, b) => Math.abs(a - b) < SAME_X;
+    const span = (jog) => [Math.min(jog.from, jog.to), Math.max(jog.from, jog.to)];
+    const overlap = (a, b) => span(a)[0] <= span(b)[1] + 1 && span(b)[0] <= span(a)[1] + 1;
+    const rightward = (jog) => jog.to > jog.from;
+    /** Whether jog `a` must run below jog `b`. */
+    const below = (a, b) => {
+      if (!overlap(a, b)) return false;
+      if (near(a.from, b.to)) return true;
+      if (near(b.from, a.to)) return false;
+      if (rightward(a) !== rightward(b)) return rightward(a);
+      return rightward(a) ? a.from > b.from : a.from < b.from;
+    };
+    const level = new Map();
+    const visit = (jog, path) => {
+      if (level.has(jog)) return level.get(jog);
+      path.add(jog);
+      const under = jogs.filter((other) => other !== jog && !path.has(other) && below(other, jog));
+      const value = under.length ? 1 + Math.max(...under.map((other) => visit(other, path))) : 0;
+      path.delete(jog);
+      level.set(jog, value);
+      return value;
+    };
+    jogs.forEach((jog) => {
+      jog.level = visit(jog, new Set());
+    });
+    return jogs.length ? 1 + Math.max(...jogs.map((jog) => jog.level)) : 0;
+  }
+
+  /** Score of a layering: crossings first, then the number of dummies (edge length). */
+  function scoreLayering(nodes, targetId, sizes, layerOf, restarts) {
+    const built = buildItems(nodes, targetId, sizes, layerOf);
+    const rows = orderRows(built.items, restarts);
+    const dummies = built.items.size - nodes.length;
+    return { ...built, rows, score: countCrossings(rows, built.items) * (built.items.size + 1) + dummies };
+  }
+
+  /**
+   * Choose layers and row orders with few crossings: start from the longest-path
+   * and the tightened layering, then move single lemmas one layer up or down
+   * while that lowers the score.
+   */
+  function bestLayering(nodes, targetId, sizes) {
+    const parents = parentsMap(nodes);
+    const longest = computeLayers(nodes, targetId);
+    let best = null;
+    for (const start of [longest, tightenLayers(nodes, targetId, longest)]) {
+      const scored = scoreLayering(nodes, targetId, sizes, start, SEARCH_RESTARTS);
+      if (!best || scored.score < best.score) best = { ...scored, layerOf: start };
+    }
+    const maxLayer = Math.max(...longest.values()) + EXTRA_LAYERS;
+    let evaluations = 0;
+    let improved = true;
+    while (improved && evaluations < LAYER_EVALUATIONS && best.score >= best.items.size + 1) {
+      improved = false;
+      for (const node of nodes) {
+        if (node.id === targetId) continue;
+        const current = best.layerOf.get(node.id);
+        const low = Math.max(1, ...parents.get(node.id).map((id) => best.layerOf.get(id) + 1));
+        const high = Math.min(maxLayer, ...node.deps.map((id) => best.layerOf.get(id) - 1));
+        for (const next of [current - 1, current + 1]) {
+          if (next < low || next > high || evaluations >= LAYER_EVALUATIONS) continue;
+          const layerOf = new Map(best.layerOf);
+          layerOf.set(node.id, next);
+          evaluations += 1;
+          const scored = scoreLayering(nodes, targetId, sizes, layerOf, SEARCH_RESTARTS);
+          if (scored.score < best.score) {
+            best = { ...scored, layerOf };
+            improved = true;
+            break;
+          }
+        }
+      }
+    }
+    return best;
   }
 
   /** Evenly spread attachment points of several edges along one side of a node. */
@@ -434,67 +711,92 @@ const DagLogic = (() => {
   }
 
   /**
-   * Layered layout, target at the top, lemmas below, long edges routed through
-   * dummy items so they avoid the cards in between.
+   * Layered layout, target at the top, lemmas below. Edges are orthogonal:
+   * vertical through the rows (long edges through the column of a dummy item,
+   * so they never cut a card) with horizontal jogs only in the gaps.
    * @param {Array} nodes nodes with `id` and `deps`
    * @param {string} targetId
    * @param {Object<string, {w: number, h: number}>} sizes measured card sizes
    * @returns {{width: number, height: number, nodes: Object, edges: Array, order: string[]}}
    *   `nodes[id]` is `{x, y, w, h, layer}` (top-left corner); each edge is
-   *   `{from, to, points}` running from the lemma's top to the parent's bottom.
+   *   `{from, to, points}` running from the lemma's top to the parent's bottom;
+   *   consecutive points share an x or a y.
    */
   function layout(nodes, targetId, sizes = {}) {
-    const { items, chains } = buildItems(nodes, targetId, sizes);
+    const key = JSON.stringify([targetId, nodes.map((node) => [node.id, node.deps])]);
+    if (!layeringCache.has(key)) layeringCache.set(key, bestLayering(nodes, targetId, {}).layerOf);
+    const { items, chains } = buildItems(nodes, targetId, sizes, layeringCache.get(key));
     const rows = orderRows(items);
     const centre = placeColumns(items, rows);
     const left = Math.min(...[...items.values()].map((item) => centre.get(item.id) - item.w / 2));
-    const dx = PAD - left;
-
-    const rowHeight = rows.map((row) => Math.max(...row.map((id) => items.get(id).h)));
-    const rowTop = [PAD];
-    rowHeight.forEach((h, l) => rowTop.push(rowTop[l] + h + GAP_Y));
-
-    const placed = {};
-    const centreOf = {};
-    for (const item of items.values()) {
-      const x = centre.get(item.id) + dx - item.w / 2;
-      centreOf[item.id] = x + item.w / 2;
-      if (item.real) placed[item.id] = { x, y: rowTop[item.layer], w: item.w, h: item.h, layer: item.layer };
-    }
-    const layerMid = (l) => rowTop[l] + rowHeight[l] / 2;
+    const centreOf = new Map([...centre].map(([id, x]) => [id, x + PAD - left]));
+    const box = (id) => ({ x: centreOf.get(id) - items.get(id).w / 2, w: items.get(id).w });
 
     const incoming = new Map();
     const outgoing = new Map();
     chains.forEach((chain, index) => {
       const lower = chain.chain[chain.chain.length - 2];
       const upper = chain.chain[1];
-      (incoming.get(chain.to) || incoming.set(chain.to, []).get(chain.to)).push({ index, near: centreOf[lower] });
-      (outgoing.get(chain.from) || outgoing.set(chain.from, []).get(chain.from)).push({ index, near: centreOf[upper] });
+      (incoming.get(chain.to) || incoming.set(chain.to, []).get(chain.to)).push({ index, near: centreOf.get(lower) });
+      (outgoing.get(chain.from) || outgoing.set(chain.from, []).get(chain.from)).push({ index, near: centreOf.get(upper) });
     });
     const bottomPort = new Map();
     const topPort = new Map();
     const assign = (groups, ports) => {
       for (const [id, list] of groups) {
         list.sort((a, b) => a.near - b.near);
-        list.forEach((entry, i) => ports.set(entry.index, portX(placed[id], i, list.length)));
+        list.forEach((entry, i) => ports.set(entry.index, portX(box(id), i, list.length)));
       }
     };
     assign(incoming, bottomPort);
     assign(outgoing, topPort);
 
+    // The x of each edge at every row it passes, and its jogs: one per gap where that x changes.
+    const gapJogs = rows.map(() => []);
+    const routes = chains.map((chain, index) => {
+      const last = chain.chain.length - 1;
+      const xs = chain.chain.map((id, i) => (i === 0 ? topPort.get(index) : i === last ? bottomPort.get(index) : centreOf.get(id)));
+      const jogs = [];
+      for (let i = 0; i < last; i += 1) {
+        if (Math.abs(xs[i] - xs[i + 1]) < SAME_X) {
+          xs[i + 1] = xs[i];
+          continue;
+        }
+        const jog = { gap: items.get(chain.chain[i]).layer, from: xs[i], to: xs[i + 1] };
+        gapJogs[jog.gap].push(jog);
+        jogs.push(jog);
+      }
+      return { xs, jogs };
+    });
+    const tracks = gapJogs.map(assignTracks);
+    const gapHeight = tracks.map((n) => Math.max(GAP_Y, (n + 1) * TRACK_GAP));
+
+    const rowHeight = rows.map((row) => Math.max(...row.map((id) => items.get(id).h)));
+    const rowTop = [PAD];
+    for (let l = 1; l < rows.length; l += 1) rowTop.push(rowTop[l - 1] + rowHeight[l - 1] + gapHeight[l]);
+
+    const placed = {};
+    for (const item of items.values()) {
+      if (item.real) placed[item.id] = { x: box(item.id).x, y: rowTop[item.layer], w: item.w, h: item.h, layer: item.layer };
+    }
+
+    // Edges are vertical except for horizontal jogs inside the gaps, so they cross a row of cards only in a dummy's column.
     const edges = chains.map((chain, index) => {
       const child = placed[chain.from];
       const parent = placed[chain.to];
-      const middle = chain.chain.slice(1, -1).map((id) => [centreOf[id], layerMid(items.get(id).layer)]);
-      return {
-        from: chain.from,
-        to: chain.to,
-        points: [[topPort.get(index), child.y], ...middle, [bottomPort.get(index), parent.y + parent.h]],
-      };
+      const { xs, jogs } = routes[index];
+      const points = [[xs[0], child.y]];
+      for (const jog of jogs) {
+        const y = rowTop[jog.gap] - ((jog.level + 1) * gapHeight[jog.gap]) / (tracks[jog.gap] + 1);
+        points.push([jog.from, y], [jog.to, y]);
+      }
+      points.push([xs[xs.length - 1], parent.y + parent.h]);
+      return { from: chain.from, to: chain.to, points };
     });
     const order = Object.keys(placed).sort((a, b) => placed[a].layer - placed[b].layer || placed[a].x - placed[b].x);
-    const width = Math.max(...Object.values(placed).map((n) => n.x + n.w)) + PAD;
-    return { width, height: rowTop[rowTop.length - 1] - GAP_Y + PAD, nodes: placed, edges, order };
+    const width = Math.max(...[...items.keys()].map((id) => box(id).x + box(id).w)) + PAD;
+    const height = rowTop[rows.length - 1] + rowHeight[rows.length - 1] + PAD;
+    return { width, height, nodes: placed, edges, order };
   }
 
   /** Location-hash form of an id: letters, digits and hyphens only. */
@@ -539,7 +841,7 @@ const DagLogic = (() => {
     whatIfToggled,
     compareRank,
     computeLayers,
-    placeRow,
+    assignTracks,
     layout,
     idToHash,
     parseHash,
