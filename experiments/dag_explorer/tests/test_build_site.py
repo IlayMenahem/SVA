@@ -494,6 +494,31 @@ class BuildDataTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "single manifest"):
             bs.build_all([first, second], None, self.data_dir, {})
 
+    def test_design_files_are_embedded_once_with_the_property_file_first(self) -> None:
+        design = self.data_dir / "design"
+        for path, text in (
+            ("rvf/src/core.sv", "core"),
+            ("rvf/harness/check.sv", "check"),
+        ):
+            (design / "files" / path).parent.mkdir(parents=True, exist_ok=True)
+            (design / "files" / path).write_text(text)
+        files = [
+            {"path": "rvf/src/core.sv", "cone": [[1, 1]], "property": []},
+            {"path": "rvf/harness/check.sv", "cone": [], "property": [[1, 1]]},
+        ]
+        self.write(design / "fifo-3.json", {"instance": "fifo-3", "files": files})
+        second = {**self.manifest["instances"][0], "id": "fifo-4"}
+        self.manifest["instances"].append(second)
+        self.write(design / "fifo-4.json", {"instance": "fifo-4", "files": files})
+        manifest = self.root / "m.json"
+        self.write(manifest, self.manifest)
+        _, data = bs.build_all([manifest], None, None, {})
+        shown = data["tasks"][0]["instances"][0]["design"]
+        self.assertEqual([f["path"] for f in shown], ["harness/check.sv", "core.sv"])
+        self.assertEqual(sorted(data["sources"].values()), ["check", "core"])
+        self.assertEqual(data["sources"][shown[1]["source"]], "core")
+        self.assertNotIn("text", shown[0])
+
     def test_minimized_dag_is_left_out_on_request(self) -> None:
         self.minimal_fifo("rewire", ["s_ptr"])
         data = bs.build_data(

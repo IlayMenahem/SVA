@@ -1,7 +1,8 @@
 """Build the interactive proof-DAG explorer.
 
 Merges proof ledgers, short labels, k-induction sweep results, reasoned k
-values and minimized DAGs (``minimize.py``) into one JSON object, embeds it in ``template.html`` and writes two
+values, minimized DAGs (``minimize.py``) and the design files in each target's
+cone of influence (``design_cone.py``) into one JSON object, embeds it in ``template.html`` and writes two
 pages from the same content: a standalone ``dag-explorer.html`` and the
 Artifact variant ``dag-explorer-data/artifact.html``.
 
@@ -13,6 +14,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -56,6 +58,10 @@ MINIMAL_KEYS = (
 )
 ONE_INDUCTIVE = 1
 EXPLANATION_KEYS = ("asserts", "why")
+DESIGN_DIR = "design"
+DESIGN_FILES_DIR = "files"
+SHOWN_PREFIXES = ("rvf/src/", "rvf/", "data/custom/lrgmin-hard/")
+SOURCE_KEY_CHARS = 12
 
 
 def read_json(path: Path) -> Any | None:
@@ -425,6 +431,73 @@ def apply_minimal(
             )
 
 
+def shown_path(path: str) -> str:
+    """Return a path of a benchmark tree without the tree's own leading directories.
+
+    >>> shown_path("rvf/src/ibex/rtl/ibex_core.sv"), shown_path("rvf/harness/wrapper.sv")
+    ('ibex/rtl/ibex_core.sv', 'harness/wrapper.sv')
+    """
+    prefix = next((p for p in SHOWN_PREFIXES if path.startswith(p)), "")
+
+    return path[len(prefix) :]
+
+
+def read_design(data_dir: Path, instance_id: str) -> list[Json] | None:
+    """Return the design files in the cone of influence of an instance's target, or None.
+
+    Each file is ``{path, text, cone, property}``: its path without the tree's leading
+    directories, its text, and the line ranges ``[first, last]`` in the cone and of the target
+    property. Files declaring the property come first, the rest by path.
+
+    Raises ``FileNotFoundError`` when a file named by ``design/<instance>.json`` was not copied.
+    """
+    document = read_json(data_dir / DESIGN_DIR / f"{instance_id}.json")
+    if document is None:
+        return None
+    files = [
+        {
+            "path": shown_path(entry["path"]),
+            "text": (
+                data_dir / DESIGN_DIR / DESIGN_FILES_DIR / entry["path"]
+            ).read_text(encoding="utf-8"),
+            "cone": entry["cone"],
+            "property": entry["property"],
+        }
+        for entry in document["files"]
+    ]
+
+    return sorted(files, key=lambda entry: (not entry["property"], entry["path"]))
+
+
+def pool_sources(data: Json) -> Json:
+    """Return ``data`` with every design file text moved into ``data["sources"]``.
+
+    A file keeps ``source``, the key of its text: a prefix of the text's SHA-256, so instances
+    that share a file embed it once.
+    """
+    sources: dict[str, str] = {}
+
+    def pooled(entry: Json) -> Json:
+        key = hashlib.sha256(entry["text"].encode()).hexdigest()[:SOURCE_KEY_CHARS]
+        sources[key] = entry["text"]
+        return {**{k: v for k, v in entry.items() if k != "text"}, "source": key}
+
+    tasks = [
+        {
+            **task,
+            "instances": [
+                {**instance, "design": [pooled(entry) for entry in instance["design"]]}
+                if "design" in instance
+                else instance
+                for instance in task["instances"]
+            ],
+        }
+        for task in data["tasks"]
+    ]
+
+    return {**data, "tasks": tasks, "sources": sources}
+
+
 def encode_k(k: Any) -> Any:
     """Return ``k`` in embeddable form: integers above 2^53 become decimal strings.
 
@@ -546,6 +619,9 @@ def build_instance(
     outline = spec.get("outline") or task_labels.get("outline")
     if outline:
         instance["outline"] = outline
+    design = read_design(data_dir, spec["id"])
+    if design is not None:
+        instance["design"] = design
     return instance
 
 
@@ -615,7 +691,7 @@ def build_all(
         labels: task id -> labels, explanations, outline and title.
 
     Returns:
-        The output directory and ``{"tasks": [...]}``.
+        The output directory and ``{"tasks": [...], "sources": {...}}`` (``pool_sources``).
 
     Raises:
         FileNotFoundError: a manifest, run directory or ledger is missing.
@@ -643,7 +719,7 @@ def build_all(
             raise ValueError(f"{kind} ids used more than once: {repeated}")
     assert first_run is not None
 
-    return out_dir or first_run, {"tasks": tasks}
+    return out_dir or first_run, pool_sources({"tasks": tasks})
 
 
 def coverage_report(data: Json) -> str:

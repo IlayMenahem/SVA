@@ -1,8 +1,9 @@
 <title>Proof DAG Explorer</title>
+<meta name="claude:search" content="An interactive explorer of hardware formal-verification proofs drawn as lemma DAGs. Pick a task, switch lemmas on and off, and see each node's k-induction depth. A collapsible side panel shows the design source files in the target property's cone of influence, with the cone lines highlighted, like a graph viewer beside a code browser.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: task index on the left, one layered DAG per instance in the middle, details of the selected node on the right (below the DAG when narrow). */
+/* Layout: task index (or, collapsed, the design files of the proof) on the left, one layered DAG per instance in the middle, details of the selected node on the right (below the DAG when narrow). */
 :root {
   --bg: #f3f5f8;
   --surface: #ffffff;
@@ -133,6 +134,47 @@ button { font: inherit; color: inherit; }
 .task-btn:hover { background: var(--surface-off); color: var(--ink); }
 .task-btn[aria-current="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
 .task-btn .count { font-size: 11px; color: var(--ink-3); font-weight: 400; }
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.side-head h2 { margin: 0; }
+.link-btn { padding: 2px 6px; border: 1px solid transparent; border-radius: 4px; background: none; cursor: pointer; font-size: 12px; color: var(--accent); white-space: nowrap; }
+.link-btn:hover { border-color: var(--line-strong); }
+.app.files-open { grid-template-columns: clamp(360px, 42vw, 860px) minmax(0, 1fr); }
+.app.files-open .tasks { display: none; }
+.design {
+  position: sticky; top: 12px; height: calc(100vh - 24px); min-width: 0; display: flex; flex-direction: column; gap: 8px;
+}
+.design h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+.design-sub { margin: 0; font-size: 12.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.design-sub .key { display: inline-flex; align-items: center; gap: 5px; }
+.design-sub .swatch { width: 12px; height: 12px; border-radius: 2px; }
+.swatch.c { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+.swatch.p { background: var(--u-fill); box-shadow: inset 3px 0 var(--u-ink); }
+.file-list { flex: 0 1 auto; max-height: 34%; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 4px; }
+.file-btn {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 3px 8px; border: 0; border-radius: 4px;
+  background: none; cursor: pointer; text-align: left; font: 12px/1.4 var(--font-mono); color: var(--ink-2);
+}
+.file-btn:hover { background: var(--surface-off); color: var(--ink); }
+.file-btn[aria-current="true"] { background: var(--accent-soft); color: var(--ink); }
+.file-btn .dir { color: var(--ink-3); }
+.file-btn .base { font-weight: 600; }
+.file-btn .count { flex: none; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.file-btn .count.p { color: var(--u-ink); }
+.code-tools { display: flex; align-items: center; gap: 8px; }
+.code-tools .path { flex: 1; min-width: 0; font: 600 12.5px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code { position: relative; flex: 1 1 auto; min-height: 160px; overflow: auto; tab-size: 4; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font: 12px/1.55 var(--font-mono); }
+.code-lines { display: table; min-width: 100%; border-collapse: collapse; }
+.row { display: table-row; }
+.row > span { display: table-cell; }
+.row .num { position: sticky; left: 0; padding: 0 10px 0 8px; text-align: right; color: var(--ink-3); background: var(--surface); user-select: none; font-variant-numeric: tabular-nums; }
+.row .txt { width: 100%; padding-right: 16px; white-space: pre; }
+.row.c .num, .row.c .txt { background: var(--accent-soft); }
+.row.c .num { box-shadow: inset 3px 0 var(--accent); color: var(--ink-2); }
+.row.p .num, .row.p .txt { background: var(--u-fill); }
+.row.p .num { box-shadow: inset 3px 0 var(--u-ink); color: var(--ink-2); }
+.row.fold { cursor: pointer; color: var(--ink-3); }
+.row.fold .txt { font-style: italic; border-block: 1px dashed var(--line); }
+.row.fold:hover .txt { color: var(--accent); }
 .task-select-wrap { display: none; }
 .task-select-wrap label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); display: block; margin-bottom: 4px; }
 select {
@@ -272,10 +314,17 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   .workspace { grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 420px); }
   .details { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
 }
+@media (min-width: 1200px) and (max-width: 1799px) {
+  .app.files-open .workspace { grid-template-columns: minmax(0, 1fr); }
+  .app.files-open .details { position: static; max-height: none; }
+}
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .tasks { display: none; }
   .task-select-wrap { display: block; }
+  .app.files-open { grid-template-columns: minmax(0, 1fr); }
+  .design { order: 2; position: static; height: 80vh; }
+  .design #show-tasks { display: none; }
   .btn, .mode { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -289,16 +338,33 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     <h1>Proof DAG Explorer</h1>
   </header>
 
-  <div class="app">
+  <div class="app" id="app">
     <nav class="tasks" aria-label="Tasks">
-      <h2>Tasks</h2>
+      <div class="side-head">
+        <h2>Tasks</h2>
+        <button type="button" class="link-btn" id="show-files" aria-controls="design" aria-expanded="false" title="Collapse the task list and show the design files in the target's cone of influence">‹ Design files</button>
+      </div>
       <div id="task-list"></div>
     </nav>
+    <section class="design" id="design" aria-label="Design files" hidden>
+      <div class="side-head">
+        <h2>Design files</h2>
+        <button type="button" class="link-btn" id="show-tasks" aria-controls="design" title="Hide the design files and show the task list">Tasks ›</button>
+      </div>
+      <p class="design-sub" id="design-sub"></p>
+      <div class="file-list" id="file-list" aria-label="Files"></div>
+      <div class="code-tools">
+        <span class="path" id="code-path"></span>
+        <button type="button" class="seg" id="cone-only" aria-pressed="true" title="Fold the lines outside the cone of influence">Cone lines only</button>
+      </div>
+      <div class="code" id="code" tabindex="0" role="region" aria-label="Source"></div>
+    </section>
 
     <div class="main">
       <div class="task-select-wrap">
         <label for="task-select">Task</label>
         <select id="task-select"></select>
+        <button type="button" class="link-btn" id="show-files-narrow" aria-controls="design" aria-expanded="false">Design files</button>
       </div>
 
       <div class="task-head">
@@ -344,6 +410,9 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   const DATA = JSON.parse(document.getElementById('dag-data').textContent);
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const TASKS = DATA.tasks;
+  const SOURCES = DATA.sources || {};
+  const CONE = 1;
+  const PROPERTY = 2;
   const KIND_TITLE = {
     confirmed: 'Confirmed by Jasper',
     argued: 'By argument',
@@ -397,6 +466,11 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     zoom: 1,
     fit: true,
     gestureFrom: 1,
+    filesOpen: false,
+    file: null,
+    coneOnly: true,
+    unfolded: new Set(),
+    codeShown: null,
   };
 
   /** Create an element: `attrs.class`, `attrs.text`, other keys become attributes. */
@@ -509,6 +583,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     renderLegend();
     if (rebuild) buildDag();
     update(null);
+    renderDesign();
     if (writeHash) setHash(instance);
   }
 
@@ -1017,6 +1092,128 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     $('details').replaceChildren(...parts);
   }
 
+  // ---------- design files ----------
+
+  /** Number of lines in `ranges` (`[first, last]` pairs). */
+  const rangeLines = (ranges) => ranges.reduce((sum, [first, last]) => sum + last - first + 1, 0);
+
+  /** Per line of a file of `count` lines, CONE and PROPERTY bits from the file's ranges. */
+  function lineFlags(entry, count) {
+    const flags = new Uint8Array(count + 1);
+    const mark = (ranges, bit) => {
+      for (const [first, last] of ranges) for (let line = first; line <= Math.min(last, count); line += 1) flags[line] |= bit;
+    };
+    mark(entry.cone, CONE);
+    mark(entry.property, PROPERTY);
+    return flags;
+  }
+
+  /** The text of a design file as lines, without the empty piece after a final newline. */
+  function sourceLines(entry) {
+    const lines = (SOURCES[entry.source] || '').split('\n');
+    if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+    return lines;
+  }
+
+  function setFilesOpen(open) {
+    view.filesOpen = open;
+    $('app').classList.toggle('files-open', open);
+    $('design').hidden = !open;
+    for (const id of ['show-files', 'show-files-narrow']) $(id).setAttribute('aria-expanded', String(open));
+    $('show-files-narrow').textContent = open ? 'Hide design files' : 'Design files';
+    renderDesign();
+    (open ? $('show-tasks') : $('show-files')).focus({ preventScroll: true });
+  }
+
+  function renderDesign() {
+    if (!view.filesOpen) return;
+    const files = view.instance.design || [];
+    if (!files.some((entry) => entry.path === view.file)) {
+      view.file = files.length ? files[0].path : null;
+      view.unfolded = new Set();
+    }
+    const coneLines = files.reduce((sum, entry) => sum + rangeLines(entry.cone), 0);
+    const key = (cls, text) => h('span', { class: 'key' }, h('span', { class: `swatch ${cls}`, 'aria-hidden': 'true' }), h('span', { text }));
+    $('design-sub').replaceChildren(
+      ...(files.length
+        ? [h('span', { text: `Cone of influence of the target and the assumes: ${coneLines.toLocaleString('en')} lines in ${files.length} file${files.length === 1 ? '' : 's'}.` }), key('c', 'in the cone'), key('p', 'the target')]
+        : [h('span', { class: 'none', text: 'No design files are recorded for this proof.' })]),
+    );
+    $('file-list').replaceChildren(
+      ...files.map((entry) => {
+        const slash = entry.path.lastIndexOf('/');
+        const count = rangeLines(entry.cone);
+        return h(
+          'button',
+          { type: 'button', class: 'file-btn', 'data-file': entry.path, 'aria-current': String(entry.path === view.file), title: entry.path },
+          h('span', {}, h('span', { class: 'dir', text: entry.path.slice(0, slash + 1) }), h('span', { class: 'base', text: entry.path.slice(slash + 1) })),
+          h('span', { class: `count${entry.property.length ? ' p' : ''}`, text: entry.property.length ? `target · ${count}` : String(count) }),
+        );
+      }),
+    );
+    $('file-list').hidden = !files.length;
+    $('cone-only').setAttribute('aria-pressed', String(view.coneOnly));
+    $('cone-only').disabled = !files.length;
+    renderCode(files.find((entry) => entry.path === view.file) || null);
+  }
+
+  /** Code rows of a file; with view.coneOnly, each run of lines outside the cone folds into one row unless unfolded. */
+  function renderCode(entry) {
+    const shown = entry ? `${view.instance.id} ${entry.path} ${view.coneOnly} ${[...view.unfolded].join(',')}` : null;
+    if (shown === view.codeShown) return;
+    const scrolledFile = view.codeShown && view.codeShown.split(' ').slice(0, 2).join(' ');
+    view.codeShown = shown;
+    $('code-path').textContent = entry ? entry.path : '';
+    $('code-path').title = entry ? entry.path : '';
+    if (!entry) {
+      $('code').replaceChildren();
+      return;
+    }
+    const lines = sourceLines(entry);
+    const flags = lineFlags(entry, lines.length);
+    const kept = (line) => !view.coneOnly || flags[line] || view.unfolded.has(foldStart(flags, line));
+    const rows = [];
+    for (let line = 1; line <= lines.length; ) {
+      if (kept(line)) {
+        const cls = flags[line] & PROPERTY ? 'row p' : flags[line] & CONE ? 'row c' : 'row';
+        rows.push(h('div', { class: cls, id: `L${line}` }, h('span', { class: 'num', text: String(line) }), h('span', { class: 'txt', text: lines[line - 1] || ' ' })));
+        line += 1;
+        continue;
+      }
+      let end = line;
+      while (end < lines.length && !flags[end + 1]) end += 1;
+      const hidden = end - line + 1;
+      rows.push(
+        h(
+          'div',
+          { class: 'row fold', 'data-fold': String(line), role: 'button', tabindex: '0', title: 'Show these lines' },
+          h('span', { class: 'num', text: '⋯' }),
+          h('span', { class: 'txt', text: `${hidden} line${hidden === 1 ? '' : 's'} outside the cone (${line}–${end})` }),
+        ),
+      );
+      line = end + 1;
+    }
+    $('code').replaceChildren(h('div', { class: 'code-lines' }, ...rows));
+    if (scrolledFile !== `${view.instance.id} ${entry.path}`) scrollToFirstMarked(flags);
+  }
+
+  /** First line of the run of unmarked lines that holds `line`. */
+  function foldStart(flags, line) {
+    let start = line;
+    while (start > 1 && !flags[start - 1]) start -= 1;
+    return start;
+  }
+
+  /** Scroll the code to the target property, or else to the first line in the cone. */
+  function scrollToFirstMarked(flags) {
+    const code = $('code');
+    const find = (bit) => flags.findIndex((flag, line) => line > 0 && flag & bit);
+    const line = find(PROPERTY) > 0 ? find(PROPERTY) : find(CONE);
+    const row = line > 0 ? code.querySelector(`#L${line}`) : null;
+    code.scrollTop = row ? Math.max(0, row.offsetTop - code.clientHeight / 3) : 0;
+    code.scrollLeft = 0;
+  }
+
   // ---------- events ----------
 
   function select(id) {
@@ -1065,13 +1262,39 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       show(view.task.id, view.instance.id, { writeHash: false });
     });
     $('reset').addEventListener('click', reset);
+    $('show-files').addEventListener('click', () => setFilesOpen(true));
+    $('show-tasks').addEventListener('click', () => setFilesOpen(false));
+    $('show-files-narrow').addEventListener('click', () => setFilesOpen(!view.filesOpen));
+    $('file-list').addEventListener('click', (event) => {
+      const button = event.target.closest('.file-btn');
+      if (!button || button.dataset.file === view.file) return;
+      view.file = button.dataset.file;
+      view.unfolded = new Set();
+      renderDesign();
+    });
+    $('cone-only').addEventListener('click', () => {
+      view.coneOnly = !view.coneOnly;
+      view.unfolded = new Set();
+      renderDesign();
+    });
+    const unfold = (event) => {
+      const fold = event.target.closest('.fold');
+      if (!fold || (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      view.unfolded.add(Number(fold.dataset.fold));
+      const top = $('code').scrollTop;
+      renderDesign();
+      $('code').scrollTop = top;
+    };
+    $('code').addEventListener('click', unfold);
+    $('code').addEventListener('keydown', unfold);
     $('zoom-in').addEventListener('click', () => setZoom(view.zoom * ZOOM_STEP, false));
     $('zoom-out').addEventListener('click', () => setZoom(view.zoom / ZOOM_STEP, false));
     $('zoom-fit').addEventListener('click', () => setZoom(fitZoom(), true));
     $('dag-scroll').addEventListener('wheel', onWheel, { passive: false });
     for (const type of ['gesturestart', 'gesturechange']) $('dag-scroll').addEventListener(type, onGesture);
     $('dag-scroll').addEventListener('keydown', onZoomKey);
-    if (window.ResizeObserver) new ResizeObserver(refit).observe($('dag-scroll'));
+    if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(refit)).observe($('dag-scroll'));
     window.addEventListener('resize', refit);
     $('canvas').addEventListener('click', (event) => {
       const sw = event.target.closest('.switch');
