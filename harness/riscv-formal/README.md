@@ -1,12 +1,12 @@
 # riscv-formal: unbounded JasperGold harness per core
 
 `gen_harness.py` turns the stock riscv-formal checks of one core into JasperGold instances, one per
-generated `.sby` plus the core's hand-written testbenches. Cores: NERV, Ibex, PicoRV32, Toooba. Property
+generated `.sby` plus the core's hand-written testbenches. Cores: NERV, Ibex, PicoRV32. Property
 groups are numbered as in `data/riscv-formal-hard-checks.md`; groups not applicable to a core are not
 generated.
 
 Inputs: YosysHQ/riscv-formal @c992aa61, lowRISC/ibex @4dd3932a (CHERIoT-merged snapshot), YosysHQ/picorv32
-@ef203c2b (`picorv32.v` only), CTSRD-CHERI/Toooba @190774cf (Verilog built by `cores/toooba/build_verilog.sh`).
+@ef203c2b (`picorv32.v` only).
 
 ## Files
 
@@ -115,28 +115,6 @@ retires its first instruction at cycle 5 at the earliest and a division takes ab
 Not generated for Ibex: `complete`, `imem`, `dmem` (riscv-formal has no Ibex testbench for them) and
 `csrc_const`.
 
-**Toooba** (`cores/toooba/wrapper.sv`): CTSRD-CHERI/Toooba, the only Toooba with RVFI. Its builds are all
-CHERI (RV64ACDFIMSUxCHERI, capability instructions legal); checked against riscv-formal's rv64imc model,
-`nret 2` (superscalar width 2, CORE_SMALL, CACHE_TEST). The DUT is the bsc-generated `mkProc`, unchanged
-(including the two 2048-entry FIFOs of the RVFI-DII bridge, 2.8M of its 3.0M flop bits; elaboration takes
-about 1 min and 10 GB). RVFI is Toooba's RVFI-DII trace mapped field by field to riscv-formal channels,
-except the source operands: Toooba's trace leaves `rs1`/`rs2` data unspecified (`?` in `genRVFI`,
-`CommitStage.bsv`; 0xAAAA... in the Verilog) and reports `insn[19:15]`/`insn[24:20]` as their addresses,
-also for compressed instructions. The wrapper decodes the source registers (compressed ones by quadrant and
-funct3) and takes their values from a shadow of x1..x31 built from Toooba's own reported writes (reset to 0
-like Toooba's register file; channel 1 sees channel 0's write of the same cycle). An insn check therefore
-compares Toooba's reported result, next PC and memory access with the ISA applied to the register state
-given by Toooba's earlier reported writes; `reg` (group 3) holds by construction and is not generated.
-Instructions are injected through RVFI-DII with free parcels. Memory and MMIO AXI4 ports see a subordinate
-with free timing, data and response codes that answers in request order; interrupt requests are free.
-RVFI-DII has no CSR, privilege-mode or memory-fault fields, so groups 6, 15 and 16 are not generated (3 as
-above; 8, 12 and 18 are not applicable); `rvfi_mode`/`rvfi_ixl` are constants that no generated check reads. Not
-generated: `complete`, `imem`, `dmem` (no Toooba testbench).
-
-`build_verilog.sh` pins the Toooba commit and its submodules; with bsc 2026.07.1 it needs
-`blueaxi4-bsc2026.patch` (duplicated local functions in BlueAXI4) and `-incoherent-instance-matches` for
-`Dict.bsv`, neither of which changes the hardware.
-
 ## Known falsifications with the stock checks
 
 From the 2026-12-02 baseline and the 2026-12-03 smoke runs of the bounded checks. They come from the
@@ -160,8 +138,6 @@ cores, their RVFI or the stock checkers, not from Jasper's engines:
   operands, so it is an unsigned division under the LRM (Jasper follows it); Ibex's result is correct.
   `insn_rem` has the same form.
 - `complete` (PicoRV32): a retired FENCE is outside the rv32ic ISA model the stock testbench uses.
-- `insn_c_add_ch0`, `insn_c_addi_ch0` (Toooba): compressed HINTs, which the rv64ic model executes:
-  Toooba traps on `c.add x0, x1` and reports no register write for `c.addi x31, 0`.
 
 The NERV `bus_dmem` counterexample of the 2026-12-02 baseline came from the harness (now the reset-copy
 assumption); with it there is no counterexample up to depth 17 (120 s). `unique` and `hang` (all cores),

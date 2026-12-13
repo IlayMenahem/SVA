@@ -18,7 +18,7 @@ and listed in ``<new>/reused.json``. Run it before ``run_baseline.py``, which th
 Example:
     python3.12 experiments/rvf_baseline/reuse_results.py \\
         --old results/2026-12-02-rvf-baseline --new results/2026-12-03-rvf-baseline \\
-        --cores picorv32,ibex,nerv,toooba --reviewed common.tcl,wrapper.sv
+        --cores picorv32,ibex,nerv --reviewed common.tcl,wrapper.sv
 
 Raises:
     SystemExit: a missing harness, or core-level files that differ and are not reviewed.
