@@ -76,6 +76,11 @@ clone). The harness differs only where Jasper or the generator requires it, plus
    `liveness`; Ibex's wrapper has its own (`IBEX_FAIRNESS`, below).
 6. The no-order-wrap premise of `reg`, `causal`, `causal_io`, `causal_mem` and `pc_bwd` (see Semantics).
    It constrains only RVFI outputs, and only after 2^64-1 retirements.
+7. The signed DIV/REM models (`insn_div`, `insn_rem`, `insn_divw`, `insn_remw`) are those of
+   YosysHQ/riscv-formal PR #70: the stock `$signed(rs1) / $signed(rs2)` is an operand of a `?:` with
+   unsigned operands, so it is an unsigned division under the LRM (Jasper follows it) and the stock checks
+   are false on a correct core. The fix wraps the signed expression in `{}`. `data/custom/riscv-formal-nerv`
+   carries it, for every core.
 
 ## Cores
 
@@ -134,9 +139,6 @@ cores, their RVFI or the stock checkers, not from Jasper's engines:
   second word, and the checkers assume one transaction per access.
 - `pc_fwd` (Ibex): Ibex records `pc_wdata` of a trapping instruction as the next sequential PC and sets
   `rvfi_intr` only for interrupts (also found in the 2026-10-14 Ibex campaign).
-- `insn_div` (Ibex): the spec's `$signed(rs1) / $signed(rs2)` is an operand of a `?:` with unsigned
-  operands, so it is an unsigned division under the LRM (Jasper follows it); Ibex's result is correct.
-  `insn_rem` has the same form.
 - `complete` (PicoRV32): a retired FENCE is outside the rv32ic ISA model the stock testbench uses.
 
 The NERV `bus_dmem` counterexample of the 2026-12-02 baseline came from the harness (now the reset-copy
