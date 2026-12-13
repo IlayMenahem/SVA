@@ -1,5 +1,5 @@
 #!/bin/sh
-# build_trees.sh: write the four benchmark trees of the audit as refs/proof-check/<suite>.
+# build_trees.sh: write the benchmark trees of the audit as refs/proof-check/<suite>.
 #
 #   sh experiments/proof_audit/build_trees.sh <scratch-dir>
 #
@@ -9,6 +9,7 @@
 #   rvf-nerv          generated NERV harness, riscv-formal c992aa61 (data/custom/riscv-formal-nerv)
 #   rvf-ibex          generated Ibex harness, the same riscv-formal, Ibex 4dd3932a (data/raw/ibex)
 #   rvf-ibex-divrem   as rvf-ibex with the riscv-formal of RVF_DIVREM (commit RVF_DIVREM_COMMIT)
+#   mul-module        data/custom/mul-module (experiments/mul_module) and setup_lrgmin.tcl
 # Prints one "<suite> <tree id>" line per tree.
 set -eu
 
@@ -44,6 +45,8 @@ harness() {
 mkdir -p "$scratch"
 tree lrgmin-hard harness/proof-check/setup_lrgmin.tcl=harness/proof-check/setup_lrgmin.tcl \
     data/custom/lrgmin-hard=data/custom/lrgmin-hard
+tree mul-module harness/proof-check/setup_lrgmin.tcl=harness/proof-check/setup_lrgmin.tcl \
+    data/custom/mul-module=data/custom/mul-module
 
 harness nerv nerv $RVF
 tree rvf-nerv rvf/harness="$scratch/harness-nerv" rvf/src/riscv-formal=$RVF

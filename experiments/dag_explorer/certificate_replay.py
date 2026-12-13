@@ -105,12 +105,14 @@ def tcl_words(text: str) -> list[str]:
     return words
 
 
-def read_nodes(certificate: str) -> list[Node]:
+def read_nodes(certificate: str, allow_cuts: bool = False) -> list[Node]:
     """The proof nodes of a certificate, in its order.
 
+    ``allow_cuts`` accepts nodes with an abstraction, for ledgers without a replay.
+
     Raises:
-        ValueError: If a proof node has an abstraction (the replay has no call for one) or
-            an entry is of an unknown kind.
+        ValueError: If a proof node has an abstraction (the replay has no call for one) and
+            ``allow_cuts`` is false, or an entry is of an unknown kind.
     """
     nodes = []
     for line in certificate.splitlines():
@@ -122,7 +124,7 @@ def read_nodes(certificate: str) -> list[Node]:
         kind, name, *rest = words
         expression = rest.pop(0) if kind == "lemma" else ""
         parents, cuts, how = rest
-        if cuts:
+        if cuts and not allow_cuts:
             raise ValueError(
                 f"{name} uses an abstraction, which a replay cannot express"
             )
@@ -213,14 +215,18 @@ def write_task(
     settings: Sequence[str],
     ids: Mapping[str, str],
     host: str,
+    ledger_only: bool = False,
 ) -> list[Path]:
     """Write the task directory; returns the ledger paths.
+
+    ``ledger_only`` writes only the ledgers, for a DAG the explorer draws without Jasper
+    (``structure_only``); the certificate may then use abstractions.
 
     Raises:
         FileExistsError: If out exists.
         ValueError: If a --target names no target of the certificate.
     """
-    nodes = read_nodes(certificate)
+    nodes = read_nodes(certificate, allow_cuts=ledger_only)
     targets = {node.name for node in nodes if node.is_target}
     if not set(ids) <= targets:
         raise ValueError(
@@ -228,6 +234,8 @@ def write_task(
         )
 
     out.mkdir(parents=True)
+    if ledger_only:
+        return write_ledgers(out, nodes, ids, f"{setup} of {benchmark}")
     shutil.copytree(
         JASPER_UTILS,
         out / "jasper-utils",
@@ -247,13 +255,18 @@ def write_task(
     run_json = out / RUN_JSON
     run_json.parent.mkdir(parents=True)
     run_json.write_text(json.dumps({"command": command}, indent=1) + "\n")
+
+    return write_ledgers(out, nodes, ids, f"{setup} of {benchmark}")
+
+
+def write_ledgers(
+    out: Path, nodes: Sequence[Node], ids: Mapping[str, str], scope: str
+) -> list[Path]:
+    """Write one ledger per target into ``out``; returns their paths."""
     paths = []
     for target, identifier in ids.items():
         path = out / f"proof-ledger-{identifier}.json"
-        path.write_text(
-            json.dumps(ledger(nodes, target, ids, f"{setup} of {benchmark}"), indent=1)
-            + "\n"
-        )
+        path.write_text(json.dumps(ledger(nodes, target, ids, scope), indent=1) + "\n")
         paths.append(path)
 
     return paths
@@ -276,6 +289,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--out", type=Path, required=True, help="task directory to create"
     )
+    parser.add_argument(
+        "--ledger-only",
+        action="store_true",
+        help="write only the ledgers (abstractions allowed), for a structure_only DAG",
+    )
     args = parser.parse_args(argv)
 
     ids = dict(pair.split("=", 1) for pair in args.target)
@@ -287,6 +305,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.setting,
         ids,
         args.host,
+        args.ledger_only,
     ):
         print(path)
 

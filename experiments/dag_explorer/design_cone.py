@@ -41,7 +41,7 @@ HOST = "vlsi-72"
 JOBS = 4
 ALL_TARGETS = "*"
 ASSUMES_TAG = "@assumes"
-LRGMIN_SUITE = "lrgmin-hard"
+SINGLE_TARGET_SUITES = ("lrgmin-hard", "mul-module")
 LRGMIN_COPY = "bench_with_target.sv"
 CONE_SCRIPT = HERE / "cone.tcl"
 SSH = ("ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=30")
@@ -109,14 +109,15 @@ def audit_metas(certs: Path) -> dict[str, tuple[Path, Json]]:
 def wanted_target(suite: str, ledger: Json, certificate: str) -> str:
     """Return the suffix that names the target of a proof DAG among its benchmark's targets.
 
-    A Large Lemma Miners bench has one target (``*``). A riscv-formal target is the stock
+    A bench of a single-target suite (Large Lemma Miners, multiplier modules) has one
+    target (``*``). A riscv-formal target is the stock
     ``_assert_<n>`` that the ledger's target id or statement names, or else the one target of
     the certificate that has parent lemmas.
 
     Raises:
         ValueError: no single target can be found.
     """
-    if suite == LRGMIN_SUITE:
+    if suite in SINGLE_TARGET_SUITES:
         return ALL_TARGETS
     target = ledger["target"]
     statement = next(o["statement"] for o in ledger["obligations"] if o["id"] == target)

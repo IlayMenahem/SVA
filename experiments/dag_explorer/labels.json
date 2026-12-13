@@ -2229,5 +2229,657 @@
         "why": "Plain Jasper timed out at 900 s: its BMC stalls at the first result check of a divide (depth 42), where it must equate Ibex's long division with the spec's %. Here it follows from TS and asm."
       }
     }
+  },
+  "mul_ibex_fast": {
+    "title": "ibex_fast",
+    "outline": [
+      "Plain Jasper is undetermined after 900 s (no counterexample to depth 4): it must equate the three 17×17 multiply-accumulate steps of Ibex's fast multiplier with the property's 32-bit a·b.",
+      "The key idea is to write every multiplier as a sum of partial-product rows, one bit of the first operand at a time, and to compare products across cycles one row at a time.",
+      "Without any cut, `tr_s_k`, `tr_c_k` give `TR` (mac_res_signed = row sum + accum), and `ts_s_k`, `ts_d_k`, `ts_c_k` give a·b = rtl_mull(a, b), Ibex's three-step recipe on row sums.",
+      "The rest is proved with mac_res_signed cut and constrained only by `TR`. `k_ctl` pins the FSMs; `g_k` matches the partial row sums recorded one and two cycles ago with row sums of the held operand halves.",
+      "`o_albh`, `o_ahbl` express imd_val_q[0] by the recorded row sums, `asm` gives result = mull_asm, and `target` follows from `asm`, `asm_ts` and the last member of `ts_c_k`."
+    ],
+    "labels": {
+      "k_ctl": "(is_div ∨ md_state_q == MD_IDLE) ∧ (is_mult ∨ mult_state_q == ALBL) ∧ (MUL → mult_state_q ≠ AHBH)",
+      "tr_s_k": "k = 0..16: (op_a mod 2^(k+1))·op_b == (op_a mod 2^k)·op_b ± op_a[k]·(op_b ≪ k)",
+      "tr_c_k": "k = 1..17: (op_a mod 2^k)·op_b == r_k, the sum of the first k rows op_a[i]·(op_b ≪ i)",
+      "TR": "mac_res_signed == r_17 (row sum of op_a × op_b) + sext(accum)",
+      "o_albh": "MUL ∧ mult_state_q == ALBH → imd_val_q[0] == $past(r_17)[33:0]",
+      "o_ahbl": "MUL ∧ AHBL → imd_val_q[0][31:0] == {($past(r_17) + $past(r_17, 2)[31:16])[15:0], $past(r_17, 2)[15:0]}",
+      "g_k": "k = 1..17: MUL ∧ ALBH → $past(r_k) == rows_k(al·bl); AHBL → $past(r_k, 2), $past(r_k), r_k == al·bl, al·bh, ah·bl",
+      "asm": "done ∧ kind == MUL → result == mull_asm (MULL recipe on row sums of al·bl, al·bh, ah·bl)",
+      "ts_s_k": "k = 0..31: (a mod 2^(k+1))·b == (a mod 2^k)·b + a[k]·(b ≪ k)",
+      "ts_d_k": "k = 0..31: rtl_mull(a mod 2^(k+1), b) == rtl_mull(a mod 2^k, b) + a[k]·(b ≪ k)",
+      "ts_c_k": "k = 1..32: (a mod 2^k)·b == rtl_mull(a mod 2^k, b)",
+      "asm_ts": "mull_asm == rtl_mull(a, b)",
+      "target": "done ∧ kind == MUL → result == a·b"
+    },
+    "explanations": {
+      "k_ctl": {
+        "asserts": "The divider FSM is idle (MD_IDLE) unless a divide or remainder is busy, the multiplier FSM is in ALBL unless a multiply is busy, and a MUL never reaches the fourth state AHBH. Proved with a stopat cut on mac_res_signed.",
+        "why": "Pins the control so the data lemmas can reason per FSM state. Assumed by o_albh, o_ahbl, every g_k, and asm."
+      },
+      "tr_s_k": {
+        "asserts": "17 lemmas, k = 0..16 (op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}): the signed product of op_a's low k+1 bits with op_b is that of its low k bits plus row k (minus for the sign row, k = 16).",
+        "why": "One-row steps over the first operand are easy for SAT, the whole 17×17 product is not. tr_c_k chains them."
+      },
+      "tr_c_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of the low k bits of op_a with op_b equals r_k, the sum of the first k partial-product rows op_a[i]·(op_b ≪ i), the sign row (i = 16) subtracted.",
+        "why": "The induction over the bits of op_a: member k assumes member k−1 and one step of tr_s_k. The last member (k = 17) gives TR."
+      },
+      "TR": {
+        "asserts": "In every cycle the multiply-accumulate output mac_res_signed equals the row sum r_17 of op_a × op_b plus the sign-extended accum. Proved on the uncut design.",
+        "why": "The only constraint on mac_res_signed once it is cut: o_albh, o_ahbl and asm assume it, so they see adders instead of a multiplier."
+      },
+      "o_albh": {
+        "asserts": "During a MUL in state ALBH, the intermediate register imd_val_q[0] holds the low 34 bits of the row sum r_17 recorded one cycle ago (the ALBL step). Proved with a stopat cut on mac_res_signed.",
+        "why": "Tracks where the first step's result is stored. o_ahbl builds on it."
+      },
+      "o_ahbl": {
+        "asserts": "During a MUL in AHBL, imd_val_q[0][15:0] is the low half of r_17 two cycles ago (ALBL) and imd_val_q[0][31:16] the low half of r_17 one cycle ago plus the upper half of the ALBL sum. Stopat cut on mac_res_signed.",
+        "why": "Gives the stored partial result at the last step in terms of recorded row sums. asm assumes it."
+      },
+      "g_k": {
+        "asserts": "17 lemmas, k = 1..17. During a MUL: in ALBH, r_k recorded one cycle ago equals the k-row sum of al·bl; in AHBL, r_k from two, one and zero cycles ago equals that of al·bl, al·bh, ah·bl (al, ah, bl, bh: 16-bit halves of a, b).",
+        "why": "Comparing whole delayed products across cycles stalled Hp and N; one row per step is easy. Member k assumes k_ctl and member k−1; asm uses g17. Proved with a stopat cut on mac_res_signed."
+      },
+      "asm": {
+        "asserts": "When a MUL completes, result equals mull_asm: the MULL recipe {(p2 + (p1 + p0[31:16])[15:0])[15:0], p0[15:0]} on the full row sums p0, p1, p2 of al·bl, al·bh, ah·bl. Stopat cut on mac_res_signed.",
+        "why": "Joins the core side: TR opens the cut output into row sums, o_ahbl gives the stored half, and g17 replaces the recorded sums by operand row sums."
+      },
+      "ts_s_k": {
+        "asserts": "32 lemmas, k = 0..31 over the bits of a: the 32-bit product of a's low k+1 bits with b equals that of its low k bits plus a[k]·(b ≪ k).",
+        "why": "No engine proves a·b against the recipe directly, but one-row steps are SAT-easy. ts_c_k chains them."
+      },
+      "ts_d_k": {
+        "asserts": "32 lemmas, k = 0..31: the same one-row step for rtl_mull, the observer's model of Ibex's three-step recipe (ALBL, ALBH, AHBL) for the low product word, with 17×17 products written as row sums.",
+        "why": "With ts_s_k it lets ts_c_k advance by one row: both sides grow by the same term a[k]·(b ≪ k)."
+      },
+      "ts_c_k": {
+        "asserts": "32 lemmas, k = 1..32: the 32-bit product of a's low k bits with b equals rtl_mull of the same operands. Proved on the uncut design.",
+        "why": "The induction over the bits of a: member k assumes member k−1, ts_s_(k−1) and ts_d_(k−1). The target assumes the last member, a·b = rtl_mull(a, b)."
+      },
+      "asm_ts": {
+        "asserts": "The observer wire mull_asm (the MULL recipe on unrolled row sums of the operand halves) equals rtl_mull(a, b), the same recipe written as a function.",
+        "why": "A combinational link between the form asm ends with and the form ts_c_k ends with; the target needs the two to meet."
+      },
+      "target": {
+        "asserts": "The benchmark property: when a MUL completes (done ∧ kind == 0), result equals the low 32 bits of a·b. Proved with a stopat cut on mac_res_signed.",
+        "why": "Plain Jasper was undetermined at the 900 s limit (4,326 CPU s). From asm, asm_ts and ts_c32 it proves in 16 ms."
+      }
+    }
+  },
+  "mul_ibex_single_cycle": {
+    "title": "ibex_single_cycle",
+    "outline": [
+      "Plain Jasper leaves the target undetermined after 900 s: it must equate Ibex's single-cycle MUL, which adds 16-bit slices of three 17×17 signed products, with the 32-bit product a·b.",
+      "The key idea is to unfold every product into partial-product rows, one bit of the first operand at a time, so each lemma only has to match a single adder.",
+      "`trs1_k` and `trc1_k` prove that the RTL product mult1_res equals its row sum, the chain cutting the products it compares; `trs2_k`, `trc2_k` and `trs3_k`, `trc3_k` do the same for mult2_res and mult3_res.",
+      "`tss_k`, `tsd_k` and `scc_k` show that a·b and the RTL's composition of the three row sums gain the same row for each bit of a, in state MULL with unsigned mode.",
+      "`st` puts a running MUL in state MULL with the divider idle. `target` cuts the three products, constrains them by the last members of `trc1_k`, `trc2_k`, `trc3_k`, and closes with the last member of `scc_k`."
+    ],
+    "labels": {
+      "st": "(md_state_q ≠ MD_IDLE → busy ∧ kind[2]) ∧ (mult_state_q == MULH → busy ∧ kind ∈ {1,2,3})",
+      "trs1_k": "k = 0..16: (X1 mod 2^(k+1))·Y1 == (X1 mod 2^k)·Y1 ± X1[k]·(Y1 ≪ k), X1·Y1 = mult1_res",
+      "trc1_k": "k = 1..17: (X1 mod 2^k)·Y1 == Σ_{i<k} ±X1[i]·(Y1 ≪ i); k = 17: mult1_res == row sum tr1",
+      "trs2_k": "k = 0..16: (X2 mod 2^(k+1))·Y2 == (X2 mod 2^k)·Y2 ± X2[k]·(Y2 ≪ k), X2·Y2 = mult2_res",
+      "trc2_k": "k = 1..17: (X2 mod 2^k)·Y2 == Σ_{i<k} ±X2[i]·(Y2 ≪ i); k = 17: mult2_res == row sum tr2",
+      "trs3_k": "k = 0..16: (X3 mod 2^(k+1))·Y3 == (X3 mod 2^k)·Y3 ± X3[k]·(Y3 ≪ k), X3·Y3 = mult3_res",
+      "trc3_k": "k = 1..17: (X3 mod 2^k)·Y3 == Σ_{i<k} ±X3[i]·(Y3 ≪ i); k = 17: mult3_res == row sum tr3",
+      "tss_k": "k = 0..31: (a mod 2^(k+1))·b == (a mod 2^k)·b + a[k]·(b ≪ k)",
+      "tsd_k": "k = 0..31: cond → rt_(k+1) == rt_k + a[k]·(b ≪ k), rt = {P1[31:16] + P2[15:0] + P3[15:0], P1[15:0]}",
+      "scc_k": "k = 1..32: cond → (a mod 2^k)·b == rt_k (three row sums over a's low k bits, composed)",
+      "target": "done ∧ kind == 0 → result == a·b"
+    },
+    "explanations": {
+      "st": {
+        "asserts": "The divider FSM md_state_q is in MD_IDLE unless a division is running (busy ∧ kind[2]), and the multiplier FSM is in MULH only while a MULH, MULHSU or MULHU runs (busy ∧ kind ∈ {1,2,3}). Proved with stopat cuts on mult1_res, mult2_res, mult3_res.",
+        "why": "Assumed by the target: during a MUL (kind == 0) the multiplier is in state MULL and the divider idle, so cond (signed_mode == 00 ∧ MULL) holds and scc_k applies."
+      },
+      "trs1_k": {
+        "asserts": "17 lemmas, k = 0..16, for mult1 (X1 = {mult1_sign_a, mult1_op_a}, Y1 = {mult1_sign_b, mult1_op_b}; low a × low b): the signed product of X1's low k+1 bits with Y1 is that of its low k bits plus row k; for k = 16, mult1_res minus the sign row.",
+        "why": "One-row steps over the first operand are easy for SAT, the whole 17×17 product is not. Proved on the uncut design; trc1_k chains them."
+      },
+      "trc1_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of X1's low k bits with Y1 equals the sum of the first k rows X1[i]·(Y1 ≪ i), the sign row (i = 16) subtracted; member 17 states this for mult1_res. Member k cuts (stopat) the products of steps k−1 and k.",
+        "why": "Induction over the bits of X1: member k assumes member k−1 and one step of trs1_k. The target assumes trc1_17 to constrain the cut mult1_res."
+      },
+      "trs2_k": {
+        "asserts": "17 lemmas, k = 0..16, for mult2 (X2 = {mult2_sign_a, mult2_op_a}, Y2 = {mult2_sign_b, mult2_op_b}; low a × high b): the signed product of X2's low k+1 bits with Y2 is that of its low k bits plus row k; for k = 16, mult2_res minus the sign row.",
+        "why": "One-row steps over the first operand are easy for SAT, the whole 17×17 product is not. Proved on the uncut design; trc2_k chains them."
+      },
+      "trc2_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of X2's low k bits with Y2 equals the sum of the first k rows X2[i]·(Y2 ≪ i), the sign row (i = 16) subtracted; member 17 states this for mult2_res. Member k cuts (stopat) the products of steps k−1 and k.",
+        "why": "Induction over the bits of X2: member k assumes member k−1 and one step of trs2_k. The target assumes trc2_17 to constrain the cut mult2_res."
+      },
+      "trs3_k": {
+        "asserts": "17 lemmas, k = 0..16, for mult3 (X3 = {mult3_sign_a, mult3_op_a}, Y3 = {mult3_sign_b, mult3_op_b}; high a × low b in MULL): the signed product of X3's low k+1 bits with Y3 is that of its low k bits plus row k; for k = 16, mult3_res minus the sign row.",
+        "why": "One-row steps over the first operand are easy for SAT, the whole 17×17 product is not. Proved on the uncut design; trc3_k chains them."
+      },
+      "trc3_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of X3's low k bits with Y3 equals the sum of the first k rows X3[i]·(Y3 ≪ i), the sign row (i = 16) subtracted; member 17 states this for mult3_res. Member k cuts (stopat) the products of steps k−1 and k.",
+        "why": "Induction over the bits of X3: member k assumes member k−1 and one step of trs3_k. The target assumes trc3_17 to constrain the cut mult3_res."
+      },
+      "tss_k": {
+        "asserts": "32 lemmas, k = 0..31 over the bits of a: the 32-bit product of a's low k+1 bits with b equals that of its low k bits plus row a[k]·(b ≪ k). Proved without cuts.",
+        "why": "The specification side of the row ladder: scc_k advances a·b by one row with it."
+      },
+      "tsd_k": {
+        "asserts": "32 lemmas, k = 0..31: under cond (signed_mode == 00 ∧ mult_state_q == MULL), the RTL composition rt of the three row sums gains row a[k]·(b ≪ k) when bit k of a is admitted; bits 0..15 feed the mult1 and mult2 rows, bits 16..31 the mult3 rows.",
+        "why": "The design side of the row ladder: with tss_k it lets scc_k advance by one row, both sides gaining the same term."
+      },
+      "scc_k": {
+        "asserts": "32 lemmas, k = 1..32: under cond (signed_mode == 00 ∧ MULL), (a mod 2^k)·b equals rt_k, the composition {P1[31:16] + P2[15:0] + P3[15:0], P1[15:0]} of the three row sums with a masked to k bits. Member k cuts (stopat) both sides at steps k−1 and k.",
+        "why": "Induction over the bits of a: member k assumes member k−1 and row k−1 of tss_k and tsd_k. The target assumes scc_32, where rt_32 uses the full row sums."
+      },
+      "target": {
+        "asserts": "The benchmark property: when a MUL finishes (done = busy ∧ ex_valid, kind == 0), result equals a·b. Proved with stopat cuts on mult1_res, mult2_res, mult3_res.",
+        "why": "Plain Jasper is undetermined after 900 s. With the products cut and pinned to row sums by trc1_17, trc2_17, trc3_17, st gives cond, and scc_32 matches the composed result with a·b."
+      }
+    }
+  },
+  "mul_zeroriscy_fast": {
+    "title": "zeroriscy_fast",
+    "outline": [
+      "Plain Jasper leaves the target undetermined after 900 s: no engine can equate zero-riscy's three 17×17 multiply-accumulate steps (ALBL, ALBH, AHBL) with the 32-bit product a*b.",
+      "The key idea is to rewrite each multiplier as a sum of partial-product rows, one bit of the first operand at a time, so the solver only ever has to match single adders.",
+      "On the spec side, `ts_s_k`, `ts_d_k`, `ts_c_k` prove a*b equal to mull_asm, the three-step recipe on row sums of a, b halves. `tr_s_k`, `tr_c_k` give `TR` (core multiplier = row sum).",
+      "With the multiplier output mac_res_ext cut, `k_ctl`, `r_albh`, `r_ahbl` and `v` track the FSM and the observer's delay registers, and `rt_j` carries `TR` onto the recorded outputs.",
+      "The bridges `b3_k`, `b2_k`, `b1_k` equate rows of a, b halves with rows of the recorded inputs, `asm` gives result == mull_asm, and `target` follows from `asm` and the last `ts_c_k`."
+    ],
+    "labels": {
+      "k_ctl": "(¬(busy∧mul) → mult_state_q == ALBL) ∧ (¬(busy∧div) → divcurr_state_q == MD_IDLE) ∧ (busy∧MUL → ≠ AHBH)",
+      "r_albh": "busy ∧ MUL ∧ ALBH → mac_res_q == $past(mac_res_ext) ∧ $past(op_a, op_b) == low a, low b ∧ $past(accum) == 0",
+      "r_ahbl": "busy ∧ MUL ∧ AHBL → mac_res_q[31:0] == {past output 1 [15:0], 2 [15:0]} ∧ past inputs = halves of a, b",
+      "v": "done ∧ MUL → result == {mac_res_ext[15:0], $past(mac_res_ext, 2)[15:0]} ∧ inputs now, 1, 2 ago = halves of a, b",
+      "tr_s_k": "k = 0..16: (op_a mod 2^(k+1))·op_b == (op_a mod 2^k)·op_b ± op_a[k]·(op_b ≪ k)",
+      "tr_c_k": "k = 1..17: (op_a mod 2^k)·op_b == sum of the first k rows op_a[i]·(op_b ≪ i)",
+      "TR": "mac_res_ext == row sum of op_a × op_b + accum",
+      "rt_j": "j = 1..2: $past(mac_res_ext, j) == row sum of $past(op_a × op_b, j) + $past(accum, j)",
+      "b3_k": "k = 1..17: done ∧ MUL → rows_k(low a, low b) == rows_k($past(op_a, 2), $past(op_b, 2))",
+      "b2_k": "k = 1..17: done ∧ MUL → rows_k(low a, high b) == rows_k($past(op_a, 1), $past(op_b, 1))",
+      "b1_k": "k = 1..17: done ∧ MUL → rows_k(high a, low b) == rows_k(op_a, op_b)",
+      "asm": "done ∧ MUL → result == mull_asm, the MUL recipe on row sums of the halves of a, b",
+      "ts_s_k": "k = 0..31: (a mod 2^(k+1))·b == (a mod 2^k)·b + a[k]·(b ≪ k)",
+      "ts_d_k": "k = 0..31: rtl_mull(a mod 2^(k+1), b) == rtl_mull(a mod 2^k, b) + a[k]·(b ≪ k)",
+      "ts_c_k": "k = 1..32: (a mod 2^k)·b == rtl_mull(a mod 2^k, b); k = 32: a·b == mull_asm",
+      "target": "done ∧ kind == MUL → result == a·b"
+    },
+    "explanations": {
+      "k_ctl": {
+        "asserts": "Unless a multiply is busy, mult_state_q is ALBL; unless a divide is busy, divcurr_state_q is MD_IDLE; and a busy MUL (kind = 0) never reaches the fourth state AHBH. Proved with a stopat cut on mac_res_ext.",
+        "why": "Rules out an early ex_ready from the divider and pins the MUL step sequence. Assumed by r_albh, r_ahbl and v."
+      },
+      "r_albh": {
+        "asserts": "In ALBH of a busy MUL: mac_res_q holds the multiplier output mac_res_ext of one cycle ago, the inputs op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b} then were the zero-extended low halves of a, b, and accum was 0. Stopat cut on mac_res_ext.",
+        "why": "Tracks where the first step's result is stored, using the observer's delay registers. r_ahbl continues it."
+      },
+      "r_ahbl": {
+        "asserts": "In AHBL of a busy MUL: mac_res_q[31:0] is {output 1 cycle ago [15:0], output 2 cycles ago [15:0]}; inputs 1 cycle ago were low a, high b with accum = output 2 ago [31:16]; inputs 2 ago were low a, low b, accum 0. Stopat cut.",
+        "why": "Result bookkeeping one state later than r_albh; v assumes it at the completion cycle."
+      },
+      "v": {
+        "asserts": "When a MUL completes (done ∧ kind = 0): result is {mac_res_ext[15:0], output 2 cycles ago [15:0]}; current inputs are high a, low b with accum = output 1 ago [15:0]; inputs 1 and 2 cycles ago as in r_ahbl. Stopat cut on mac_res_ext.",
+        "why": "Expresses result by the current and recorded multiplier outputs and identifies every step's inputs with halves of a, b. Assumed by every bridge lemma and by asm."
+      },
+      "tr_s_k": {
+        "asserts": "17 lemmas, k = 0..16 (op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}): the signed product of op_a's low k+1 bits with op_b is that of its low k bits plus row k (minus for the sign row, k = 16).",
+        "why": "One-row steps over the first operand are easy for SAT, the whole product is not. tr_c_k chains them to turn the core's 17×17 multiplier into a sum of rows."
+      },
+      "tr_c_k": {
+        "asserts": "17 lemmas, k = 1..17: the signed product of the low k bits of op_a with op_b (the 17-bit signed multiplier inputs) is the sum of the first k partial-product rows op_a[i]·(op_b ≪ i), the sign row (i = 16) subtracted.",
+        "why": "The induction over the bits of op_a: member k assumes member k−1 and one step of tr_s_k. The last member (k = 17) is the full multiplier and gives TR."
+      },
+      "TR": {
+        "asserts": "In every cycle the multiply-accumulate output mac_res_ext is the row sum Σ op_a[i]·(op_b ≪ i) (sign row subtracted) plus the sign-extended accum; op_a = {sign_a, mult_op_a}, op_b = {sign_b, mult_op_b}.",
+        "why": "The only constraint on mac_res_ext once it is cut: rt_j and asm assume it, so later lemmas see single adders instead of a multiplier. Proven on the uncut design."
+      },
+      "rt_j": {
+        "asserts": "2 lemmas, j = 1..2: from cycle j on, mac_res_ext recorded j cycles ago by the observer's delay registers is the row sum of the inputs op_a, op_b recorded then plus the accum recorded then (TR, delayed). Stopat cut on mac_res_ext.",
+        "why": "The delay registers have no reset, hence the start at cycle j. rt1 assumes TR, rt2 assumes rt1; asm uses both to open the recorded outputs into row sums."
+      },
+      "b3_k": {
+        "asserts": "17 lemmas, k = 1..17. When a MUL completes: the first k partial-product rows (rows_k) of low a × low b and of the ALBL inputs, 2 cycles ago, have the same sum. Stopat cut on mac_res_ext.",
+        "why": "Matching a whole 17-row product in one lemma stalled for ~8 min; one row is easy. Each member assumes v and the previous row. asm uses the last row (k = 17)."
+      },
+      "b2_k": {
+        "asserts": "17 lemmas, k = 1..17. When a MUL completes: the first k partial-product rows (rows_k) of low a × high b and of the ALBH inputs, 1 cycle ago, have the same sum. Stopat cut on mac_res_ext.",
+        "why": "Re-matching a whole product across cycles is hard for SAT, one adder is easy: each member assumes v and the previous row. asm uses the last row (k = 17), the full row sum."
+      },
+      "b1_k": {
+        "asserts": "17 lemmas, k = 1..17. When a MUL completes: the first k partial-product rows (rows_k) of high a × low b and of the current AHBL inputs op_a, op_b have the same sum. Stopat cut on mac_res_ext.",
+        "why": "One adder per member: each assumes v and the previous row. asm uses the last row (k = 17), the full row sum of the third step."
+      },
+      "asm": {
+        "asserts": "When a MUL completes (done ∧ kind = 0): result equals the observer wire mull_asm, zero-riscy's MUL recipe (low·low, low·high, high·low with 16-bit carries) evaluated on row sums of the halves of a and b. Stopat cut on mac_res_ext.",
+        "why": "Joins the core side: v gives result from recorded outputs, TR and rt_j open them into row sums, and the last rows of b3_k, b2_k, b1_k replace those by row sums of a, b."
+      },
+      "ts_s_k": {
+        "asserts": "32 lemmas, k = 0..31 over the bits of a: Jasper's 32-bit product of a's low k+1 bits with b equals that of its low k bits plus a[k]·(b ≪ k).",
+        "why": "No Jasper engine proves the plain a·b identity, but one-row steps over the first operand are SAT-easy (Hp, at most 4.9 s each, 25.8 s in total). ts_c_k chains them."
+      },
+      "ts_d_k": {
+        "asserts": "32 lemmas, k = 0..31: the same one-row step, adding row k = a[k]·(b ≪ k), for rtl_mull: zero-riscy's three-step MUL recipe (ALBL, ALBH, AHBL) for the low product word, written with 17×17 products as row sums.",
+        "why": "With ts_s_k it lets ts_c_k advance by one row: both sides grow by the same term a[k]·(b ≪ k). Engine N proves each in about 0.1 s."
+      },
+      "ts_c_k": {
+        "asserts": "32 lemmas, k = 1..32: Jasper's product of a's low k bits with b equals rtl_mull of the same operands; for k = 32 the right side is the wire mull_asm, so a·b == mull_asm.",
+        "why": "The induction over the bits of a: member k assumes member k−1 and the row steps ts_s_k, ts_d_k. The last member (k = 32) is the spec half the target needs. Proven on the uncut design."
+      },
+      "target": {
+        "asserts": "The benchmark property: when a multiply finishes (done) and the instruction is MUL (kind = 0), result equals the low 32 bits of a·b. Proved with a stopat cut on mac_res_ext.",
+        "why": "Plain Jasper left it undetermined after 900 s (4,431 CPU s). From asm (result == mull_asm) and ts_c32 (a·b == mull_asm) it proves in 0.03 s."
+      }
+    }
+  },
+  "mul_ibex_slow": {
+    "title": "ibex_slow",
+    "outline": [
+      "Plain Jasper is undetermined after 900 s: Ibex's slow multiplier adds one shifted copy of a per bit of b over up to 32 cycles, and the solver must match this whole loop against a·b at once.",
+      "The key idea is a row-by-row loop invariant: after k steps the accumulator holds rs_k, the sum of the first k rows b[j]·(a ≪ j), so each step adds only one row.",
+      "`s_1` starts the invariant and `s_k`, `s_32` extend it one step at a time; `st_k` keeps each step cheap by stating that rs_k is stable while the multiply runs, and `fsm` bounds the controller state.",
+      "`lastb` shows that no rows remain in state LAST, so `fin` gets acc == rs_32 also when the loop stops early because the remaining bits of b are zero.",
+      "Separately, the ladder `ts_k`, `c_0`, `c_k`, `c_32` shows that (b masked to k bits)·a == rs_k, `comm` turns b·a into a·b, and `target` combines these with `fin` and `lastb`."
+    ],
+    "labels": {
+      "fsm": "(¬busy → IDLE) ∧ (busy multiply → IDLE, COMP or LAST) ∧ (ABS_A/B → count == 31) ∧ (COMP → count ≠ 0) ∧ state ≠ 7",
+      "s_1": "MULL ∧ md_state_q ∈ {COMP, LAST} ∧ count == 31 → op_b_shift == b ≫ 1 ∧ op_a_shift == a ≪ 1 ∧ acc == rs_1",
+      "st_k": "k = 1..31: busy ∧ ¬done → next cycle $stable(rs_k)",
+      "s_k": "k = 2..31: MULL ∧ state ∈ {COMP, LAST} ∧ count == 32−k → op_b_shift == b ≫ k ∧ op_a_shift == a ≪ k ∧ acc == rs_k",
+      "s_32": "MULL ∧ md_state_q ∈ {COMP, LAST} ∧ count == 0 → op_b_shift == 0 ∧ op_a_shift == 0 ∧ acc == rs_32",
+      "lastb": "MULL ∧ md_state_q == LAST → op_b_shift_q == 0",
+      "fin": "MULL ∧ md_state_q == LAST → acc == rs_32",
+      "ts_k": "k = 0..31: (b mod 2^(k+1))·a == (b mod 2^k)·a + b[k]·(a ≪ k)",
+      "c_0": "(b mod 2^0)·a == rs_0 == 0",
+      "c_k": "k = 1..31: (b mod 2^k)·a == rs_k",
+      "c_32": "b·a == rs_32",
+      "comm": "b·a == a·b",
+      "target": "done ∧ kind == 0 → result == a·b"
+    },
+    "explanations": {
+      "fsm": {
+        "asserts": "Invariant of the multiplier controller md_state_q: idle when not busy; for a busy multiply only IDLE, COMP or LAST; count multdiv_count_q is 31 in ABS_A and ABS_B, nonzero in COMP; the unused encoding 7 never occurs.",
+        "why": "Rules out unreachable controller states for the induction steps. Assumed by every s_* lemma, lastb, fin and target."
+      },
+      "s_1": {
+        "asserts": "During a MUL (busy, kind == 0) in COMP or LAST with count 31: op_b_shift_q == b ≫ 1, the low 32 bits of op_a_shift_q == a ≪ 1, and acc (imd_val_q[0][31:0]) == rs_1 = b[0]·a.",
+        "why": "Base case of the loop invariant, set by the first cycle out of IDLE. Assumes only fsm; s_2 builds on it."
+      },
+      "st_k": {
+        "asserts": "31 lemmas, k = 1..31: while busy and not done, the row sum rs_k = Σ_{j<k} b[j]·(a ≪ j) has the same value in the next cycle. It holds because a and b are held until done. Member k assumes member k−1.",
+        "why": "Without them each s_k made SAT re-prove that rs_(k−1) in two consecutive cycles is equal, a growing multiplier; times doubled per k and s_13 timed out. With st_(k−1) each s_k takes about 0.05 s."
+      },
+      "s_k": {
+        "asserts": "30 lemmas, k = 2..31: during a MUL in COMP or LAST with count 32−k, op_b_shift_q == b ≫ k, the low 32 bits of op_a_shift_q == a ≪ k, and acc == rs_k, the sum of the first k rows b[j]·(a ≪ j).",
+        "why": "The loop invariant, one step per lemma: member k assumes fsm, s_(k−1) and st_(k−1), so the step is one shift and one adder. lastb uses s_31 and fin uses all of them."
+      },
+      "s_32": {
+        "asserts": "During a MUL in COMP or LAST with count 0, both shift registers are zero and acc == rs_32, the full 32-row sum.",
+        "why": "Last step of the invariant (assumes fsm, s_31, st_31): covers the case where the loop runs all 32 steps. Assumed by fin."
+      },
+      "lastb": {
+        "asserts": "During a MUL in state LAST, op_b_shift_q == 0: no rows of b remain to be added.",
+        "why": "LAST is entered when the shifted b becomes zero or the count runs out; s_31 covers the second case. fin uses it to show the remaining rows are zero, and target to show the final adder adds a zero row."
+      },
+      "fin": {
+        "asserts": "During a MUL in state LAST, acc == rs_32.",
+        "why": "In LAST with count 32−k, s_k gives acc == rs_k and lastb gives b ≫ k == 0, so the rows from k on are zero and rs_k == rs_32. Assumes fsm, lastb and all 32 s lemmas; assumed by target."
+      },
+      "ts_k": {
+        "asserts": "32 lemmas, k = 0..31: Jasper's 32-bit product of b masked to its low k+1 bits with a equals that of b masked to k bits plus the row b[k]·(a ≪ k). No parents.",
+        "why": "One-row steps are easy for SAT when the masked operand is the first factor of *; masking the second factor timed out already at k = 4. ts_1–ts_4 use the word-level engine mode WHp, the rest Hp. The c lemmas chain them."
+      },
+      "c_0": {
+        "asserts": "The product of b masked to zero bits with a equals rs_0, both being 0.",
+        "why": "Base of the ladder chain; c_1 assumes it."
+      },
+      "c_k": {
+        "asserts": "31 lemmas, k = 1..31: Jasper's product of b masked to its low k bits with a equals the observer's row sum rs_k. Member k assumes c_(k−1) and ts_(k−1).",
+        "why": "The induction over the bits of b that turns Jasper's multiplier into the same row sum the design accumulates. c_31 feeds c_32."
+      },
+      "c_32": {
+        "asserts": "Jasper's product b·a equals rs_32, the sum of all 32 rows b[j]·(a ≪ j). Assumes c_31 and ts_31.",
+        "why": "Connects the design's accumulated value (fin) to a product; the target assumes it."
+      },
+      "comm": {
+        "asserts": "b·a == a·b for the held operands. No parents.",
+        "why": "The design adds rows over the bits of b, which ladders cheaply only as b·a, while the property states a·b. Hp and N time out, but Jasper's preprocessing proves it in 0 s under engine mode WHp."
+      },
+      "target": {
+        "asserts": "When a MUL completes (done, kind == 0), result equals the low 32 bits of a·b.",
+        "why": "done for a MUL means state LAST, where result is acc plus a zero row (lastb), acc == rs_32 (fin), rs_32 == b·a (c_32) and b·a == a·b (comm). Also assumes fsm."
+      }
+    }
+  },
+  "mul_zeroriscy_slow": {
+    "title": "zeroriscy_slow",
+    "outline": [
+      "Plain Jasper is undetermined at 900 s. Zero-riscy's slow multiplier adds one row per step, gated by the bits of b, while Jasper's a·b gates rows by the bits of a, and Jasper cannot prove a·b == b·a.",
+      "Design side: `v_k` says the accumulator after k steps holds the row sum r_k. Each step cuts r_(k−1), with `rs_k` keeping it stable and `ctl0`, `ctl1`, `ab_st` fixing control, so `v_32` stays shallow.",
+      "Arithmetic side, the key idea: transpose the row sum in 2×2-bit blocks. The 256 cells `J_0_q`, `J_P_q`, `J_15_q` each add a block of two bits of a times two bits of b.",
+      "`xb_k` grows Jasper's multiplier by two bits of a at a time. `C_k` joins each finished column of cells with `xb_k`, both sides cut, and `C_16` reaches r_32 == a·b.",
+      "`target` follows from `ctl1`, `v_32` and `C_16` in 0.016 s."
+    ],
+    "labels": {
+      "ctl0": "¬busy → curr_state_q == MD_IDLE",
+      "ctl1": "busy ∧ kind == MUL → st == IDLE ∨ (st == COMP ∧ s ≠ 0) ∨ (st == LAST ∧ s == 0)",
+      "ab_st": "busy ∧ kind == MUL ∧ st ≠ IDLE → $stable(a) ∧ $stable(b)",
+      "rs_k": "k = 1..31: busy ∧ kind == MUL ∧ st ≠ IDLE → $stable(r_k), r_k = Σ_{i<k} b[i]·(a ≪ i)",
+      "v_k": "k = 1..31: run ∧ s == 32−k → accum_window_q[31:0] == r_k ∧ op_a_shift_q == a ≪ k ∧ op_b_shift_q == b ≫ k",
+      "v_32": "run ∧ s == 0 → accum_window_q[31:0] == r_32 ∧ op_a_shift_q[31:0] == 0 ∧ op_b_shift_q == 0",
+      "xb_k": "P = 0..15: (a mod 2^(2P+2))·b == (a mod 2^(2P))·b + a[2P]·(b ≪ 2P) + a[2P+1]·(b ≪ 2P+1)",
+      "J_0_q": "Q = 1..16: Σ_{i<2Q} b[i]·((a mod 4) ≪ i) == a[0]·(b mod 4^Q) + a[1]·((b mod 4^Q) ≪ 1)",
+      "J_P_q": "P = 1..14, Q = 1..16: g_(P+1)_2Q == g_P_2Q + a[2P]·((b mod 4^Q) ≪ 2P) + a[2P+1]·((b mod 4^Q) ≪ 2P+1)",
+      "J_15_q": "Q = 1..16: r_2Q == g_15_2Q + a[30]·((b mod 4^Q) ≪ 30) + a[31]·((b mod 4^Q) ≪ 31)",
+      "C_k": "P = 1..15: Σ_{i<32} b[i]·((a mod 4^P) ≪ i) == (a mod 4^P)·b",
+      "C_16": "r_32 == a·b, i.e. Σ_{i<32} b[i]·(a ≪ i) == a·b",
+      "target": "done ∧ kind == MUL → result == a·b"
+    },
+    "explanations": {
+      "ctl0": {
+        "asserts": "When the bench is not busy, the multiplier FSM curr_state_q is in MD_IDLE.",
+        "why": "Base control fact: ctl1, ab_st and every v_k assume it."
+      },
+      "ctl1": {
+        "asserts": "During a MUL (busy, kind 0) the FSM is idle, or in MD_COMP with step counter multdiv_state_q (s) nonzero, or in MD_LAST with s = 0.",
+        "why": "Rules out the divider states. Every v_k assumes it, and target uses it to place the finishing cycle in MD_LAST with s = 0, the cycle v_32 covers."
+      },
+      "ab_st": {
+        "asserts": "While a MUL runs (busy, kind 0, FSM not idle), the bench operand registers a and b keep their values from one cycle to the next.",
+        "why": "The row sums r_k depend only on a and b, so this stability is what rs_k and v_k build on."
+      },
+      "rs_k": {
+        "asserts": "31 lemmas, k = 1..31: while a MUL runs, the observer's row sum r_k (the first k rows b[i]·(a ≪ i)) is stable. Member k ≥ 2 is proved with a stopat cut on r_(k−1) and assumes rs_(k−1).",
+        "why": "Lets v_(k+1) cut r_k and still know it did not change since the previous cycle; without the cuts the per-step proofs grew exponentially with Hp."
+      },
+      "v_k": {
+        "asserts": "31 lemmas, k = 1..31: while a MUL runs (run = busy, kind 0, FSM not idle) and s = 32−k, accum_window_q[31:0] is r_k, op_a_shift_q[31:0] is a ≪ k and op_b_shift_q is b ≫ k. Member k ≥ 2 cuts r_(k−1) with a stopat.",
+        "why": "The design-side invariant, one shallow step at a time: member k assumes v_(k−1) and rs_(k−1) plus ctl0, ctl1, ab_st. The last member feeds v_32."
+      },
+      "v_32": {
+        "asserts": "While a MUL runs and s = 0 (the last step), accum_window_q[31:0] is r_32, the full row sum Σ_{i<32} b[i]·(a ≪ i); both shift registers are shifted out. Proved with a stopat cut on r_31.",
+        "why": "The target reads the result from the accumulator in MD_LAST with s = 0; this says it holds r_32 and both shift registers are empty. Assumes v_31, rs_31, ctl0, ctl1, ab_st."
+      },
+      "xb_k": {
+        "asserts": "16 lemmas, P = 0..15: Jasper's 32-bit product of a's low 2P+2 bits with b equals that of a's low 2P bits plus the two rows a[2P]·(b ≪ 2P) and a[2P+1]·(b ≪ 2P+1).",
+        "why": "Opens Jasper's a·b two bits of a at a time, gated by bits of a. C_k (and C_16) assume one member each. No parents, no cuts."
+      },
+      "J_0_q": {
+        "asserts": "16 cells, Q = 1..16: the b-gated sum of the first 2Q rows b[i]·((a mod 4) ≪ i) equals the a-gated sum a[0]·(b mod 4^Q) + a[1]·((b mod 4^Q) ≪ 1). Cell Q ≥ 2 cuts the previous left side with a stopat.",
+        "why": "First column of the transposition grid: cell Q assumes cell Q−1 and adds one 2×2 block. The last cell (Q = 16) is assumed by C_1."
+      },
+      "J_P_q": {
+        "asserts": "224 cells, P = 1..14, Q = 1..16, with g_P_j the first j rows b[i]·((a mod 4^P) ≪ i): g_(P+1)_2Q = g_P_2Q plus a's bits 2P, 2P+1 times b mod 4^Q. Cell Q ≥ 2 cuts g_(P+1) and g_P at 2Q−2 with stopats.",
+        "why": "The bulk of the transposition: cell P,Q assumes P,Q−1 and adds one 2×2-bit block, at most 0.21 s each. The last cell of row P is assumed by C_(P+1)."
+      },
+      "J_15_q": {
+        "asserts": "16 cells, Q = 1..16: the design's row sum r_2Q (full a) equals g_15_2Q (a mod 2^30) plus a[30], a[31] times b mod 4^Q, shifted. Cell Q ≥ 2 cuts r and g_15 at 2Q−2 with stopats.",
+        "why": "The last row of the grid, ending on the design's own row sum. Its last cell, J_15_16, is assumed by C_16."
+      },
+      "C_k": {
+        "asserts": "15 lemmas, P = 1..15: the b-gated row sum with a masked to its low 2P bits, g_P_32, equals Jasper's product (a mod 4^P)·b. Proved with stopats on both sides and on the previous member's sides.",
+        "why": "Joins the grid to Jasper's multiplier: with all four values cut, C_(P−1), J_(P−1)_16 and xb_(P−1) leave only an adder equation. Chains to C_16."
+      },
+      "C_16": {
+        "asserts": "The design's full row sum r_32 = Σ_{i<32} b[i]·(a ≪ i) equals Jasper's a·b. Proved with stopats on r_32, a·b, g_15_32 and (a mod 2^30)·b.",
+        "why": "The commutativity step Jasper cannot do directly (a·b == b·a is undetermined at 120 s). Assumes C_15, J_15_16, xb_15; target uses it."
+      },
+      "target": {
+        "asserts": "The benchmark property: when a multiply finishes (done ∧ kind == 0, MUL), result equals a·b.",
+        "why": "Plain Jasper was undetermined at 900 s (4,370 CPU s). With ctl1, v_32 (result = r_32) and C_16 (r_32 = a·b) it proves in 0.016 s."
+      }
+    }
+  },
+  "mul_picorv32_pcpi_mul": {
+    "title": "picorv32_pcpi_mul",
+    "outline": [
+      "Plain Jasper is undetermined after 900 s: the target compares the result of 32 carry-save shift-and-add steps with a 32-bit a·b, and no engine relates the two across that many cycles.",
+      "The key idea is a shift-and-add reference: the observer adds the rows a[i]·(b ≪ i) into row sums r_k and registers each r_k, so every step compares one 32-bit adder.",
+      "`t_j` and `c_j` show a·b equals the full row sum r_32. `ctl`, `lrs`, `z` and `cs` fix the control state, the shifted operands, the carry pattern of rdx, and what one carry-save step adds.",
+      "`sm` and `e_j` show the operands and the registered row sums do not change during the multiply. With them, `s_k` proves rd + rdx == r_k after k steps, and `fin` gives rd[31:0] == r_32 at the finish.",
+      "`target` follows from `fin`, `e_32` and `c_32`: the result is loaded from rd[31:0] == r_32, which still holds when pcpi_ready rises and equals a·b."
+    ],
+    "labels": {
+      "ctl": "valid → insn is an M-op, instr_* match insn[13:12] ∧ (busy ∨ mul_finish ∨ pcpi_ready → valid) ∧ mul_counter range",
+      "lrs": "act → rs1 == a ≫ k ∧ rs2 == b ≪ k (64-bit), k = 30 − mul_counter",
+      "cs": "rdx[31:0] ones only at bits 4,8,…,28 → next_rd + next_rdx == rd + rdx + (rs1[0] ? rs2 : 0)",
+      "z": "act → rdx[31:0] has ones only at bits 4c (c = 1..7) with 4c ≥ k",
+      "sm": "act ∨ (valid ∧ pcpi_ready) → a, b == their values one cycle ago",
+      "e_j": "j = 1..32: act ∨ (valid ∧ pcpi_ready) → r_j one cycle ago (rq_j) == r_j",
+      "s_k": "k = 0..32: act ∧ 30 − mul_counter == k → rd[31:0] + rdx[31:0] == r_k",
+      "fin": "act ∧ 30 − mul_counter == 32 → rd[31:0] == r_32",
+      "t_j": "j = 0..31: (a mod 2^(j+1))·b == (a mod 2^j)·b + a[j]·(b ≪ j)",
+      "c_j": "j = 1..32: (a mod 2^j)·b == r_j = Σ_{i<j} a[i]·(b ≪ i)",
+      "target": "valid ∧ pcpi_ready ∧ insn[14:12] == MUL → result == a·b"
+    },
+    "explanations": {
+      "ctl": {
+        "asserts": "A valid instruction is an M-extension multiply (funct3[2] = 0); the decoded instr_* flags match insn[13:12]; busy, mul_finish or pcpi_ready imply valid; mul_counter stays in range (≤ 30 or 127 while busy with a MUL); mul_finish implies mul_counter == 126.",
+        "why": "Ties the multiplier's state to the held instruction; busy → valid rules out a spurious mul_start after reset. Assumed by lrs, z, sm, every s_k and the target. Engine N proves it in 0.01 s."
+      },
+      "lrs": {
+        "asserts": "While act (busy with a MUL, or in its finish cycle), after k = 30 − mul_counter steps the shift registers hold rs1 == a ≫ k and rs2 == b ≪ k, as 64-bit values.",
+        "why": "Identifies the row added in step k: rs1[0] ? rs2 : 0 is a[k]·(b ≪ k). Assumed by z and every s_k."
+      },
+      "cs": {
+        "asserts": "One carry-save step with 4-bit carry chains: if rdx[31:0] has ones only at the carry positions 4, 8, …, 28, then next_rd + next_rdx equals rd + rdx plus the row rs1[0] ? rs2 : 0, on the low 32 bits. Combinational, no parents.",
+        "why": "Without the carry-pattern premise it is false, since a 4-bit chunk sum then truncates; z supplies the premise. Every s_k assumes cs to advance the sum by one row."
+      },
+      "z": {
+        "asserts": "While act, after k steps the low word of the carry register rdx has ones only at bits 4c (c = 1..7) with 4c ≥ k. At step 32 it is 0.",
+        "why": "Discharges the premise of cs inside s_k, and lets fin drop rdx: at the finish rd[31:0] alone holds the sum. Assumes ctl and lrs."
+      },
+      "sm": {
+        "asserts": "While act, and when the result is returned (valid ∧ pcpi_ready), the operands a and b equal the observer's copies registered one cycle earlier: they have not changed since the previous cycle.",
+        "why": "Operand stability, derived from ctl. Every e_j and s_k assumes it, as does the target."
+      },
+      "e_j": {
+        "asserts": "32 lemmas, j = 1..32: under act or valid ∧ pcpi_ready, the row sum r_j registered by the observer one cycle ago (rq_j) equals r_j now; r_j = Σ_{i<j} a[i]·(b ≪ i) over 32 bits.",
+        "why": "Carries the reference across the clock edge, so s_k compares one adder instead of recomputing r_(k−1), whose cost grew exponentially in k. Member j assumes sm and e_(j−1); the target uses e_32."
+      },
+      "s_k": {
+        "asserts": "33 lemmas, k = 0..32: while act, when the step count 30 − mul_counter equals k, the carry-save sum rd[31:0] + rdx[31:0] equals the reference row sum r_k.",
+        "why": "The induction over the multiply steps: member k assumes s_(k−1), e_(k−1) (k ≥ 2), cs, z, lrs, sm and ctl, so each step is one 32-bit adder comparison. fin uses s_32."
+      },
+      "fin": {
+        "asserts": "In the finish cycle of a MUL (act with step count 32), the low word rd[31:0] equals the full row sum r_32.",
+        "why": "Combines s_32 with z (rdx[31:0] is 0 at step 32). pcpi_rd is loaded from rd in this cycle, so the target assumes fin."
+      },
+      "t_j": {
+        "asserts": "32 lemmas, j = 0..31: the 32-bit product of a's low j+1 bits with b equals that of its low j bits plus row j, a[j]·(b ≪ j). Combinational, no parents.",
+        "why": "No engine relates a·b to a row sum directly, but one-row steps are SAT-easy (slowest t_2..t_6, 2.3–4.8 s). c_j chains them."
+      },
+      "c_j": {
+        "asserts": "32 lemmas, j = 1..32: the 32-bit product of a's low j bits with b equals the row sum r_j. At j = 32 this is a·b == r_32.",
+        "why": "The induction over the bits of a: member j assumes c_(j−1) and t_(j−1). The target uses c_32 to replace r_32 by a·b."
+      },
+      "target": {
+        "asserts": "The benchmark property: when a MUL completes (valid ∧ pcpi_ready ∧ insn[14:12] == 000), the result pcpi_rd equals a·b, the low 32 bits of rs1·rs2.",
+        "why": "Plain Jasper was undetermined after 900 s (4,376 CPU s). Here pcpi_rd was loaded from rd[31:0] == r_32 (fin), r_32 is unchanged (e_32, sm), and r_32 == a·b (c_32)."
+      }
+    }
+  },
+  "mul_bsg_imul_iterative": {
+    "title": "bsg_imul_iterative",
+    "outline": [
+      "Plain Jasper stalls: the result is valid 37 cycles after the request, built by shift-and-add over the bits of |B|, while the property compares it with Jasper's a·b. Neither induction nor bounded search reaches it.",
+      "The key idea is an observer that latches |A|, |B| (oA, oB) and all 33 row sums oR[k] when a request is taken, so cross-cycle lemmas only need register holds, never a multiplier.",
+      "`c1`, `o1`, `o2` support `dinv`, the per-state data invariant: in CALC result_r holds the row sum oR[shift_counter_r], and in DONE it holds ±oR[32].",
+      "The ladders `ns_k`, `ps_k`, `qs_k` grow a product one row at a time. With the product wires cut, the chains `e_k` and `pq_k` relate oR[32] to oB·a and a·oB to a·b using adders only.",
+      "`comm` swaps oB·a into a·oB. `target` follows from `dinv`, `c2`, `e_32`, `comm`, `pq_32`: the signs of A and B cancel against need_neg_result_r."
+    ],
+    "labels": {
+      "c1": "pending == (curr_state_r ≠ IDLE) ∧ curr_state_r ≤ DONE",
+      "c2": "pending → gets_high_part_r == high ∧ need_neg_result_r == signed_opA_r ⊕ signed_opB_r",
+      "o1": "pending → oA == (signed_opA_r ? −a : a) ∧ oB == (signed_opB_r ? −b : b)",
+      "o2": "pending → oR[0] == 0 ∧ k = 0..31: oR[k+1] == oR[k] + oB[k]·(oA ≪ k)",
+      "dinv": "CALC ∧ ¬gets_high_part_r → opA_r == oA ≪ cnt ∧ opB_r == oB ≫ cnt ∧ result_r == oR[cnt]; DONE: result_r == ±oR[32]",
+      "ns_k": "k = 0..31: (oB mod 2^(k+1))·a == (oB mod 2^k)·a + oB[k]·(a ≪ k)",
+      "ps_k": "k = 0..31: (a mod 2^(k+1))·oB == (a mod 2^k)·oB + a[k]·(oB ≪ k)",
+      "qs_k": "k = 0..31: (a mod 2^(k+1))·b == (a mod 2^k)·b + a[k]·(b ≪ k)",
+      "e_k": "k = 1..32: pending → oR[k] == (signed_opA_r ? −1 : 1)·(oB mod 2^k)·a",
+      "pq_k": "k = 1..32: pending → (a mod 2^k)·oB == (signed_opB_r ? −1 : 1)·(a mod 2^k)·b",
+      "comm": "oB·a == a·oB",
+      "target": "pending ∧ v_o ∧ ¬high → result == a·b"
+    },
+    "explanations": {
+      "c1": {
+        "asserts": "The bench's pending flag (a request taken and its result not yet consumed) is high exactly when the multiplier FSM curr_state_r is out of IDLE, and the state is always a legal one (at most DONE).",
+        "why": "Ties the bench's bookkeeping to the FSM, so dinv may assume a request is in flight whenever the FSM is busy. Assumed only by dinv."
+      },
+      "c2": {
+        "asserts": "While a request is pending, the design's gets_high_part_r equals the bench's recorded high flag, and need_neg_result_r is the XOR of the operand sign flags signed_opA_r and signed_opB_r.",
+        "why": "The target needs ¬high to reach the low-part branch of dinv, and the XOR to cancel the signs of e_32 and pq_32. Assumed only by the target."
+      },
+      "o1": {
+        "asserts": "While a request is pending, the observer registers oA, oB (latched when the request is taken) are the magnitudes |A|, |B| as the design forms them: the bench operands a, b, negated when the sign flag is set.",
+        "why": "Links the observer's magnitudes to the bench operands a, b that the property mentions. Assumed by dinv and by every member of e_k and pq_k."
+      },
+      "o2": {
+        "asserts": "While a request is pending, the latched row sums satisfy oR[0] = 0 and oR[k+1] = oR[k] + oB[k]·(oA ≪ k) for k = 0..31: oR[k] is the shift-and-add of the first k bits of oB.",
+        "why": "The cross-cycle facts hold by latching, so this needs no multiplier. Assumed by dinv and by every member of e_k, which opens oR[k] one row at a time."
+      },
+      "dinv": {
+        "asserts": "Per state (cnt = shift_counter_r): NEG_A has opA_r = a, opB_r = b; NEG_B has opA_r = oA; both result_r = 0. For a low-part request, CALC has opA_r = oA ≪ cnt, opB_r = oB ≫ cnt, result_r = oR[cnt]; NEG_R has oR[32]; DONE has ±oR[32] (negated by need_neg_result_r).",
+        "why": "The inductive core: it carries the shift-and-add across the 37 cycles with no multiplier. Assumes c1, o1, o2; the target uses its DONE clause."
+      },
+      "ns_k": {
+        "asserts": "32 lemmas, k = 0..31: the 32-bit product of oB's low k+1 bits with a equals that of its low k bits plus oB[k]·(a ≪ k). The last member ends in the full product oB·a.",
+        "why": "One-row steps with the masked operand first are easy for Hp (0 to 5 s); masking the second operand timed out. Member k is assumed by e_(k+1)."
+      },
+      "ps_k": {
+        "asserts": "32 lemmas, k = 0..31: the 32-bit product of a's low k+1 bits with oB equals that of its low k bits plus a[k]·(oB ≪ k). The last member ends in the full product a·oB.",
+        "why": "Row steps over the bits of a for the product with |B|. Member k is assumed by pq_(k+1)."
+      },
+      "qs_k": {
+        "asserts": "32 lemmas, k = 0..31: the 32-bit product of a's low k+1 bits with b equals that of its low k bits plus a[k]·(b ≪ k). The last member ends in the full product a·b.",
+        "why": "The same row steps for the product with the signed operand b, so pq_k can compare the two ladders row by row. Member k is assumed by pq_(k+1)."
+      },
+      "e_k": {
+        "asserts": "32 lemmas, k = 1..32: while a request is pending, the row sum oR[k] equals the product of oB's low k bits with a, negated when signed_opA_r is set. e_32 states oR[32] = ±oB·a. Proved with stopat cuts on the observer products N and oB·a.",
+        "why": "With the products cut, each step is an adder fact: member k assumes member k−1, o1, o2 and ns_(k−1). The target uses e_32."
+      },
+      "pq_k": {
+        "asserts": "32 lemmas, k = 1..32: while a request is pending, the product of a's low k bits with oB equals that with b, negated when signed_opB_r is set. pq_32 states a·oB = ±a·b. Proved with stopat cuts on the observer products P, Q, a·oB and a·b.",
+        "why": "No engine proved the negation identity a·(−b) = −(a·b) directly. Member k assumes member k−1, o1, ps_(k−1), qs_(k−1); the target uses pq_32."
+      },
+      "comm": {
+        "asserts": "Commutativity of Jasper's 32-bit multiplier on the observer values: oB·a equals a·oB.",
+        "why": "Joins the end of the e_k chain (oB·a) to the start of pq_32 (a·oB). Only engine mode WA2 proves it, by word-level preprocessing in 0 s; Hp and N stay undetermined. Assumed by the target."
+      },
+      "target": {
+        "asserts": "The benchmark property: when a low-part request is pending and the multiplier's result is valid (v_o, state DONE), result equals the low 32 bits of a·b, for signed and unsigned operands alike. Proved with stopat cuts on N, P, Q, a·oB and oB·a.",
+        "why": "Plain Jasper was undetermined at 900 s (4,304 CPU s). From c2, dinv, e_32, comm and pq_32 it is pure sign bookkeeping."
+      }
+    }
+  },
+  "mul_bsg_mul_array": {
+    "title": "bsg_mul_array",
+    "outline": [
+      "Plain Jasper is undetermined at 900 s: it cannot equate its own a3·b3 with the array's 31 rows of ripple-carry adders, split by pipeline registers after rows 7, 15 and 23.",
+      "The observer keeps a shadow pipeline: registers w1_k, w2_k, w3_k carry the row sums of the operands, with the design's reset and v_i. `Y1_k`, `Y2_k`, `Y3_k` tie them, one adder at a time, to each stage's operand registers.",
+      "Row by row, `P0_i` to `P3_i` show that each row forwards a row sum; `Z7`, `Z15`, `Z23` cross the registers by bitwise equality, and `P3_i` ends with o == w3_32. `X_k` with `O3` makes w3_32 the row sum of a3, b3.",
+      "The design sums rows over the bits of b, but Jasper's product ladders only over the bits of a (`R_i`). The grid `C_i_k` proves both orders agree in 4×4 blocks; `V_k` and `U_i` regroup per-row sums into block sums.",
+      "`target` chains the equalities o == w3_32 == b-ordered sum == block sums == a-ordered sum == a3·b3 from `P3_i`, `X_k`, `V_k`, `C_i_k`, `U_i` and `R_i`."
+    ],
+    "labels": {
+      "O1": "filled ≠ 0 → row-7 a_r, b_r == a1, b1",
+      "O2": "filled[1] → row-15 a_r, b_r == a2, b2",
+      "O3": "filled == 3 → row-23 a_r, b_r == a3, b3",
+      "Y1_k": "k = 1..32: w1_k == w1_(k−1) + b_r7[k−1]·(a_r7 ≪ (k−1))",
+      "Y2_k": "k = 1..32: w2_k == w2_(k−1) + b_r15[k−1]·(a_r15 ≪ (k−1))",
+      "Y3_k": "k = 1..32: w3_k == w3_(k−1) + b_r23[k−1]·(a_r23 ≪ (k−1))",
+      "P0_i": "i = 0..7: {pc, ps, prod_accum_i} of row i == Σ_{j<i+2} b_i[j]·(a_i ≪ j)",
+      "Z7": "row-7 registers {c_r, s_r[31:1], prod_accum_r} == w1_9",
+      "P1_i": "i = 8..15: {pc, ps, prod_accum_i} of row i == w1_(i+2)",
+      "Z15": "row-15 registers {c_r, s_r[31:1], prod_accum_r} == w2_17",
+      "P2_i": "i = 16..23: {pc, ps, prod_accum_i} of row i == w2_(i+2)",
+      "Z23": "row-23 registers {c_r, s_r[31:1], prod_accum_r} == w3_25",
+      "P3_i": "i = 24..29: {pc, ps, prod_accum_i} of row i == w3_(i+2); P30: o == w3_32",
+      "X_k": "k = 1..32: filled == 3 → w3_k == Σ_{j<k} b3[j]·(a3 ≪ j)",
+      "V_k": "k = 4, 8..32: Σ_{j<k} b3[j]·(a3 ≪ j) == the same sum in 4-row blocks",
+      "C_i_k": "i, k = 4, 8..32: Σ_{j<k} b3[j]·((a3 mod 2^i) ≪ j) == Σ_{j<i} a3[j]·((b3 mod 2^k) ≪ j), in 4-row blocks",
+      "U_i": "i = 4, 8..32: Σ_{j<i} a3[j]·(b3 ≪ j) == the same sum in 4-row blocks",
+      "R_i": "i = 1..32: (a3 mod 2^i)·b3 == Σ_{j<i} a3[j]·(b3 ≪ j); at i = 32 the left side is a3·b3",
+      "target": "filled == 3 → o == a3·b3"
+    },
+    "explanations": {
+      "O1": {
+        "asserts": "Once at least one operand pair has entered (filled ≠ 0), the operand registers a_r, b_r of row 7, the first pipelined row, hold a1, b1: the pair that entered with the last v_i.",
+        "why": "Starts the operand tracking through the three pipeline stages; O2 assumes it."
+      },
+      "O2": {
+        "asserts": "Once two pairs have entered (filled[1]), the operand registers a_r, b_r of row 15, the second pipelined row, hold a2, b2.",
+        "why": "Moves the operand tracking one stage on; O3 assumes it."
+      },
+      "O3": {
+        "asserts": "Once three pairs have entered (filled == 3), the operand registers a_r, b_r of row 23, the last pipelined row, hold a3, b3: the operands the property multiplies.",
+        "why": "Links the last stage's operands to the property's a3, b3; every X_k assumes it."
+      },
+      "Y1_k": {
+        "asserts": "32 lemmas, k = 1..32: the observer register w1_k (the sum of the first k rows of a_i, b_i, latched on v_i) is w1_(k−1) plus row k−1, b[k−1]·(a ≪ (k−1)), of the operands held in row 7's a_r, b_r.",
+        "why": "Re-proving a whole row sum across a register is a multiplier miter and times out; one adder per lemma takes milliseconds. Y2_k assumes them, and P1_i uses them to add rows 8..15."
+      },
+      "Y2_k": {
+        "asserts": "32 lemmas, k = 1..32: the observer register w2_k (w1_k latched one enabled cycle later) is w2_(k−1) plus row k−1 of the operands held in row 15's a_r, b_r.",
+        "why": "The same one-adder step for the second stage; member k assumes Y1_k. Y3_k assumes them, and P2_i uses them to add rows 16..23."
+      },
+      "Y3_k": {
+        "asserts": "32 lemmas, k = 1..32: the observer register w3_k (w2_k latched one enabled cycle later) is w3_(k−1) plus row k−1 of the operands held in row 23's a_r, b_r.",
+        "why": "The same step for the last stage; member k assumes Y2_k. P3_i uses them to add rows 24..30, and X_k uses them to open w3_k into a row sum of a3, b3."
+      },
+      "P0_i": {
+        "asserts": "8 lemmas, i = 0..7, before the first pipeline register: the value row i forwards (carry pc, sum ps, finished low bits prod_accum_i) equals the sum of the first i+2 rows b_i[j]·(a_i ≪ j) of the inputs.",
+        "why": "One array row per lemma: member i assumes member i−1 and adds one row. Z7 assumes the last member, P7."
+      },
+      "Z7": {
+        "asserts": "Row 7's pipeline registers (c_r, s_r[31:1], prod_accum_r) equal the observer register w1_9, the sum of the first 9 rows of the operands.",
+        "why": "Crosses the first pipeline register by bitwise equality, since both sides latch equal values (P7) on v_i. P8 starts from it."
+      },
+      "P1_i": {
+        "asserts": "8 lemmas, i = 8..15: the value row i forwards (carry pc, sum ps, low bits prod_accum_i) equals the observer register w1_(i+2).",
+        "why": "Member i assumes member i−1 (Z7 for i = 8) and Y1_(i+2), which adds one row of the stage's operand registers. Z15 assumes the last member."
+      },
+      "Z15": {
+        "asserts": "Row 15's pipeline registers (c_r, s_r[31:1], prod_accum_r) equal the observer register w2_17.",
+        "why": "Crosses the second pipeline register by bitwise equality from P15. P16 starts from it."
+      },
+      "P2_i": {
+        "asserts": "8 lemmas, i = 16..23: the value row i forwards (carry pc, sum ps, low bits prod_accum_i) equals the observer register w2_(i+2).",
+        "why": "Member i assumes member i−1 (Z15 for i = 16) and Y2_(i+2). Z23 assumes the last member."
+      },
+      "Z23": {
+        "asserts": "Row 23's pipeline registers (c_r, s_r[31:1], prod_accum_r) equal the observer register w3_25.",
+        "why": "Crosses the last pipeline register by bitwise equality from P23. P24 starts from it."
+      },
+      "P3_i": {
+        "asserts": "7 lemmas, i = 24..30: the value row i forwards equals the observer register w3_(i+2); the last member, P30, states that the multiplier output o equals w3_32.",
+        "why": "Member i assumes member i−1 (Z23 for i = 24) and Y3_(i+2). The target uses P30 to replace o by w3_32."
+      },
+      "X_k": {
+        "asserts": "32 lemmas, k = 1..32: once filled == 3, w3_k equals the sum of the first k rows b3[j]·(a3 ≪ j), taken over the bits of b3.",
+        "why": "Member k assumes X_(k−1), Y3_k and O3. The target uses X32 to turn w3_32 into the b-ordered row sum of a3, b3."
+      },
+      "V_k": {
+        "asserts": "8 lemmas, k = 4, 8..32: the sum of the first k rows b3[j]·(a3 ≪ j), added one row at a time, equals the same sum added in 4-row blocks.",
+        "why": "Adder associativity, which bridges X_k's per-row sum to the block form of the grid C_i_k. Member k assumes V_(k−4). Proved with engine Mp, about 9 s each."
+      },
+      "C_i_k": {
+        "asserts": "64 lemmas, i, k = 4, 8..32: for the low i bits of a3 and low k bits of b3, summing the rows over b3's bits equals summing them over a3's bits, both in 4-row blocks.",
+        "why": "Commutativity: no engine proved a·b == b·a in one shot. Member (i, k) assumes (i−4, k), (i, k−4), (i−4, k−4) where they exist, so each step adds one 4×4 block. The target uses C_32_32."
+      },
+      "U_i": {
+        "asserts": "8 lemmas, i = 4, 8..32: the sum of the first i rows a3[j]·(b3 ≪ j), added one row at a time, equals the same sum added in 4-row blocks.",
+        "why": "Adder associativity on the a-ordered side, joining R_i to the grid C_i_k. Member i assumes U_(i−4). Proved with engine Mp, about 9 s each."
+      },
+      "R_i": {
+        "asserts": "32 lemmas, i = 1..32: Jasper's 64-bit product of a3's low i bits with b3 equals the sum of the first i rows a3[j]·(b3 ≪ j); for i = 32 the product is a3·b3 itself.",
+        "why": "Jasper's multiplier ladders cheaply over the bits of its first operand only. Member i assumes R_(i−1). The target uses R32 to reach a3·b3."
+      },
+      "target": {
+        "asserts": "The benchmark property: once three operand pairs have entered (filled == 3), the 64-bit output o is the product a3·b3 of the pair that entered three enabled cycles ago.",
+        "why": "Plain Jasper was undetermined at 900 s. From P30, X32, V32, C_32_32, U32 and R32, a chain of equalities, it proves in 0.04 s."
+      }
+    }
   }
 }

@@ -1,0 +1,134 @@
+{
+  "run_dir": "results/2026-12-10-claude-opus55-mul-module",
+  "suite": "Multiplier modules",
+  "instances": [
+    {
+      "id": "mul_ibex_fast",
+      "task": "mul_ibex_fast",
+      "label": "ibex_fast",
+      "ledger": "dag-explorer-data/replay/mul_ibex_fast/proof-ledger-target.json",
+      "structure_only": true,
+      "groups": {
+        "tr_s_k": "^tr_s\\d+$",
+        "tr_c_k": "^tr_c\\d+$",
+        "g_k": "^g\\d+$",
+        "ts_s_k": "^ts_s\\d+$",
+        "ts_d_k": "^ts_d\\d+$",
+        "ts_c_k": "^ts_c\\d+$"
+      }
+    },
+    {
+      "id": "mul_ibex_single_cycle",
+      "task": "mul_ibex_single_cycle",
+      "label": "ibex_single_cycle",
+      "ledger": "dag-explorer-data/replay/mul_ibex_single_cycle/proof-ledger-target.json",
+      "structure_only": true,
+      "groups": {
+        "trs1_k": "^trs1_\\d+$",
+        "trc1_k": "^trc1_\\d+$",
+        "trs2_k": "^trs2_\\d+$",
+        "trc2_k": "^trc2_\\d+$",
+        "trs3_k": "^trs3_\\d+$",
+        "trc3_k": "^trc3_\\d+$",
+        "tss_k": "^tss_\\d+$",
+        "tsd_k": "^tsd_\\d+$",
+        "scc_k": "^scc_\\d+$"
+      }
+    },
+    {
+      "id": "mul_zeroriscy_fast",
+      "task": "mul_zeroriscy_fast",
+      "label": "zeroriscy_fast",
+      "ledger": "dag-explorer-data/replay/mul_zeroriscy_fast/proof-ledger-target.json",
+      "structure_only": true,
+      "groups": {
+        "tr_s_k": "^tr_s\\d+$",
+        "tr_c_k": "^tr_c\\d+$",
+        "rt_j": "^rt\\d$",
+        "b3_k": "^b3_\\d+$",
+        "b2_k": "^b2_\\d+$",
+        "b1_k": "^b1_\\d+$",
+        "ts_s_k": "^ts_s\\d+$",
+        "ts_d_k": "^ts_d\\d+$",
+        "ts_c_k": "^ts_c\\d+$"
+      }
+    },
+    {
+      "id": "mul_ibex_slow",
+      "task": "mul_ibex_slow",
+      "label": "ibex_slow",
+      "ledger": "dag-explorer-data/replay/mul_ibex_slow/proof-ledger-target.json",
+      "structure_only": true,
+      "groups": {
+        "s_k": "^s_([2-9]|[12]\\d|3[01])$",
+        "st_k": "^st_\\d+$",
+        "ts_k": "^ts_\\d+$",
+        "c_k": "^c_([1-9]|[12]\\d|3[01])$"
+      }
+    },
+    {
+      "id": "mul_zeroriscy_slow",
+      "task": "mul_zeroriscy_slow",
+      "label": "zeroriscy_slow",
+      "ledger": "dag-explorer-data/replay/mul_zeroriscy_slow/proof-ledger-target.json",
+      "structure_only": true,
+      "groups": {
+        "rs_k": "^rs_\\d+$",
+        "v_k": "^v_([1-9]|[12]\\d|3[01])$",
+        "xb_k": "^xb_\\d+$",
+        "J_0_q": "^J_0_\\d+$",
+        "J_P_q": "^J_([1-9]|1[0-4])_\\d+$",
+        "J_15_q": "^J_15_\\d+$",
+        "C_k": "^C_([1-9]|1[0-5])$"
+      }
+    },
+    {
+      "id": "mul_picorv32_pcpi_mul",
+      "task": "mul_picorv32_pcpi_mul",
+      "label": "picorv32_pcpi_mul",
+      "ledger": "dag-explorer-data/replay/mul_picorv32_pcpi_mul/proof-ledger-target.json",
+      "structure_only": true,
+      "groups": {
+        "e_j": "^e_\\d+$",
+        "s_k": "^s_\\d+$",
+        "t_j": "^t_\\d+$",
+        "c_j": "^c_\\d+$"
+      }
+    },
+    {
+      "id": "mul_bsg_imul_iterative",
+      "task": "mul_bsg_imul_iterative",
+      "label": "bsg_imul_iterative",
+      "ledger": "dag-explorer-data/replay/mul_bsg_imul_iterative/proof-ledger-target.json",
+      "structure_only": true,
+      "groups": {
+        "ns_k": "^ns_\\d+$",
+        "ps_k": "^ps_\\d+$",
+        "qs_k": "^qs_\\d+$",
+        "e_k": "^e_\\d+$",
+        "pq_k": "^pq_\\d+$"
+      }
+    },
+    {
+      "id": "mul_bsg_mul_array",
+      "task": "mul_bsg_mul_array",
+      "label": "bsg_mul_array",
+      "ledger": "dag-explorer-data/replay/mul_bsg_mul_array/proof-ledger-target.json",
+      "structure_only": true,
+      "groups": {
+        "Y1_k": "^Y1_\\d+$",
+        "Y2_k": "^Y2_\\d+$",
+        "Y3_k": "^Y3_\\d+$",
+        "P0_i": "^P[0-7]$",
+        "P1_i": "^P([89]|1[0-5])$",
+        "P2_i": "^P(1[6-9]|2[0-3])$",
+        "P3_i": "^P(2[4-9]|30)$",
+        "X_k": "^X\\d+$",
+        "V_k": "^V\\d+$",
+        "C_i_k": "^C_\\d+_\\d+$",
+        "U_i": "^U\\d+$",
+        "R_i": "^R\\d+$"
+      }
+    }
+  ]
+}

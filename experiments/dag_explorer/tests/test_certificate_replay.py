@@ -74,6 +74,22 @@ class CertificateReplayTest(unittest.TestCase):
         )
         self.assertEqual(command[command.index("--tcl") + 1], cr.REPLAY_TCL)
 
+    def test_ledger_only_accepts_abstractions_and_writes_no_replay(self) -> None:
+        certificate = "lemma a {x} {} {stopat q} {Hp 60}\n" + CERTIFICATE
+        with tempfile.TemporaryDirectory() as scratch:
+            out = Path(scratch) / "task"
+
+            paths = cr.write_task(
+                out, certificate, "b", "s.tcl", [], IDS, "host", ledger_only=True
+            )
+            ledger = json.loads(paths[0].read_text())
+            written = sorted(path.name for path in out.iterdir())
+
+        self.assertEqual(
+            written, ["proof-ledger-target_one.json", "proof-ledger-target_two.json"]
+        )
+        self.assertEqual(ledger["obligations"][0]["id"], "a")
+
     def test_an_unknown_target_is_refused(self) -> None:
         with (
             tempfile.TemporaryDirectory() as scratch,
