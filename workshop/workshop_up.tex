@@ -1,0 +1,57 @@
+\documentclass[12pt]{article}
+
+\usepackage[a4paper, margin=0.75in]{geometry}
+
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, urlcolor=blue!70!black, linkcolor=blue!70!black}
+
+\begin{document}
+
+\title{Workshop: Making LLM Formal Verification Proofs Interpretable}
+\author{Ilay Menahem}
+\date{}
+
+\maketitle
+
+\begin{abstract}
+LLMs can now prove hardware properties that a commercial model checker leaves undetermined, but the resulting proofs are too large for an engineer to read.
+We asked an LLM to prove such properties of the RISC-V cores NERV and Ibex, including Ibex's mul, div and rem instructions.
+An independent certifier script checks every proof.
+Each proof is a directed acyclic graph (DAG) of lemmas, sometimes hundreds, rooted at the property: each lemma holds by $k$-induction when the lemmas it points to are assumed.
+To make these proofs understandable, we group families of lemmas into single nodes, minimize the DAGs without increasing the inductive strength each lemma requires, and present them on an interactive website.
+For Ibex's mul, minimization reduces the proof from 26 to 11 lemma groups, which we will walk through in the talk.
+\end{abstract}
+
+% Methodology: environment that ensures correctness, ask an LLM to generate a k-inductive proof DAG.
+We have developed an environment that ensures an LLM correctly proves properties. We took RISC-V Formal Interface (RVFI)~\cite{rvfi} properties on the RISC-V cores NERV (single-cycle) and Ibex (pipelined), and checked which could not be proved by JasperGold within 15 minutes.
+Then we asked an LLM to generate $k$-inductive ($k \le 4$) proof DAGs or counterexamples for the RVFI properties that JasperGold did not prove.
+Every property was either proved or refuted.
+
+% Highlight Ibex mul, div and rem and their novelty
+Among the properties we asked the LLM to prove were Ibex's mul, div and rem instructions.
+This is novel: even in lowRISC's formal proof that the Ibex core conforms to the RISC-V specification~\cite{ibexproof}, the M-extension instructions were not proved~\cite{ibexformal}.
+Yet, since each proof DAG contains hundreds of lemmas, they are difficult to understand and to extend to similar problems.
+
+% Making it understandable + presentation
+%% Presentation
+To understand the proof DAGs, we created a \href{https://claude.ai/artifact/JNGiETxbBR3uHfUr1EAUM8}{website} to view them.
+For improved legibility, we grouped families of lemmas into single nodes.
+%% efficient minimization of the proof DAG
+Since our proofs are $k$-inductive, we were able to use previous work~\cite{houdini,msis} to efficiently minimize the proof DAGs without increasing the inductive strength required to prove each lemma.
+This enabled us to reduce the proof of Ibex's mul from 26 to 11 lemma groups.
+
+% How can we use it: the proofs and their generation process is reusable, the website and DAG minimization improves clarity, and the proofs are extendable (example).
+This work serves as a proof of concept for an automatic process that can be used to prove difficult properties on real processors, while keeping the resulting proof legible and adaptable to changes in the design.
+
+The code is available on \href{https://github.com/IlayMenahem/SVA}{GitHub}.
+
+\begin{thebibliography}{9}
+\bibitem{houdini} C.~Flanagan and K.~R.~M.~Leino. Houdini, an annotation assistant for ESC/Java. In \emph{FME 2001: Formal Methods for Increasing Software Productivity}, LNCS 2021, pp.~500--517. Springer, 2001.
+\bibitem{msis} R.~Berryhill, A.~Ivrii, and A.~Veneris. Finding all minimal safe inductive sets. In \emph{Theory and Applications of Satisfiability Testing -- SAT 2018}, LNCS 10929, pp.~346--362. Springer, 2018.
+\bibitem{ibexproof} lowRISC. Open source correctness proof for Ibex. \url{https://lowrisc.org/news/open-source-correctness-proof-for-ibex/}, 2026.
+\bibitem{ibexformal} lowRISC. Ibex formal verification, README. \url{https://github.com/lowRISC/ibex/tree/master/dv/formal}. Accessed December 2026.
+\bibitem{rvfi} YosysHQ. RISC-V Formal Verification Framework. \url{https://github.com/YosysHQ/riscv-formal}. Accessed December 2026.
+\end{thebibliography}
+
+\end{document}
