@@ -356,15 +356,20 @@ class BuildDataTest(unittest.TestCase):
         self.assertEqual((cell["k"], cell["source"], cell["kmax"]), (9, "checked", 8))
         self.assertEqual(instance["coverage"]["reasoned"], 1)
 
-    def minimized(self, scope: str, **fields: Any) -> None:
+    def minimized(self, directory: str, **fields: Any) -> None:
+        """Write a report into ``minimized/<directory>``; its scope is the directory's name
+        unless ``fields`` give another."""
         self.write(
-            self.data_dir / "minimized" / scope / "fifo-3.json",
-            {"instance": "fifo-3", "scope": scope, "target": "target", **fields},
+            self.data_dir / "minimized" / directory / "fifo-3.json",
+            {"instance": "fifo-3", "scope": directory, "target": "target", **fields},
         )
 
-    def minimal_fifo(self, scope: str, slot_support: list[str]) -> None:
+    def minimal_fifo(
+        self, directory: str, slot_support: list[str], **fields: Any
+    ) -> None:
         self.minimized(
-            scope,
+            directory,
+            **fields,
             status="minimized",
             lemmas_before=3,
             lemmas_after=2,
@@ -394,6 +399,46 @@ class BuildDataTest(unittest.TestCase):
         cell = instance["k"]["d_k"]["s_ptr"]
         self.assertEqual((cell["k"], cell["source"]), (1, "measured"))
         self.assertEqual(instance["k"]["target"]["d_k,s_ptr"]["k"], 1)
+
+    def test_timed_minimal_dag_carries_its_depths_and_no_one_inductive_supports(
+        self,
+    ) -> None:
+        self.minimized(
+            "induction",
+            scope="timed",
+            status="minimized",
+            lemmas_before=3,
+            lemmas_after=1,
+            edges_before=5,
+            edges_after=1,
+            removed=["s_occ", "d_k"],
+            nodes=[
+                {"id": "target", "support": ["s_ptr"], "new_edges": []},
+                {"id": "s_ptr", "support": [], "new_edges": []},
+            ],
+            budget={"kmax": 4, "limit_s": 60},
+            times={"target": {"base_s": 0.5, "budget_s": 60, "time_s": 0.75}},
+            all_supports={"target": [["s_ptr"]]},
+            depths={"target": {"k": 1, "passed": [["s_ptr"]], "failed": [[]]}},
+        )
+        instance = self.build()["tasks"][0]["instances"][0]
+        minimal = instance["minimal"]
+        self.assertEqual(minimal["scope"], "timed")
+        self.assertEqual(minimal["budget"], {"kmax": 4, "limit_s": 60})
+        self.assertEqual(minimal["supports"], {"target": ["s_ptr"], "s_ptr": []})
+        self.assertEqual(
+            minimal["depths"],
+            {"target": {"k": 1, "passed": [["s_ptr"]], "failed": [[]]}},
+        )
+        self.assertNotIn("times", minimal)
+        self.assertNotIn("all_supports", minimal)
+        self.assertNotIn("s_ptr", instance["k"].get("target", {}))
+
+    def test_one_inductive_dag_is_preferred_over_a_timed_one(self) -> None:
+        self.minimal_fifo("induction", ["s_occ"], scope="timed")
+        self.minimal_fifo("declared", ["s_occ"])
+        minimal = self.build()["tasks"][0]["instances"][0]["minimal"]
+        self.assertEqual(minimal["scope"], "declared")
 
     def test_declared_scope_is_used_without_a_rewire_report(self) -> None:
         self.minimal_fifo("declared", ["s_occ"])

@@ -1,0 +1,72 @@
+{
+ "suite": "rvf-ibex",
+ "instances": [
+  "ibex_insn_mul"
+ ],
+ "replay": "results/2026-12-04-claude-opus55-rvf-ibex-undetermined/tasks/g01_insn_m/proof-runs/replay-mul-003/run.json",
+ "analyzed": [
+  "-sv12",
+  "+define+RVFI",
+  "+define+SYNTHESIS",
+  "+incdir+/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim/rtl",
+  "+incdir+/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/dv/sv/dv_utils",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim/rtl/prim_util_pkg.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim/rtl/prim_secded_pkg.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim/rtl/prim_count_pkg.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim/rtl/prim_mubi_pkg.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim_generic/rtl/prim_ram_1p_pkg.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim_generic/rtl/prim_buf.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim_generic/rtl/prim_flop.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim_generic/rtl/prim_clock_gating.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim_generic/rtl/prim_clock_mux2.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_39_32_dec.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/vendor/lowrisc_ip/ip/prim/rtl/prim_secded_inv_39_32_enc.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_pkg.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_cheriot_pkg.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_alu.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_branch_predict.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_cheriot_ex.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_compressed_decoder.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_controller.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_counter.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_cs_registers.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_csr.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_decoder.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_dummy_instr.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_ex_block.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_fetch_fifo.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_id_stage.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_if_stage.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_load_store_unit.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_multdiv_fast.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_multdiv_slow.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_pmp.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_prefetch_buffer.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_register_file_ff.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_trvk.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_wb_stage.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_core.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/ibex/rtl/ibex_top.sv",
+  "-sv12",
+  "+incdir+/users/fv17/rvf_ibex_1204/agents/g01_insn_m/runs/dump-ibex_insn_mul-1208163228/harness/instances/insn_mul_ch0",
+  "+incdir+/users/fv17/rvf_ibex_1204/agents/g01_insn_m/runs/dump-ibex_insn_mul-1208163228/harness",
+  "+incdir+/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/riscv-formal/checks",
+  "+incdir+/users/fv17/rvf_ibex_1204/agents/g01_insn_m/src/riscv-formal/insns",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/runs/dump-ibex_insn_mul-1208163228/harness/instances/insn_mul_ch0/insn_mul_ch0.sv",
+  "/users/fv17/rvf_ibex_1204/agents/g01_insn_m/runs/dump-ibex_insn_mul-1208163228/formal/aux_insn_mul_ch0.sv"
+ ],
+ "elaborate": [
+  "-top",
+  "rvfi_testbench",
+  "-disable_auto_bbox"
+ ],
+ "setup": "rvf/harness/instances/insn_mul_ch0/setup.tcl",
+ "settings": [
+  "RVF_HARNESS=../../rvf/harness",
+  "RVF_SRC_ROOT=../../rvf/src"
+ ],
+ "notes": [
+  "1 cover proves of the replay are not targets: left out",
+  "37 targets the replay did not prove: added without parents"
+ ]
+}

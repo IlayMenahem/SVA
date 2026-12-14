@@ -7,18 +7,23 @@ target and every kept lemma has a support among the kept lemmas and the supports
 acyclic graph; ties are broken by the fewest edges, then by the fewest edges that the
 original DAG did not declare.
 
-Two sources of minimal supports:
+Three sources of minimal supports:
 
     --scope declared   the k tables of the explorer (kind/ and reasoned/); a support is a
                        subset of the node's declared dependencies. Needs no Jasper run.
     --scope rewire     minsup/<instance>.json written by `kind_sweep.py --mode minsup`; a
                        support may use any other lemma.
+    --scope timed      induction/<instance>.json written by `timed_sweep.py`: a node is
+                       supported by a lemma set under which it keeps its induction depth
+                       (the check of timed.tcl).
 
 Usage::
 
     /opt/homebrew/bin/python3.12 minimize.py --scope declared [--instances ex15,fifo_ref-16]
 
 Each instance is written to <run>/dag-explorer-data/minimized/<scope>/<instance>.json.
+With `--scope timed --supports NAME` the supports are read from NAME/ and the instance is
+written to minimized/NAME/.
 """
 
 from __future__ import annotations
@@ -39,14 +44,18 @@ Json = dict[str, Any]
 Support = frozenset[str]
 
 HERE = Path(__file__).resolve().parent
-MAX_LEMMAS = 20
+MAX_SEARCH_STATES = 1_000_000
 MAX_EDGE_CHOICES = 100_000
 ONE_INDUCTIVE = build_site.ONE_INDUCTIVE
-SCOPES = ("declared", "rewire")
+SCOPES = ("declared", "rewire", "timed")
 MINSUP_DIR = "minsup"
+TIMED_DIR = "induction"
+BUDGET_KEYS = ("kmax", "limit_s")
 OUTPUT_DIR = build_site.MINIMIZED_DIR
 PASS = "pass"
+FAIL = "fail"
 UNKNOWN = "unknown"
+COUNTEREXAMPLE = "cex"
 
 
 @dataclass(frozen=True)
@@ -146,28 +155,48 @@ def contains_valid_dag(lemmas: Support, problem: Problem) -> bool:
 def smallest_lemma_sets(problem: Problem) -> list[Support]:
     """Return every smallest lemma set that contains a valid DAG (empty when none does).
 
+    A smallest set is what its DAG uses: the support of the target, the supports of the
+    lemmas in it, and so on. So the search picks one support for the target and for every
+    lemma picked so far, in every possible way, and leaves a branch once it holds more
+    lemmas than the smallest set found.
+
     Raises:
-        ValueError: more than ``MAX_LEMMAS`` lemmas are derivable; group lemma families
-            into single nodes first.
+        ValueError: the search passes ``MAX_SEARCH_STATES`` partial choices; group lemma
+            families into single nodes first.
+
+    Example: target supports ``[{a, b}, {c}]`` with ``a``, ``b`` and ``c`` supported by
+    ``[{}]`` give ``[{c}]``.
     """
     usable = derive(frozenset(problem.lemmas), problem.supports)
     if not contains_valid_dag(usable, problem):
         return []
-    if len(usable) > MAX_LEMMAS:
-        raise ValueError(
-            f"{len(usable)} usable lemmas exceed the limit of {MAX_LEMMAS}; group them"
-        )
-    ordered = [lemma for lemma in problem.lemmas if lemma in usable]
-    for size in range(len(ordered) + 1):
-        found = [
-            frozenset(subset)
-            for subset in combinations(ordered, size)
-            if contains_valid_dag(frozenset(subset), problem)
-        ]
-        if found:
-            return found
+    options = {
+        node: [support for support in problem.supports[node] if support <= usable]
+        for node in (problem.target, *usable)
+    }
+    smallest: set[Support] = {usable}
+    seen: set[tuple[Support, Support]] = set()
+    pending: list[tuple[Support, Support]] = [(frozenset(), frozenset())]
+    while pending:
+        kept, chosen = pending.pop()
+        size = len(next(iter(smallest)))
+        if len(kept) > size or (kept, chosen) in seen:
+            continue
+        seen.add((kept, chosen))
+        if len(seen) > MAX_SEARCH_STATES:
+            raise ValueError(
+                f"more than {MAX_SEARCH_STATES} support choices; group the lemmas"
+            )
+        undecided = sorted((kept | {problem.target}) - chosen)
+        if undecided:
+            pending.extend(
+                (kept | support, chosen | {undecided[0]})
+                for support in options[undecided[0]]
+            )
+        elif contains_valid_dag(kept, problem):
+            smallest = (smallest if len(kept) == size else set()) | {kept}
 
-    return []
+    return sorted(smallest, key=sorted)
 
 
 def is_acyclic(edges: Mapping[str, Support]) -> bool:
@@ -355,6 +384,187 @@ def problem_from_minsup(
     )
 
 
+def problem_from_timed(
+    nodes: Sequence[Json], target: str, results: Sequence[Json]
+) -> Problem:
+    """Build the timed-scope problem from the supports measured by ``timed.tcl``.
+
+    Args:
+        nodes: ``build_site.build_nodes`` output (grouped families are single nodes).
+        target: id of the target node.
+        results: ``results`` of a timed document; one entry per node (a family is one
+            entry), with ``node`` and ``supports``. Supports that use a lemma outside
+            ``nodes`` are dropped.
+
+    Raises:
+        ValueError: a node has no result.
+    """
+    drawn = frozenset(node["id"] for node in nodes)
+    measured = {
+        result["node"]: minimal_sets(
+            support
+            for support in map(frozenset, result["supports"])
+            if support <= drawn
+        )
+        for result in results
+    }
+    missing = [node["id"] for node in nodes if node["id"] not in measured]
+    if missing:
+        raise ValueError(f"no timed supports measured for {missing[:5]}")
+
+    return Problem(
+        target=target,
+        lemmas=tuple(node["id"] for node in nodes if node["id"] != target),
+        supports={node["id"]: measured[node["id"]] for node in nodes},
+        declared={node["id"]: frozenset(node["deps"]) for node in nodes},
+    )
+
+
+def proof_times(result: Json, support: Iterable[str]) -> Json:
+    """Proof times of a node of a timed document, summed over the members of a family.
+
+    Returns ``base_s`` (under the declared parents), ``budget_s`` (the sum of the members'
+    budgets) and ``time_s`` (under ``support``, from the check that passed with it).
+
+    Raises:
+        ValueError: no check passed with exactly ``support``.
+    """
+    assumed = sorted(support)
+    passed = [
+        check["time_s"]
+        for check in result["checks"]
+        if check["status"] == PASS and sorted(check["assumed"]) == assumed
+    ]
+    if not passed:
+        raise ValueError(f"{result['node']}: no passing check under {assumed}")
+
+    return {
+        "base_s": sum(member["base_s"] for member in result["members"]),
+        "budget_s": sum(member["budget_s"] for member in result["members"]),
+        "time_s": passed[0],
+    }
+
+
+def maximal_sets(sets: Iterable[Support]) -> tuple[Support, ...]:
+    """The sets that are a proper subset of no other one, without repeats, in sorted order.
+
+    Example: ``{a}``, ``{a, b}`` and ``{c}`` give ``{a, b}`` and ``{c}``.
+    """
+    distinct = set(sets)
+
+    return tuple(
+        sorted(
+            (one for one in distinct if not any(one < other for other in distinct)),
+            key=sorted,
+        )
+    )
+
+
+def step_fails_to(member: str, proofs: Sequence[Json], kmax: int) -> bool:
+    """Whether the induction step of a lemma has a counterexample at every depth up to ``kmax``.
+
+    Args:
+        member: Lemma or target name.
+        proofs: ``proofs`` of a timed document; a step has its depth as ``k``.
+        kmax: The largest depth the sweep tries.
+    """
+    failed = {
+        proof["k"]
+        for proof in proofs
+        if proof["id"] == member and proof["status"] == COUNTEREXAMPLE
+    }
+
+    return failed >= set(range(1, kmax + 1))
+
+
+def depth_finding(
+    result: Json, proofs: Sequence[Json], kmax: int, drawn: Support
+) -> Json | None:
+    """What a timed document says about the induction depth of a node.
+
+    Args:
+        result: The node's entry in ``results``.
+        proofs: ``proofs`` of the document.
+        kmax: The largest depth the sweep tries.
+        drawn: The lemmas of the DAG; other lemmas are left out of the sets returned.
+
+    Returns:
+        ``{"k", "passed", "failed", "open"}``: the node is k-inductive under every
+        superset of a ``passed`` set of lemmas, not k-inductive under any subset of a
+        ``failed`` one, and its check ended without a verdict under each ``open`` one.
+        A node with a depth has it as ``k`` (the largest over its members), its minimal
+        supports and its declared lemmas as ``passed``, and the sets whose check found
+        a counterexample as ``failed`` (none when its members differ in depth). A node
+        whose step fails at every depth up to ``kmax`` has ``kmax`` as ``k``, its
+        declared lemmas as the one ``failed`` set and also ``proved``, the minimal sets
+        under which its own proof ends in time. None when the sweep ran no induction
+        step that settles the node.
+
+    Example: a node of depth 2 with the minimal support ``{a}``, declared lemmas
+    ``{a, b}``, a failed check assuming ``{b}`` and none without a verdict gives
+    ``{"k": 2, "passed": [["a"]], "failed": [["b"]], "open": []}``.
+    """
+
+    def listed(sets: Iterable[Support]) -> list[list[str]]:
+        return [sorted(one) for one in sets]
+
+    def assumed(status: str) -> list[Support]:
+        return [
+            frozenset(check["assumed"]) & drawn
+            for check in result["checks"]
+            if check["status"] == status
+        ]
+
+    declared = frozenset(result["declared"]) & drawn
+    depths = {member["k"] for member in result["members"]}
+    supports = minimal_sets(
+        [
+            *(one for one in map(frozenset, result["supports"]) if one <= drawn),
+            declared,
+        ]
+    )
+    if None not in depths:
+        return {
+            "k": max(depths),
+            "passed": listed(supports),
+            "failed": listed(maximal_sets(assumed(FAIL) if len(depths) == 1 else [])),
+            "open": listed(maximal_sets(assumed(UNKNOWN))),
+        }
+    beyond = any(
+        member["k"] is None and step_fails_to(member["id"], proofs, kmax)
+        for member in result["members"]
+    )
+    if not beyond:
+        return None
+
+    return {
+        "k": kmax,
+        "passed": [],
+        "failed": [sorted(declared)],
+        "open": [],
+        "proved": listed(supports),
+    }
+
+
+def depth_findings(measured: Json, nodes: Sequence[Json]) -> dict[str, Json]:
+    """Node id -> ``depth_finding``, for the nodes of ``nodes`` that have one.
+
+    Args:
+        measured: A timed document.
+        nodes: ``build_site.build_nodes`` output for the DAG to draw.
+    """
+    drawn = frozenset(node["id"] for node in nodes)
+    by_node = {result["node"]: result for result in measured["results"]}
+    findings = {
+        node["id"]: depth_finding(
+            by_node[node["id"]], measured["proofs"], measured["kmax"], drawn
+        )
+        for node in nodes
+    }
+
+    return {node: finding for node, finding in findings.items() if finding}
+
+
 def count_checks(results: Sequence[Json]) -> dict[str, int]:
     """Number of Jasper checks in a minsup document and how many of them timed out."""
     checks = [check for result in results for check in result["checks"]]
@@ -503,6 +713,54 @@ def rewire_documents(manifest: Json, run_dir: Path, data_dir: Path) -> Iterator[
         }
 
 
+def timed_documents(
+    manifest: Json, run_dir: Path, supports_dir: Path
+) -> Iterator[Json]:
+    """Yield the timed-scope report of every manifest instance with a file in ``supports_dir``.
+
+    Besides the usual fields a report has ``budget`` (the settings of the sweep), ``times``
+    (kept node id -> ``proof_times`` under its chosen support), ``incomplete`` (the nodes
+    whose search stopped at the check limit) and ``depths`` (node id -> ``depth_finding``,
+    for the nodes that have one).
+    """
+    for spec in manifest["instances"]:
+        measured = build_site.read_json(supports_dir / f"{spec['id']}.json")
+        if measured is None:
+            print(
+                f"{spec['id']:<20} skipped: no file in {supports_dir}", file=sys.stderr
+            )
+            continue
+        ledger = build_site.read_json(run_dir / spec["ledger"])
+        if ledger is None:
+            raise FileNotFoundError(f"ledger {run_dir / spec['ledger']} not found")
+        nodes, _ = build_site.reachable_nodes(
+            build_site.build_nodes(
+                ledger["obligations"], spec.get("groups", {}), {}, union_groups=True
+            ),
+            ledger["target"],
+        )
+        problem = problem_from_timed(nodes, ledger["target"], measured["results"])
+        minimized = minimize(problem)
+        by_node = {result["node"]: result for result in measured["results"]}
+        yield {
+            **report(spec["id"], "timed", problem, minimized),
+            **count_checks(measured["results"]),
+            "budget": {key: measured[key] for key in BUDGET_KEYS if key in measured},
+            "times": {
+                node: proof_times(by_node[node], support)
+                for node, support in (minimized.edges if minimized else {}).items()
+            },
+            "all_supports": {
+                node: sorted(sorted(support) for support in problem.supports[node])
+                for node in (problem.target, *problem.lemmas)
+            },
+            "incomplete": [
+                node["id"] for node in nodes if not by_node[node["id"]]["complete"]
+            ],
+            "depths": depth_findings(measured, nodes),
+        }
+
+
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     """Parse the command line."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
@@ -516,7 +774,14 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--data-dir", type=Path, help="default: <run_dir>/dag-explorer-data"
     )
     parser.add_argument(
-        "--out-dir", type=Path, help=f"default: <data-dir>/{OUTPUT_DIR}/<scope>"
+        "--supports",
+        default=TIMED_DIR,
+        help=f"timed scope: directory under <data-dir> with the supports (default {TIMED_DIR})",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        help=f"default: <data-dir>/{OUTPUT_DIR}/<scope>, or .../<supports> for timed",
     )
 
     return parser.parse_args(argv)
@@ -539,15 +804,18 @@ def main(argv: Sequence[str]) -> int:
         }
     run_dir = build_site.resolve_run_dir(manifest["run_dir"], args.manifest)
     data_dir = args.data_dir or run_dir / build_site.DATA_DIR_NAME
-    out_dir = args.out_dir or data_dir / OUTPUT_DIR / args.scope
+    name = args.supports if args.scope == "timed" else args.scope
+    out_dir = args.out_dir or data_dir / OUTPUT_DIR / name
     try:
-        documents = list(
-            declared_documents(
-                manifest, run_dir, data_dir, build_site.read_json(args.labels) or {}
+        if args.scope == "declared":
+            labels = build_site.read_json(args.labels) or {}
+            documents = list(declared_documents(manifest, run_dir, data_dir, labels))
+        elif args.scope == "rewire":
+            documents = list(rewire_documents(manifest, run_dir, data_dir))
+        else:
+            documents = list(
+                timed_documents(manifest, run_dir, data_dir / args.supports)
             )
-            if args.scope == "declared"
-            else rewire_documents(manifest, run_dir, data_dir)
-        )
     except (ValueError, FileNotFoundError) as error:
         print(f"minimize failed: {error}", file=sys.stderr)
         return 1

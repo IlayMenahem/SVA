@@ -4,9 +4,10 @@ import random
 import sys
 import unittest
 from collections.abc import Mapping
-from itertools import combinations, product
+from itertools import combinations, pairwise, product
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE_ROOT))
@@ -16,6 +17,7 @@ import minimize as mz
 Cost = tuple[int, int, int]
 RANDOM_CASES = 300
 RANDOM_SEED = 7
+MANY_LEMMAS = 40
 
 
 def sets(*groups: str) -> tuple[mz.Support, ...]:
@@ -163,16 +165,47 @@ class Selection(unittest.TestCase):
         assert result is not None
         self.assertEqual(dict(result.edges), {"t": frozenset()})
 
-    def test_too_many_lemmas_are_refused(self) -> None:
-        lemmas = [f"l{i}" for i in range(mz.MAX_LEMMAS + 1)]
+    def test_many_optional_lemmas_are_searched(self) -> None:
+        lemmas = [f"l{i:02}" for i in range(MANY_LEMMAS)]
         case = mz.Problem(
             target="t",
             lemmas=tuple(lemmas),
-            supports={"t": (frozenset(lemmas),), **{l: (frozenset(),) for l in lemmas}},
+            supports={
+                "t": tuple(frozenset({lemma}) for lemma in lemmas),
+                **{lemma: (frozenset(),) for lemma in lemmas},
+            },
             declared={},
         )
-        with self.assertRaises(ValueError):
-            mz.minimize(case)
+        self.assertEqual(
+            mz.smallest_lemma_sets(case), [frozenset({lemma}) for lemma in lemmas]
+        )
+
+    def test_a_long_chain_under_alternative_supports_is_kept_whole(self) -> None:
+        chain = [f"l{i:02}" for i in range(MANY_LEMMAS)]
+        supports = {
+            "t": (frozenset({chain[0], "x"}), frozenset({chain[0], "y"})),
+            **{a: (frozenset({b}),) for a, b in pairwise(chain)},
+            chain[-1]: (frozenset(),),
+            "x": (frozenset({"y"}),),
+            "y": (frozenset(),),
+        }
+        result = mz.minimize(mz.Problem("t", (*chain, "x", "y"), supports, {}))
+        assert result is not None
+        self.assertEqual(set(result.edges), {"t", *chain, "y"})
+
+    def test_support_that_cannot_be_derived_is_not_chosen(self) -> None:
+        case = problem(
+            {"t": sets("a", "b"), "a": sets(""), "b": sets("c"), "c": sets("b")}
+        )
+        self.assertEqual(mz.smallest_lemma_sets(case), [frozenset("a")])
+
+    def test_search_over_too_many_support_choices_is_refused(self) -> None:
+        case = problem({"t": sets("a", "b"), "a": sets(""), "b": sets("")})
+        with (
+            mock.patch.object(mz, "MAX_SEARCH_STATES", 1),
+            self.assertRaises(ValueError),
+        ):
+            mz.smallest_lemma_sets(case)
 
     def test_greedy_edges_are_acyclic_and_supported(self) -> None:
         case = problem(
@@ -266,8 +299,143 @@ class Supports(unittest.TestCase):
         self.assertEqual(case.supports["t"], (frozenset({"a"}),))
         self.assertEqual(mz.incomplete_nodes(nodes, results), ["a"])
 
+    def test_problem_from_timed_takes_a_family_as_one_node(self) -> None:
+        nodes: list[dict[str, Any]] = [
+            {"id": "t", "deps": ["d_k"]},
+            {"id": "d_k", "deps": ["a"], "members": ["d_0", "d_1"]},
+            {"id": "a", "deps": []},
+        ]
+        results = [
+            {"node": "t", "supports": [["d_k"], ["a"], ["a", "d_k"], ["other"]]},
+            {"node": "d_k", "supports": [["a"]]},
+            {"node": "a", "supports": [[]]},
+        ]
+        case = mz.problem_from_timed(nodes, "t", results)
+        self.assertEqual(case.supports["t"], sets("a") + (frozenset({"d_k"}),))
+        result = mz.minimize(case)
+        assert result is not None
+        self.assertEqual(dict(result.edges), {"t": frozenset("a"), "a": frozenset()})
+        with self.assertRaises(ValueError):
+            mz.problem_from_timed(nodes, "t", results[:-1])
+
+    def test_proof_times_come_from_the_check_that_passed_with_the_support(self) -> None:
+        result = {
+            "node": "d_k",
+            "members": [
+                {"id": "d_0", "base_s": 0.5, "budget_s": 1.0},
+                {"id": "d_1", "base_s": 1.5, "budget_s": 3.0},
+            ],
+            "checks": [
+                {"assumed": ["a", "b"], "status": "pass", "time_s": 2.0},
+                {"assumed": ["a"], "status": "unknown", "time_s": 4.0},
+                {"assumed": ["b"], "status": "pass", "time_s": 2.5},
+            ],
+        }
+        self.assertEqual(
+            mz.proof_times(result, {"b"}),
+            {"base_s": 2.0, "budget_s": 4.0, "time_s": 2.5},
+        )
+        with self.assertRaises(ValueError):
+            mz.proof_times(result, {"a"})
+
 
 class Report(unittest.TestCase):
+    def test_maximal_sets_drop_proper_subsets_and_repeats(self) -> None:
+        found = mz.maximal_sets(
+            [frozenset("a"), frozenset("ab"), frozenset("c"), frozenset("ab")]
+        )
+        self.assertEqual(found, (frozenset("ab"), frozenset("c")))
+
+    def test_depth_finding_of_a_node_with_a_depth(self) -> None:
+        result = {
+            "node": "n",
+            "declared": ["a", "b"],
+            "members": [{"id": "n", "k": 2}],
+            "supports": [["a"], ["b", "undrawn"]],
+            "checks": [
+                {"assumed": ["a", "b"], "status": "pass"},
+                {"assumed": ["b"], "status": "fail"},
+                {"assumed": [], "status": "fail"},
+                {"assumed": ["c"], "status": "unknown"},
+            ],
+        }
+        self.assertEqual(
+            mz.depth_finding(result, [], 4, frozenset("abc")),
+            {"k": 2, "passed": [["a"]], "failed": [["b"]], "open": [["c"]]},
+        )
+
+    def test_depth_finding_keeps_the_declared_lemmas_as_passed(self) -> None:
+        result = {
+            "node": "n",
+            "declared": ["a", "b"],
+            "members": [{"id": "n", "k": 1}],
+            "supports": [["c"]],
+            "checks": [],
+        }
+        self.assertEqual(
+            mz.depth_finding(result, [], 4, frozenset("abc"))["passed"],
+            [["c"], ["a", "b"]],
+        )
+
+    def test_depth_finding_of_members_with_different_depths_has_no_failed_sets(
+        self,
+    ) -> None:
+        result = {
+            "node": "n_k",
+            "declared": ["a"],
+            "members": [{"id": "n_0", "k": 1}, {"id": "n_1", "k": 2}],
+            "supports": [["a"]],
+            "checks": [{"assumed": [], "status": "fail"}],
+        }
+        self.assertEqual(
+            mz.depth_finding(result, [], 4, frozenset("a")),
+            {"k": 2, "passed": [["a"]], "failed": [], "open": []},
+        )
+
+    def test_depth_finding_of_a_node_whose_step_fails_at_every_depth(self) -> None:
+        result = {
+            "node": "n",
+            "declared": ["a"],
+            "members": [{"id": "n", "k": None}],
+            "supports": [[]],
+            "checks": [{"assumed": [], "status": "pass"}],
+        }
+        steps = [{"id": "n", "status": "cex", "k": k} for k in (1, 2, 3)]
+        own_proof = {"id": "n", "status": "proven", "k": None}
+        self.assertEqual(
+            mz.depth_finding(result, [*steps, own_proof], 3, frozenset("a")),
+            {"k": 3, "passed": [], "failed": [["a"]], "open": [], "proved": [[]]},
+        )
+        self.assertIsNone(mz.depth_finding(result, steps, 4, frozenset("a")))
+        self.assertIsNone(mz.depth_finding(result, [own_proof], 3, frozenset("a")))
+
+    def test_depth_findings_leave_out_nodes_without_one(self) -> None:
+        measured = {
+            "kmax": 2,
+            "proofs": [],
+            "results": [
+                {
+                    "node": "t",
+                    "declared": ["h"],
+                    "members": [{"id": "t", "k": 1}],
+                    "supports": [["h"]],
+                    "checks": [{"assumed": [], "status": "fail"}],
+                },
+                {
+                    "node": "h",
+                    "declared": [],
+                    "members": [{"id": "h", "k": None}],
+                    "supports": [[]],
+                    "checks": [],
+                },
+            ],
+        }
+        nodes = [{"id": "t", "deps": ["h"]}, {"id": "h", "deps": []}]
+        self.assertEqual(
+            mz.depth_findings(measured, nodes),
+            {"t": {"k": 1, "passed": [["h"]], "failed": [[]], "open": []}},
+        )
+
     def test_not_one_inductive_names_the_unsupported_nodes(self) -> None:
         case = problem({"t": sets(), "a": sets("")}, {"t": "a"})
         document = mz.report("x", "declared", case, mz.minimize(case))

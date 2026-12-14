@@ -1,0 +1,1173 @@
+{
+ "instance": "ibex_insn_mul",
+ "scope": "timed",
+ "target": "target",
+ "lemmas_before": 26,
+ "edges_before": 48,
+ "status": "minimized",
+ "lemmas_after": 11,
+ "edges_after": 13,
+ "new_edges": 5,
+ "kept": [
+  "tr_c_k",
+  "TR",
+  "ts_c_k",
+  "TS",
+  "h_all",
+  "k_stab",
+  "v_ops",
+  "v_res",
+  "rt_j",
+  "b3_k",
+  "b1_k"
+ ],
+ "removed": [
+  "tr_s_k",
+  "ts_s_k",
+  "ts_d_k",
+  "k_busy",
+  "k_exec",
+  "k_first",
+  "t_albh",
+  "t_ahbl",
+  "o_albh",
+  "o_ahbl",
+  "r_albh",
+  "r_ahbl",
+  "b2_k",
+  "asm",
+  "asm_ts"
+ ],
+ "alternatives": 2,
+ "nodes": [
+  {
+   "id": "target",
+   "support": [
+    "TS",
+    "b1_k",
+    "b3_k",
+    "rt_j",
+    "v_ops",
+    "v_res"
+   ],
+   "new_edges": [
+    "b1_k",
+    "b3_k",
+    "rt_j",
+    "v_ops",
+    "v_res"
+   ]
+  },
+  {
+   "id": "tr_c_k",
+   "support": [],
+   "new_edges": []
+  },
+  {
+   "id": "TR",
+   "support": [
+    "tr_c_k"
+   ],
+   "new_edges": []
+  },
+  {
+   "id": "ts_c_k",
+   "support": [],
+   "new_edges": []
+  },
+  {
+   "id": "TS",
+   "support": [
+    "ts_c_k"
+   ],
+   "new_edges": []
+  },
+  {
+   "id": "h_all",
+   "support": [],
+   "new_edges": []
+  },
+  {
+   "id": "k_stab",
+   "support": [
+    "h_all"
+   ],
+   "new_edges": []
+  },
+  {
+   "id": "v_ops",
+   "support": [
+    "k_stab"
+   ],
+   "new_edges": []
+  },
+  {
+   "id": "v_res",
+   "support": [],
+   "new_edges": []
+  },
+  {
+   "id": "rt_j",
+   "support": [
+    "TR"
+   ],
+   "new_edges": []
+  },
+  {
+   "id": "b3_k",
+   "support": [
+    "v_ops"
+   ],
+   "new_edges": []
+  },
+  {
+   "id": "b1_k",
+   "support": [
+    "v_ops"
+   ],
+   "new_edges": []
+  }
+ ],
+ "checks": 230,
+ "unknown_checks": 19,
+ "budget": {
+  "kmax": 4,
+  "limit_s": 60
+ },
+ "times": {
+  "target": {
+   "base_s": 0.293,
+   "budget_s": 60,
+   "time_s": 17.381
+  },
+  "TR": {
+   "base_s": 0.523,
+   "budget_s": 60,
+   "time_s": 0.523
+  },
+  "TS": {
+   "base_s": 0.208,
+   "budget_s": 60,
+   "time_s": 0.208
+  },
+  "b1_k": {
+   "base_s": 3.708,
+   "budget_s": 1020,
+   "time_s": 3.7080000000000006
+  },
+  "b3_k": {
+   "base_s": 3.841,
+   "budget_s": 1020,
+   "time_s": 3.8409999999999997
+  },
+  "h_all": {
+   "base_s": 2.567689895629883,
+   "budget_s": 360,
+   "time_s": 2.567689895629883
+  },
+  "k_stab": {
+   "base_s": 0.277,
+   "budget_s": 60,
+   "time_s": 0.277
+  },
+  "rt_j": {
+   "base_s": 5.42,
+   "budget_s": 180,
+   "time_s": 5.42
+  },
+  "tr_c_k": {
+   "base_s": 4.12,
+   "budget_s": 1020,
+   "time_s": 14.607
+  },
+  "ts_c_k": {
+   "base_s": 7.806,
+   "budget_s": 1920,
+   "time_s": 64.12800000000001
+  },
+  "v_ops": {
+   "base_s": 0.6945350170135498,
+   "budget_s": 60,
+   "time_s": 25.831026077270508
+  },
+  "v_res": {
+   "base_s": 1.766514778137207,
+   "budget_s": 60,
+   "time_s": 2.782500982284546
+  }
+ },
+ "all_supports": {
+  "target": [
+   [
+    "TS",
+    "asm"
+   ],
+   [
+    "TS",
+    "b1_k",
+    "b2_k",
+    "b3_k",
+    "rt_j",
+    "v_res"
+   ],
+   [
+    "TS",
+    "b1_k",
+    "b3_k",
+    "rt_j",
+    "v_ops",
+    "v_res"
+   ],
+   [
+    "TS",
+    "b2_k",
+    "b3_k",
+    "h_all",
+    "rt_j",
+    "v_ops",
+    "v_res"
+   ],
+   [
+    "TS",
+    "b2_k",
+    "b3_k",
+    "k_busy",
+    "rt_j",
+    "v_ops",
+    "v_res"
+   ]
+  ],
+  "tr_s_k": [
+   []
+  ],
+  "tr_c_k": [
+   []
+  ],
+  "TR": [
+   [
+    "tr_c_k"
+   ]
+  ],
+  "ts_s_k": [
+   []
+  ],
+  "ts_d_k": [
+   []
+  ],
+  "ts_c_k": [
+   []
+  ],
+  "TS": [
+   [
+    "ts_c_k"
+   ]
+  ],
+  "k_busy": [
+   []
+  ],
+  "k_exec": [
+   []
+  ],
+  "k_first": [
+   []
+  ],
+  "h_all": [
+   []
+  ],
+  "k_stab": [
+   [
+    "h_all"
+   ]
+  ],
+  "t_albh": [
+   [
+    "k_busy"
+   ]
+  ],
+  "t_ahbl": [
+   [
+    "k_busy"
+   ]
+  ],
+  "o_albh": [
+   [
+    "k_first",
+    "t_albh"
+   ]
+  ],
+  "o_ahbl": [
+   [
+    "k_busy",
+    "k_stab",
+    "o_albh",
+    "t_ahbl"
+   ]
+  ],
+  "r_albh": [
+   [
+    "t_albh"
+   ]
+  ],
+  "r_ahbl": [
+   [
+    "r_albh",
+    "t_ahbl"
+   ]
+  ],
+  "v_ops": [
+   [
+    "k_stab"
+   ]
+  ],
+  "v_res": [
+   []
+  ],
+  "rt_j": [
+   [
+    "TR"
+   ]
+  ],
+  "b3_k": [
+   [
+    "v_ops"
+   ]
+  ],
+  "b2_k": [
+   [
+    "v_ops"
+   ]
+  ],
+  "b1_k": [
+   [
+    "v_ops"
+   ]
+  ],
+  "asm": [
+   [
+    "b1_k",
+    "b2_k",
+    "b3_k",
+    "rt_j",
+    "v_res"
+   ],
+   [
+    "b1_k",
+    "b3_k",
+    "rt_j",
+    "v_ops",
+    "v_res"
+   ]
+  ],
+  "asm_ts": [
+   []
+  ]
+ },
+ "incomplete": [],
+ "depths": {
+  "tr_s_k": {
+   "k": 1,
+   "passed": [
+    []
+   ],
+   "failed": [],
+   "open": []
+  },
+  "tr_c_k": {
+   "k": 1,
+   "passed": [
+    []
+   ],
+   "failed": [],
+   "open": []
+  },
+  "TR": {
+   "k": 1,
+   "passed": [
+    [
+     "tr_c_k"
+    ]
+   ],
+   "failed": [],
+   "open": [
+    [
+     "tr_s_k"
+    ]
+   ]
+  },
+  "ts_s_k": {
+   "k": 1,
+   "passed": [
+    []
+   ],
+   "failed": [],
+   "open": []
+  },
+  "ts_d_k": {
+   "k": 1,
+   "passed": [
+    []
+   ],
+   "failed": [],
+   "open": []
+  },
+  "ts_c_k": {
+   "k": 1,
+   "passed": [
+    []
+   ],
+   "failed": [],
+   "open": []
+  },
+  "TS": {
+   "k": 1,
+   "passed": [
+    [
+     "ts_c_k"
+    ]
+   ],
+   "failed": [],
+   "open": [
+    [
+     "ts_d_k",
+     "ts_s_k"
+    ]
+   ]
+  },
+  "k_busy": {
+   "k": 4,
+   "passed": [],
+   "failed": [
+    []
+   ],
+   "open": [],
+   "proved": [
+    []
+   ]
+  },
+  "k_exec": {
+   "k": 4,
+   "passed": [],
+   "failed": [
+    []
+   ],
+   "open": [],
+   "proved": [
+    []
+   ]
+  },
+  "k_first": {
+   "k": 4,
+   "passed": [],
+   "failed": [
+    []
+   ],
+   "open": [],
+   "proved": [
+    []
+   ]
+  },
+  "k_stab": {
+   "k": 1,
+   "passed": [
+    [
+     "h_all"
+    ]
+   ],
+   "failed": [
+    []
+   ],
+   "open": []
+  },
+  "t_albh": {
+   "k": 2,
+   "passed": [
+    [
+     "k_busy"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_exec"
+    ]
+   ],
+   "open": []
+  },
+  "t_ahbl": {
+   "k": 2,
+   "passed": [
+    [
+     "k_busy"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_exec"
+    ]
+   ],
+   "open": []
+  },
+  "o_albh": {
+   "k": 1,
+   "passed": [
+    [
+     "k_first",
+     "t_albh"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first"
+    ],
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "t_albh"
+    ]
+   ],
+   "open": []
+  },
+  "o_ahbl": {
+   "k": 1,
+   "passed": [
+    [
+     "k_busy",
+     "k_stab",
+     "o_albh",
+     "t_ahbl"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_albh",
+     "t_albh"
+    ],
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "t_ahbl",
+     "t_albh"
+    ],
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "o_albh",
+     "t_ahbl",
+     "t_albh"
+    ],
+    [
+     "h_all",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_albh",
+     "t_ahbl",
+     "t_albh"
+    ]
+   ],
+   "open": []
+  },
+  "r_albh": {
+   "k": 1,
+   "passed": [
+    [
+     "t_albh"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec"
+    ]
+   ],
+   "open": []
+  },
+  "r_ahbl": {
+   "k": 1,
+   "passed": [
+    [
+     "r_albh",
+     "t_ahbl"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "r_albh",
+     "t_albh"
+    ],
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "t_ahbl",
+     "t_albh"
+    ]
+   ],
+   "open": []
+  },
+  "v_ops": {
+   "k": 4,
+   "passed": [],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_stab",
+     "o_ahbl",
+     "t_ahbl"
+    ]
+   ],
+   "open": [],
+   "proved": [
+    [
+     "k_stab"
+    ]
+   ]
+  },
+  "v_res": {
+   "k": 4,
+   "passed": [],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "r_ahbl",
+     "t_ahbl",
+     "v_ops"
+    ]
+   ],
+   "open": [],
+   "proved": [
+    []
+   ]
+  },
+  "rt_j": {
+   "k": 1,
+   "passed": [
+    [
+     "TR"
+    ]
+   ],
+   "failed": [
+    []
+   ],
+   "open": [
+    [
+     "TR",
+     "tr_c_k",
+     "tr_s_k"
+    ]
+   ]
+  },
+  "b3_k": {
+   "k": 1,
+   "passed": [
+    [
+     "v_ops"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "t_ahbl",
+     "t_albh"
+    ]
+   ],
+   "open": []
+  },
+  "b2_k": {
+   "k": 1,
+   "passed": [
+    [
+     "v_ops"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "t_ahbl",
+     "t_albh"
+    ]
+   ],
+   "open": []
+  },
+  "b1_k": {
+   "k": 1,
+   "passed": [
+    [
+     "v_ops"
+    ]
+   ],
+   "failed": [
+    [
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "t_ahbl",
+     "t_albh"
+    ]
+   ],
+   "open": []
+  },
+  "asm": {
+   "k": 1,
+   "passed": [
+    [
+     "b1_k",
+     "b2_k",
+     "b3_k",
+     "rt_j",
+     "v_res"
+    ],
+    [
+     "b1_k",
+     "b3_k",
+     "rt_j",
+     "v_ops",
+     "v_res"
+    ]
+   ],
+   "failed": [
+    [
+     "TR",
+     "b1_k",
+     "b2_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "v_ops"
+    ],
+    [
+     "TR",
+     "b1_k",
+     "b2_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "v_ops",
+     "v_res"
+    ],
+    [
+     "TR",
+     "b1_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "v_res"
+    ],
+    [
+     "b1_k",
+     "b2_k",
+     "rt_j",
+     "v_res"
+    ],
+    [
+     "b2_k",
+     "b3_k",
+     "rt_j",
+     "v_res"
+    ]
+   ],
+   "open": [
+    [
+     "TR",
+     "b1_k",
+     "b2_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "v_ops",
+     "v_res"
+    ],
+    [
+     "TR",
+     "b2_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "v_ops",
+     "v_res"
+    ]
+   ]
+  },
+  "asm_ts": {
+   "k": 1,
+   "passed": [
+    []
+   ],
+   "failed": [],
+   "open": []
+  },
+  "target": {
+   "k": 1,
+   "passed": [
+    [
+     "TS",
+     "asm"
+    ],
+    [
+     "TS",
+     "b1_k",
+     "b2_k",
+     "b3_k",
+     "rt_j",
+     "v_res"
+    ],
+    [
+     "TS",
+     "b1_k",
+     "b3_k",
+     "rt_j",
+     "v_ops",
+     "v_res"
+    ],
+    [
+     "TS",
+     "b2_k",
+     "b3_k",
+     "h_all",
+     "rt_j",
+     "v_ops",
+     "v_res"
+    ],
+    [
+     "TS",
+     "b2_k",
+     "b3_k",
+     "k_busy",
+     "rt_j",
+     "v_ops",
+     "v_res"
+    ]
+   ],
+   "failed": [
+    [
+     "TR",
+     "TS",
+     "asm_ts",
+     "b1_k",
+     "b2_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_ops"
+    ],
+    [
+     "TR",
+     "TS",
+     "asm_ts",
+     "b1_k",
+     "b2_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_ops",
+     "v_res"
+    ],
+    [
+     "TR",
+     "TS",
+     "asm_ts",
+     "b1_k",
+     "b2_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_res"
+    ],
+    [
+     "TR",
+     "TS",
+     "asm_ts",
+     "b1_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_res"
+    ],
+    [
+     "TR",
+     "TS",
+     "asm_ts",
+     "b2_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_res"
+    ],
+    [
+     "TR",
+     "asm",
+     "asm_ts",
+     "b1_k",
+     "b2_k",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_ops",
+     "v_res"
+    ]
+   ],
+   "open": [
+    [
+     "TR",
+     "TS",
+     "asm_ts",
+     "b1_k",
+     "b2_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_ops",
+     "v_res"
+    ],
+    [
+     "TR",
+     "TS",
+     "asm_ts",
+     "b2_k",
+     "b3_k",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_ops",
+     "v_res"
+    ],
+    [
+     "TR",
+     "TS",
+     "asm_ts",
+     "b3_k",
+     "h_all",
+     "k_busy",
+     "k_exec",
+     "k_first",
+     "k_stab",
+     "o_ahbl",
+     "o_albh",
+     "r_ahbl",
+     "r_albh",
+     "rt_j",
+     "t_ahbl",
+     "t_albh",
+     "tr_c_k",
+     "tr_s_k",
+     "ts_c_k",
+     "ts_d_k",
+     "ts_s_k",
+     "v_ops",
+     "v_res"
+    ]
+   ]
+  }
+ }
+}

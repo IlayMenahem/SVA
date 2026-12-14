@@ -42,7 +42,9 @@ STANDALONE_HEAD = (
 )
 COVERAGE_KEYS = ("measured", "reasoned", "unresolved", "missing")
 MINIMIZED_DIR = "minimized"
-MINIMIZED_SCOPES = ("rewire", "declared")
+TIMED_SCOPE = "timed"
+TIMED_DIR = "induction"
+MINIMIZED_SCOPES = ("rewire", "declared", TIMED_DIR)
 MINIMIZED_STATUS = "minimized"
 MINIMAL_KEYS = (
     "scope",
@@ -55,6 +57,17 @@ MINIMAL_KEYS = (
     "unsupported",
     "all_supports",
     "incomplete",
+)
+TIMED_KEYS = (
+    "scope",
+    "status",
+    "lemmas_before",
+    "lemmas_after",
+    "edges_before",
+    "edges_after",
+    "removed",
+    "budget",
+    "depths",
 )
 ONE_INDUCTIVE = 1
 EXPLANATION_KEYS = ("asserts", "why")
@@ -369,7 +382,8 @@ def apply_reasoned(
 def read_minimized(data_dir: Path, instance_id: str) -> Json | None:
     """Return the ``minimize.py`` report of an instance, or None when there is none.
 
-    The rewire scope is preferred over the declared one.
+    The rewire scope is preferred over the declared one, and both over the timed one
+    (``minimize.py --scope timed``, every induction depth kept).
     """
     for scope in MINIMIZED_SCOPES:
         document = read_json(data_dir / MINIMIZED_DIR / scope / f"{instance_id}.json")
@@ -386,12 +400,15 @@ def minimal_dag(document: Json, node_ids: set[str]) -> Json:
     ``removed`` and ``supports`` (kept node id -> the lemmas it assumes); any
     other report gives ``unsupported``. A rewire report also carries
     ``all_supports`` (node id -> every minimal support) and ``incomplete`` (the
-    nodes whose search hit a timeout).
+    nodes whose search hit a timeout). A timed report carries ``budget`` (the
+    settings of its sweep) and ``depths`` (node id -> ``minimize.depth_finding``)
+    instead.
 
     Raises:
         ValueError: the minimal DAG uses a node outside ``node_ids``.
     """
-    minimal: Json = {key: document[key] for key in MINIMAL_KEYS if key in document}
+    keys = TIMED_KEYS if document["scope"] == TIMED_SCOPE else MINIMAL_KEYS
+    minimal: Json = {key: document[key] for key in keys if key in document}
     if document["status"] != MINIMIZED_STATUS:
         return minimal
     supports: dict[str, list[str]] = {
@@ -597,7 +614,7 @@ def build_instance(
     )
     minimized = read_minimized(data_dir, spec["id"]) if with_minimal else None
     minimal = minimal_dag(minimized, node_ids) if minimized else None
-    if minimal:
+    if minimal and minimal["scope"] != TIMED_SCOPE:
         apply_minimal(table, minimal.get("supports", {}), kmax)
 
     instance: Json = {
@@ -614,7 +631,7 @@ def build_instance(
         instance["env"] = spec["env"]
     if minimal:
         instance["minimal"] = minimal
-    if structure_only:
+    if structure_only and not (minimal and "depths" in minimal):
         instance["structure_only"] = True
     outline = spec.get("outline") or task_labels.get("outline")
     if outline:

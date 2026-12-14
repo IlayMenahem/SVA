@@ -438,7 +438,12 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   const LEGEND_UNKNOWN = { kind: 'unknown', text: '?' };
   const MINIMAL_TITLE = 'The fewest lemmas, then the fewest edges, with which the target and every kept lemma is 1-inductive under the lemmas it assumes.';
   const NO_MINIMAL_TITLE = 'This proof has no 1-inductive DAG.';
+  const MINIMAL_LABEL = 'Minimal 1-inductive';
   const STRUCTURE_ONLY_NOTE = 'Induction depth was not measured for this proof.';
+  const OPEN_TAG = 'open if off';
+  const DEPTH_LABEL = 'Minimal, depth kept';
+  const depthTitle = (budget) =>
+    `The fewest lemmas, then the fewest edges, with which the target and every kept lemma keeps its induction depth under the lemmas it assumes. A node that is not k-inductive for k ≤ ${budget.kmax} is proved by its engine within ${budget.limit_s} s.`;
   const REMOVED_TITLE = 'Removed: the minimal DAG does not need this lemma.';
   const ZOOM_MIN = 0.2;
   const ZOOM_MAX = 2;
@@ -611,7 +616,9 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     $('mode-full').setAttribute('aria-pressed', String(!minimalOn()));
     $('mode-minimal').setAttribute('aria-pressed', String(minimalOn()));
     $('mode-minimal').disabled = !available;
-    $('mode-minimal').title = available ? MINIMAL_TITLE : NO_MINIMAL_TITLE;
+    const depthKept = DagLogic.keepsDepth(instance);
+    $('mode-minimal').textContent = depthKept ? DEPTH_LABEL : MINIMAL_LABEL;
+    $('mode-minimal').title = !available ? NO_MINIMAL_TITLE : depthKept ? depthTitle(instance.minimal.budget) : MINIMAL_TITLE;
     const notes = [];
     if (task.instances.length === 1 && instance.label !== taskTitle(task)) notes.push(h('p', { class: 'muted mono', text: instance.label }));
     if (instance.outline) notes.push(h('ol', { class: 'outline', 'aria-label': 'Proof outline' }, ...instance.outline.map((step) => h('li', {}, ...outlineText(step)))));
@@ -623,7 +630,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     const instances = TASKS.flatMap((task) => task.instances);
     const cells = instances.flatMap((instance) => Object.values(instance.k).flatMap((byKey) => Object.values(byKey)));
     const samples = [...LEGEND_BASE];
-    if (cells.some((cell) => cell.k === null) || instances.some((instance) => instance.minimal && instance.minimal.all_supports)) samples.push(LEGEND_UNRESOLVED);
+    if (cells.some((cell) => cell.k === null) || instances.some((instance) => instance.minimal && (instance.minimal.all_supports || instance.minimal.depths))) samples.push(LEGEND_UNRESOLVED);
     if (instances.some((instance) => instance.coverage.missing > 0)) samples.push(LEGEND_UNKNOWN);
     const badge = (sample) =>
       h('span', { class: 'item' }, withoutScreenReaderText(kBadge({ kind: sample.kind, text: sample.text })), h('span', { text: KIND_SHORT[sample.kind] }));
@@ -634,6 +641,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       infinite,
       h('span', { class: 'item' }, h('span', { class: 'tag unused', text: 'unused' }), h('span', { text: 'every dependent is off' })),
       h('span', { class: 'item' }, h('span', { class: 'tag matters', text: 'k↑ if off' }), h('span', { text: 'switching it off raises a dependent’s k' })),
+      h('span', { class: 'item' }, h('span', { class: 'tag matters', text: OPEN_TAG }), h('span', { text: 'switching it off leaves a dependent’s check unfinished' })),
       ...(minimalOn() ? [h('span', { class: 'item' }, h('span', { class: 'tag removed', text: 'removed' }), h('span', { text: 'not in the minimal DAG; dotted edges are dropped too' }))] : []),
       ...conditional,
     );
@@ -899,9 +907,11 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     return kind === 'added' ? 'edge added' : 'edge';
   }
 
-  function raisesK(node, computed) {
-    if (node.id === view.instance.target || computed.off.has(node.id)) return false;
-    return DagLogic.whatIfToggled(view.logic, instanceUserOff(), node.id).some((item) => !item.after.off && item.change === 'up');
+  /** What switching an ON lemma off does to the nodes that stay on: `raises` a k, or leaves a check `open`. */
+  function effectIfOff(node, computed) {
+    if (node.id === view.instance.target || computed.off.has(node.id)) return { raises: false, open: false };
+    const changed = DagLogic.whatIfToggled(view.logic, instanceUserOff(), node.id).filter((item) => !item.after.off);
+    return { raises: changed.some((item) => item.change === 'up'), open: changed.some((item) => item.open) };
   }
 
   function renderCard(node, item, parts, was) {
@@ -925,7 +935,9 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     if (removed) children.push(h('span', { class: 'tag removed', text: 'removed' }));
     else if (item.unused) children.push(h('span', { class: 'tag unused', text: 'unused' }));
     else if (item.switchedOff) children.push(h('span', { class: 'tag', text: 'off' }));
-    if (raisesK(node, view.computed)) children.push(h('span', { class: 'tag matters', text: 'k↑ if off' }));
+    const effect = effectIfOff(node, view.computed);
+    if (effect.raises) children.push(h('span', { class: 'tag matters', text: 'k↑ if off' }));
+    if (effect.open) children.push(h('span', { class: 'tag matters', text: OPEN_TAG }));
     foot.replaceChildren(...children);
     if (was) {
       card.classList.remove('flash');
@@ -961,10 +973,14 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     if (entry.support) {
       const names = entry.support.length ? entry.support.join(', ') : 'no lemma';
       return entry.source === 'measured'
-        ? 'Confirmed by Jasper: the k = 1 check passed with exactly these assumptions, and they are a minimal support.'
-        : `Confirmed by Jasper indirectly: the k = 1 check passed assuming only ${names}, and adding assumptions cannot raise k.`;
+        ? `Confirmed by Jasper: the k = ${info.text} check passed with exactly these assumptions, and they are a minimal support.`
+        : `Confirmed by Jasper indirectly: the k = ${info.text} check passed assuming only ${names}, and adding assumptions cannot raise k.`;
     }
-    if (info.kind === 'unresolved') return `No k up to ${entry.kmax || view.instance.kmax} passed in the sweep, and no value by argument fills the gap.`;
+    if (info.kind === 'unresolved') {
+      const ownProof = entry.proved === undefined ? '' : ` Its own proof ${entry.proved ? 'ends' : 'does not end'} within ${view.instance.minimal.budget.limit_s} s under these assumptions.`;
+      return `No k up to ${entry.kmax || view.instance.kmax} passed in the sweep, and no value by argument fills the gap.${ownProof}`;
+    }
+    if (info.kind === 'unknown' && entry.open) return `Open: a k = ${entry.kmax} check that assumes at least these lemmas did not finish within ${view.instance.minimal.budget.limit_s} s.`;
     if (info.kind === 'unknown') return 'No k data exists for this assumption set yet.';
     if (info.kind === 'inf') {
       return entry.source === 'checked'
@@ -1024,6 +1040,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
             h('span', { class: 'arrow-sym', 'aria-hidden': 'true', text: '→' }),
             kBadge(entry.after.info),
             entry.change === 'up' ? h('span', { class: 'up', text: 'higher' }) : entry.change === 'down' ? h('span', { class: 'down', text: 'lower' }) : null,
+            entry.open ? h('span', { class: 'up', text: 'unfinished' }) : null,
           ),
         ),
       ),

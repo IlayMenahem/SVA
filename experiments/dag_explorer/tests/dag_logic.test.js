@@ -386,6 +386,84 @@ const minimalFifo = () => ({
   },
 });
 
+test('keepsDepth needs a minimized DAG of the timed scope', () => {
+  const timed = { ...minimalFifo(), minimal: { ...minimalFifo().minimal, scope: 'timed' } };
+  assert.equal(L.keepsDepth(timed), true);
+  assert.equal(L.keepsDepth(minimalFifo()), false);
+  assert.equal(L.keepsDepth(fifo()), false);
+  assert.equal(L.keepsDepth({ ...fifo(), minimal: { scope: 'timed', status: 'not_one_inductive' } }), false);
+});
+
+const depthFifo = () => ({
+  ...fifo(),
+  minimal: {
+    ...minimalFifo().minimal,
+    scope: 'timed',
+    budget: { kmax: 4, limit_s: 60 },
+    depths: {
+      target: { k: 1, passed: [['d_k', 's_ptr']], failed: [['s_ptr', 's_size']], open: [['d_k', 's_size']] },
+      d_k: { k: 2, passed: [['s_occ_dut', 's_ptr']], failed: [['s_bound', 's_occ_ref', 's_ptr']], open: [] },
+      s_size: { k: 4, passed: [], failed: [[]], open: [], proved: [[]] },
+      s_occ_dut: { k: 4, passed: [], failed: [['s_bound', 's_ptr']], open: [], proved: [['s_bound']] },
+    },
+  },
+});
+
+test('depthEntry gives the measured depth under a superset of a passed set', () => {
+  const exact = L.depthEntry(depthFifo(), 'd_k', ['s_occ_dut', 's_ptr']);
+  assert.deepEqual(exact, { k: 2, source: 'measured', kmax: 2, checks: [], support: ['s_occ_dut', 's_ptr'] });
+  const wider = L.depthEntry(depthFifo(), 'd_k', ['s_bound', 's_occ_dut', 's_ptr']);
+  assert.equal(wider.k, 2);
+  assert.equal(wider.source, 'implied');
+});
+
+test('depthEntry is above the depth under a subset of a failed set, and unknown otherwise', () => {
+  assert.deepEqual(L.depthEntry(depthFifo(), 'd_k', ['s_occ_ref']), { k: null, source: 'measured', kmax: 2, checks: [] });
+  assert.equal(L.depthEntry(depthFifo(), 'd_k', ['s_occ_dut']).source, 'unknown');
+  assert.deepEqual(L.depthEntry(depthFifo(), 's_size', []), { k: null, source: 'measured', kmax: 4, checks: [], proved: true });
+  assert.equal(L.depthEntry(depthFifo(), 's_ptr', []).source, 'unknown');
+});
+
+test('depthEntry marks a set whose check ended without a verdict as open', () => {
+  assert.deepEqual(L.depthEntry(depthFifo(), 'target', ['d_k', 's_size']), { source: 'unknown', k: undefined, open: true, kmax: 1 });
+  assert.deepEqual(L.depthEntry(depthFifo(), 'target', ['d_k']), { source: 'unknown', k: undefined, open: true, kmax: 1 });
+  assert.equal(L.depthEntry(depthFifo(), 'd_k', ['s_occ_dut']).open, undefined);
+});
+
+test('depthEntry says whether the own proof of a node above k still ends in time', () => {
+  assert.equal(L.depthEntry(depthFifo(), 's_occ_dut', ['s_bound', 's_ptr']).proved, true);
+  assert.equal(L.depthEntry(depthFifo(), 's_occ_dut', ['s_ptr']).proved, false);
+});
+
+test('whatIfToggled marks a dependent whose check a toggle leaves unfinished', () => {
+  const instance = depthFifo();
+  const without = (id, dependent) => L.whatIfToggled(instance, new Set(), id).find((entry) => entry.id === dependent);
+  const timedOut = without('s_ptr', 'target');
+  assert.equal(timedOut.after.info.kind, 'unknown');
+  assert.equal(timedOut.open, true);
+  assert.equal(timedOut.change, 'unknown');
+  const unproved = without('s_bound', 's_occ_dut');
+  assert.equal(unproved.change, 'same');
+  assert.equal(unproved.open, true);
+  const raised = L.whatIfToggled(instance, new Set(['s_ptr']), 'd_k').find((entry) => entry.id === 'target');
+  assert.equal(raised.open, false);
+});
+
+test('computeState shows measured depths as proved, in the minimal DAG and after a toggle', () => {
+  const asProved = L.computeState(depthFifo(), new Set());
+  assert.equal(asProved.nodes.get('target').info.text, '1');
+  assert.equal(asProved.nodes.get('target').entry.source, 'implied');
+  assert.equal(asProved.nodes.get('d_k').info.text, '2');
+  assert.equal(asProved.nodes.get('s_size').info.text, '> 4');
+  assert.equal(asProved.nodes.get('s_ptr').info.kind, 'unknown');
+  const minimal = L.computeState(L.minimalInstance(depthFifo()), new Set());
+  assert.equal(minimal.nodes.get('d_k').info.text, '2');
+  const toggled = L.computeState(depthFifo(), new Set(['d_k']));
+  assert.equal(toggled.nodes.get('target').info.text, '> 1');
+  const change = L.whatIfToggled(depthFifo(), new Set(), 'd_k').find((entry) => entry.id === 'target');
+  assert.equal(change.change, 'up');
+});
+
 test('hasMinimal needs a minimized DAG', () => {
   assert.equal(L.hasMinimal(minimalFifo()), true);
   assert.equal(L.hasMinimal(fifo()), false);

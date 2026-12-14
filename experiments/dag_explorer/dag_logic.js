@@ -9,7 +9,8 @@
  * A node is `{id, deps: [ids it assumes], ...}`. An instance is
  * `{target, nodes, k, kmax}` where `k` maps node id -> assumption-set key ->
  * `{k, source, ...}`. `userOff` is a Set of lemma ids the reader switched off.
- * An instance may carry `minimal`, its smallest 1-inductive DAG:
+ * An instance may carry `minimal`, its smallest 1-inductive DAG (or, with scope
+ * `timed`, its smallest DAG in which every node keeps its induction depth):
  * `{status: 'minimized', supports: {node id: [lemma ids]}, removed, ...}`.
  */
 const DagLogic = (() => {
@@ -111,6 +112,43 @@ const DagLogic = (() => {
     return { k: null, source: 'measured', kmax: 1, checks: [] };
   }
 
+  /**
+   * Entry for (node, assumption set) from the depths an induction sweep measured
+   * (`instance.minimal.depths`, node id -> `{k, passed, failed, open}`): k when
+   * the set contains a `passed` set, above k when a `failed` set contains it,
+   * and unknown otherwise or when the node has no measured depth. An unknown
+   * entry is `open` when an `open` set contains the set: a check with at least
+   * these assumptions ended without a verdict. An entry above k of a node with
+   * `proved` sets says in `proved` whether the set contains one, that is,
+   * whether the node's own proof still ends in time.
+   */
+  function depthEntry(instance, nodeId, assumed) {
+    const unknown = { source: 'unknown', k: undefined };
+    const found = instance.minimal.depths[nodeId];
+    if (!found) return unknown;
+    const on = new Set(assumed);
+    const supported = (sets) => sets.find((support) => support.every((id) => on.has(id)));
+    const within = (sets) => sets.some((set) => assumed.every((id) => set.includes(id)));
+    const hit = supported(found.passed);
+    if (hit) return { k: found.k, source: hit.length === assumed.length ? 'measured' : 'implied', kmax: found.k, checks: [], support: hit };
+    if (within(found.failed)) {
+      const above = { k: null, source: 'measured', kmax: found.k, checks: [] };
+      return found.proved ? { ...above, proved: Boolean(supported(found.proved)) } : above;
+    }
+    return within(found.open) ? { ...unknown, open: true, kmax: found.k } : unknown;
+  }
+
+  /**
+   * True when a toggle leaves a node's check unfinished: its k was known and
+   * no longer is, or its own proof ended in time and no longer does.
+   * @param {object} before the node's state before the toggle (see `computeState`)
+   * @param {object} after its state after the toggle
+   */
+  function leftOpen(before, after) {
+    if (before.info.rank !== null && after.info.rank === null) return true;
+    return before.entry.proved === true && after.entry.proved === false;
+  }
+
   /** Split a short human form such as `3*2^128 - 98` into text and superscript parts. */
   function displayParts(text) {
     const parts = [];
@@ -185,12 +223,13 @@ const DagLogic = (() => {
    */
   function computeState(instance, userOff) {
     const { off, unused, switchedOff } = computeOff(instance.nodes, instance.target, userOff);
+    const derivedEntry = keepsDepth(instance) ? depthEntry : supportEntry;
     const nodes = new Map();
     for (const node of instance.nodes) {
       const assumed = assumptionSet(node, off);
       const key = subsetKey(assumed);
       const found = lookupK(instance.k, node.id, key);
-      const entry = found.source === 'unknown' ? supportEntry(instance, node.id, assumed) : found;
+      const entry = found.source === 'unknown' ? derivedEntry(instance, node.id, assumed) : found;
       nodes.set(node.id, {
         id: node.id,
         off: off.has(node.id),
@@ -231,6 +270,16 @@ const DagLogic = (() => {
   /** True when the instance carries a minimal 1-inductive DAG (`instance.minimal.supports`). */
   function hasMinimal(instance) {
     return Boolean(instance.minimal && instance.minimal.status === 'minimized');
+  }
+
+  /**
+   * True when the instance's minimal DAG keeps every node's induction depth
+   * (`minimize.py --scope timed`): it then carries `budget`, the settings of
+   * its sweep, and `depths`, what the sweep measured about each node's
+   * induction depth (see `depthEntry`).
+   */
+  function keepsDepth(instance) {
+    return hasMinimal(instance) && instance.minimal.scope === 'timed';
   }
 
   /** Lemmas a node assumes in the minimal DAG; none for a lemma the minimal DAG removes. */
@@ -287,8 +336,8 @@ const DagLogic = (() => {
 
   /**
    * Nodes whose assumption set would change if `nodeId` were flipped.
-   * @returns {Array<{id: string, before: object, after: object, change: string}>}
-   *   `change` is up, down, same or unknown (compared by rank).
+   * @returns {Array<{id: string, before: object, after: object, change: string, open: boolean}>}
+   *   `change` is up, down, same or unknown (compared by rank); `open` is `leftOpen`.
    */
   function whatIfToggled(instance, userOff, nodeId) {
     const before = computeState(instance, userOff);
@@ -297,7 +346,7 @@ const DagLogic = (() => {
     for (const [id, item] of before.nodes) {
       const next = after.nodes.get(id);
       if (item.key === next.key) continue;
-      result.push({ id, before: item, after: next, change: compareRank(item.info.rank, next.info.rank) });
+      result.push({ id, before: item, after: next, change: compareRank(item.info.rank, next.info.rank), open: leftOpen(item, next) });
     }
     return result;
   }
@@ -833,6 +882,9 @@ const DagLogic = (() => {
     computeState,
     impliedFrom,
     hasMinimal,
+    keepsDepth,
+    depthEntry,
+    leftOpen,
     minimalSupport,
     minimalInstance,
     minimalEdge,
