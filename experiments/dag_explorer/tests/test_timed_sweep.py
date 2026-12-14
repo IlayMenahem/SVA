@@ -3,6 +3,7 @@
 import sys
 import unittest
 from pathlib import Path
+from typing import Any, ClassVar
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PACKAGE_ROOT))
@@ -34,6 +35,28 @@ class DeclaredParents(unittest.TestCase):
 
 
 class PlanSessions(unittest.TestCase):
+    def test_ledger_target_is_matched_by_name_or_by_its_last_part(self) -> None:
+        targets = ["top.chk._assert_1", "top.chk._assert_16"]
+        self.assertEqual(
+            ts.certificate_target(targets, "top.chk._assert_16"), "top.chk._assert_16"
+        )
+        self.assertEqual(
+            ts.certificate_target(targets, "assert_1"), "top.chk._assert_1"
+        )
+        self.assertEqual(
+            ts.certificate_target(["top.chk._assert_3"], "target"), "top.chk._assert_3"
+        )
+
+    def test_ledger_target_that_fits_no_single_target_is_refused(self) -> None:
+        with self.assertRaises(ValueError):
+            ts.certificate_target(["top.chk._assert_1", "top.chk._assert_2"], "target")
+        with self.assertRaises(ValueError):
+            ts.certificate_target(["a.chk._assert_1", "b.chk._assert_1"], "assert_1")
+
+    def test_only_the_nodes_under_the_target_are_swept(self) -> None:
+        parents = {"target": {"a"}, "a": set(), "b": set(), "top.other": {"b"}}
+        self.assertEqual(ts.proof_of_target(parents), {"target": {"a"}, "a": set()})
+
     def test_nodes_without_parents_share_a_session_and_hosts_take_turns(self) -> None:
         parents = {"s_k": set(), "a": set(), "c_k": {"s_k"}, "target": {"c_k"}}
         self.assertEqual(
@@ -85,6 +108,24 @@ class SessionScript(unittest.TestCase):
         ):
             self.assertIn(f" {assignment} ", script)
 
+    def test_bounded_session_takes_a_slot_that_jasper_does_not_inherit(self) -> None:
+        self.assertNotIn("flock", self.script())
+        bounded = ts.session_script(
+            "/tmp/b",
+            ts.Session("c_k", "h1", ("c_k",)),
+            "rvf/setup.tcl",
+            [],
+            GROUPS,
+            TARGET,
+            ts.Budget(scope="declared", max_checks=7, slots=3),
+        )
+        waiting, running = bounded.split("env -i")
+        self.assertIn("for slot in $(seq 3)", waiting)
+        self.assertIn("flock -n 9 && break 2", waiting)
+        self.assertIn(ts.SLOTS_DIR, waiting)
+        self.assertIn("9>&-", running)
+        self.assertTrue(running.endswith("echo $? > exit_code)"))
+
     def test_group_patterns_are_quoted_for_the_shell(self) -> None:
         self.assertIn(r"TIMED_GROUPS='s_k=^s\d$ c_k=^c\d$'", self.script())
 
@@ -110,6 +151,50 @@ class Merge(unittest.TestCase):
                 "proofs": [{"id": "a"}, {"id": "c1"}, {"id": "c2"}],
             },
         )
+
+
+class Retried(unittest.TestCase):
+    SWEPT: ClassVar[dict[str, Any]] = {
+        "kmax": 4,
+        "limit_s": 60,
+        "scope": "ancestors",
+        "results": [
+            {"node": "a", "members": [{"id": "a"}], "settled": True},
+            {"node": "c_k", "members": [{"id": "c1"}], "settled": False},
+        ],
+        "proofs": [{"id": "a", "k": 1}, {"id": "c1", "k": None}],
+    }
+    AGAIN: ClassVar[dict[str, Any]] = {
+        "kmax": 4,
+        "limit_s": 300,
+        "scope": "ancestors",
+        "results": [
+            {"node": "c_k", "members": [{"id": "c1"}, {"id": "c2"}], "settled": True}
+        ],
+        "proofs": [{"id": "c1", "k": None}, {"id": "c2", "k": None}],
+    }
+
+    def test_retried_node_replaces_the_first_result_and_carries_its_limit(self) -> None:
+        merged = ts.with_retried(self.SWEPT, self.AGAIN)
+        self.assertEqual(
+            merged["results"],
+            [
+                self.SWEPT["results"][0],
+                {**self.AGAIN["results"][0], "limit_s": 300},
+            ],
+        )
+        self.assertEqual((merged["limit_s"], merged["kmax"]), (60, 4))
+
+    def test_proofs_of_a_retried_node_are_replaced(self) -> None:
+        merged = ts.with_retried(self.SWEPT, self.AGAIN)
+        self.assertEqual(merged["proofs"], [{"id": "a", "k": 1}, *self.AGAIN["proofs"]])
+
+    def test_retrying_twice_keeps_one_result_per_node(self) -> None:
+        once = ts.with_retried(self.SWEPT, self.AGAIN)
+        twice = ts.with_retried(once, {**self.AGAIN, "limit_s": 600})
+        self.assertEqual([r["node"] for r in twice["results"]], ["a", "c_k"])
+        self.assertEqual(twice["results"][1]["limit_s"], 600)
+        self.assertEqual(len(twice["proofs"]), 3)
 
 
 if __name__ == "__main__":

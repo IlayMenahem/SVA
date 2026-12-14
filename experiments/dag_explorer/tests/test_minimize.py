@@ -299,6 +299,15 @@ class Supports(unittest.TestCase):
         self.assertEqual(case.supports["t"], (frozenset({"a"}),))
         self.assertEqual(mz.incomplete_nodes(nodes, results), ["a"])
 
+    def test_own_limits_names_the_drawn_nodes_swept_with_another_limit(self) -> None:
+        nodes: list[dict[str, Any]] = [{"id": "a", "deps": []}, {"id": "b", "deps": []}]
+        results: list[dict[str, Any]] = [
+            {"node": "a"},
+            {"node": "b", "limit_s": 300},
+            {"node": "not_drawn", "limit_s": 300},
+        ]
+        self.assertEqual(mz.own_limits(nodes, results), {"b": 300})
+
     def test_problem_from_timed_takes_a_family_as_one_node(self) -> None:
         nodes: list[dict[str, Any]] = [
             {"id": "t", "deps": ["d_k"]},
@@ -337,6 +346,37 @@ class Supports(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             mz.proof_times(result, {"a"})
+        self.assertTrue(mz.measured_under(result, {"b"}))
+        self.assertFalse(mz.measured_under(result, {"a"}))
+        self.assertFalse(mz.measured_under(result, set()))
+
+    def test_with_needs_adds_the_needed_lemmas_to_every_support_of_the_node(
+        self,
+    ) -> None:
+        case = problem({"t": sets("a", "b"), "a": sets(""), "b": sets("")})
+        needed = mz.with_needs(case, {"t": ["b"]})
+        self.assertEqual(needed.supports["t"], sets("b"))
+        self.assertEqual(needed.supports["a"], sets(""))
+        self.assertEqual(mz.with_needs(case, {}), case)
+        result = mz.minimize(needed)
+        assert result is not None
+        self.assertEqual(result.edges["t"], frozenset("b"))
+
+    def test_beyond_depth_names_the_needed_lemmas_no_kept_support_holds(self) -> None:
+        case = problem(
+            {"t": sets("a", "b"), "a": sets(""), "b": sets(""), "c": sets("")}
+        )
+        edges = {"t": frozenset("ac"), "a": frozenset(), "c": frozenset()}
+        self.assertEqual(mz.beyond_depth(case, edges, {"t": ["a", "c"]}), {"t": ["c"]})
+        self.assertEqual(mz.beyond_depth(case, edges, {"t": ["a"]}), {})
+        self.assertEqual(mz.beyond_depth(case, edges, {"b": ["c"]}), {})
+
+    def test_with_needs_rejects_a_node_or_a_lemma_outside_the_dag(self) -> None:
+        case = problem({"t": sets("a"), "a": sets("")})
+        with self.assertRaises(ValueError):
+            mz.with_needs(case, {"t": ["z"]})
+        with self.assertRaises(ValueError):
+            mz.with_needs(case, {"z": ["a"]})
 
 
 class Report(unittest.TestCase):
@@ -408,6 +448,36 @@ class Report(unittest.TestCase):
         )
         self.assertIsNone(mz.depth_finding(result, steps, 4, frozenset("a")))
         self.assertIsNone(mz.depth_finding(result, [own_proof], 3, frozenset("a")))
+
+    def test_depth_finding_of_an_unsettled_node_names_no_proved_set(self) -> None:
+        result = {
+            "node": "n",
+            "declared": ["a"],
+            "members": [{"id": "n", "k": None}],
+            "supports": [["a"]],
+            "checks": [],
+            "settled": False,
+        }
+        steps = [{"id": "n", "status": "cex", "k": k} for k in (1, 2)]
+        self.assertEqual(
+            mz.depth_finding(result, steps, 2, frozenset("a")),
+            {"k": 2, "passed": [], "failed": [["a"]], "open": [], "proved": []},
+        )
+
+    def test_target_node_of_a_sweep_gets_the_id_of_the_ledger(self) -> None:
+        measured = {
+            "kmax": 4,
+            "results": [{"node": "target", "supports": [["a"]]}, {"node": "a"}],
+        }
+        renamed = mz.with_target(measured, "top.t")
+        self.assertEqual([r["node"] for r in renamed["results"]], ["top.t", "a"])
+        self.assertEqual(renamed["kmax"], 4)
+        self.assertEqual(mz.with_target(measured, "target"), measured)
+
+    def test_node_is_settled_unless_the_sweep_says_otherwise(self) -> None:
+        self.assertTrue(mz.is_settled({"node": "n"}))
+        self.assertTrue(mz.is_settled({"node": "n", "settled": True}))
+        self.assertFalse(mz.is_settled({"node": "n", "settled": False}))
 
     def test_depth_findings_leave_out_nodes_without_one(self) -> None:
         measured = {

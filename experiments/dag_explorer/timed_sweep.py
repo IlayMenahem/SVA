@@ -5,8 +5,9 @@ induction depth under its declared parents (at most ``--kmax``). A node without 
 is checked by its own proof. Every check may take ``--limit-s`` seconds.
 
 The benchmark tree, the certificate and the Tcl files are shipped to ``/tmp`` on every host.
-Each node with declared parents gets a detached Jasper session of its own, the other nodes
-share one, and the sessions are spread over the hosts. The result files are merged into
+The nodes are those the proof of the instance's target rests on. Each node with declared
+parents gets a detached Jasper session of its own, the other nodes share one, and the sessions
+are spread over the hosts. The result files are merged into
 ``<run>/dag-explorer-data/<out-name>/<instance>.json``, which ``minimize.py --scope timed``
 reads.
 
@@ -16,7 +17,15 @@ reads.
         --hosts vlsi-71,vlsi-72,vlsi-77
 
 The sessions outlive the command: run it again with the same arguments to wait for them and
-fetch the results. ``--restart`` discards an earlier run of the same name.
+fetch the results. ``--restart`` discards an earlier run of the same name. With ``--slots N``
+at most N sessions run at once on a host, over all the sweeps started with it, and the others
+wait for their turn. ``--detach`` starts the sessions and returns without waiting for them.
+
+A node whose check does not end in time even under its declared parents is not searched. To
+search it with a longer limit, sweep it alone under another name and let its result replace
+the first one, which then carries its own limit:
+
+    ... --nodes qb_7_0 --limit-s 300 --out-name induction-l300 --retry-of induction
 """
 
 from __future__ import annotations
@@ -57,6 +66,9 @@ DEFAULT_MAX_CHECKS = 150
 DEFAULT_KMAX = 4
 DEFAULT_LIMIT_S = 60
 POLL_S = 30
+SLOTS_DIR = f"{REMOTE_TMP}/slots"
+SLOT_POLL_S = 10
+UNBOUNDED = 0
 PROOF_ENTRIES = ("lemma", "target")
 
 
@@ -69,12 +81,14 @@ class Budget:
         max_checks: Checks after which the search of a node stops.
         kmax: Largest induction depth tried.
         limit_s: Seconds one proof of a check may take.
+        slots: Sessions that may run at once on a host; ``UNBOUNDED`` for no bound.
     """
 
     scope: str
     max_checks: int
     kmax: int = DEFAULT_KMAX
     limit_s: int = DEFAULT_LIMIT_S
+    slots: int = UNBOUNDED
 
 
 @dataclass(frozen=True)
@@ -134,6 +148,53 @@ def declared_parents(
     return parents
 
 
+def certificate_target(targets: Sequence[str], wanted: str) -> str:
+    """The certificate target that an instance's ledger names as its target.
+
+    Args:
+        targets: Names of the certificate's targets that have parents.
+        wanted: The ledger's target id: a target's name, the last part of one (after the
+            last dot, with or without its leading underscores) or any other id when the
+            certificate has one such target.
+
+    Raises:
+        ValueError: No target, or more than one, fits.
+
+    Example: ``["top.chk._assert_1", "top.chk._assert_16"]`` and ``assert_1`` give
+    ``top.chk._assert_1``; ``["top.chk._assert_3"]`` and ``target`` give that target.
+    """
+
+    def last_part(name: str) -> str:
+        return name.rsplit(".", 1)[-1].lstrip("_")
+
+    fitting = [name for name in targets if name == wanted] or [
+        name for name in targets if last_part(name) == last_part(wanted)
+    ]
+    if len(fitting) == 1:
+        return fitting[0]
+    if not fitting and len(targets) == 1:
+        return targets[0]
+
+    raise ValueError(f"target {wanted!r} fits {len(fitting)} of the targets {targets}")
+
+
+def proof_of_target(parents: Mapping[str, set[str]]) -> dict[str, set[str]]:
+    """The nodes the proof of the node ``target`` rests on, with their parents.
+
+    Example: ``{"target": {"a"}, "a": set(), "b": set(), "other": {"b"}}`` gives
+    ``{"target": {"a"}, "a": set()}``.
+    """
+    reached: dict[str, set[str]] = {}
+    pending = [TARGET_NODE]
+    while pending:
+        node = pending.pop()
+        if node not in reached:
+            reached[node] = parents[node]
+            pending.extend(sorted(parents[node]))
+
+    return {node: reached[node] for node in parents if node in reached}
+
+
 def plan_sessions(
     parents: Mapping[str, set[str]], hosts: Sequence[str]
 ) -> list[Session]:
@@ -153,6 +214,22 @@ def plan_sessions(
     ]
 
 
+def wait_for_slot(slots: int) -> str:
+    """Shell commands that block until one of a host's ``slots`` slots is free and take it.
+
+    A slot is a lock file under ``SLOTS_DIR``, held through file descriptor 9 until the
+    shell that ran the commands exits. Empty when ``slots`` is ``UNBOUNDED``.
+    """
+    if slots == UNBOUNDED:
+        return ""
+
+    return (
+        f"mkdir -p {SLOTS_DIR}; while :; do for slot in $(seq {slots}); do "
+        f"exec 9> {SLOTS_DIR}/$slot; flock -n 9 && break 2; done; "
+        f"sleep {SLOT_POLL_S}; done; "
+    )
+
+
 def session_script(
     base: str,
     session: Session,
@@ -166,7 +243,8 @@ def session_script(
 
     The layout under ``base`` is the one of ``harness/proof-check/remote_check.sh``: the
     tree at the top, the certificate in ``cert/1``, the session two levels down, so the
-    setup's relative settings keep their meaning.
+    setup's relative settings keep their meaning. The session first waits for a slot of its
+    host (``wait_for_slot``), which Jasper does not inherit.
     """
     directory = f"{base}/run/{session.name}"
     environment = {
@@ -191,10 +269,10 @@ def session_script(
     )
 
     return (
-        f"mkdir -p {directory} && cd {directory} && "
-        f'(env -i HOME="$PWD" PATH=/usr/bin:/bin CDS_LIC_FILE="$CDS_LIC_FILE" {assignments} '
-        f"{JG} -batch -proj jgproj -tcl {base}/timed/timed.tcl < /dev/null > jg.log 2>&1; "
-        f"echo $? > {EXIT_CODE})"
+        f"mkdir -p {directory} && cd {directory} && ({wait_for_slot(budget.slots)}"
+        f'env -i HOME="$PWD" PATH=/usr/bin:/bin CDS_LIC_FILE="$CDS_LIC_FILE" {assignments} '
+        f"{JG} -batch -proj jgproj -tcl {base}/timed/timed.tcl "
+        f"< /dev/null > jg.log 2>&1 9>&-; echo $? > {EXIT_CODE})"
     )
 
 
@@ -300,6 +378,41 @@ def merge(documents: Sequence[Json], budget: Budget) -> Json:
     }
 
 
+def with_retried(swept: Json, retried: Json) -> Json:
+    """A results document with the nodes of ``retried`` taken from there.
+
+    Args:
+        swept: A results document.
+        retried: A results document of some of its nodes, swept with another time limit.
+
+    Returns:
+        ``swept`` with the result of every node of ``retried`` replaced by the one there,
+        which gets the time limit of ``retried`` as ``limit_s``. The proofs of the members
+        of a replaced node are replaced by those of ``retried``.
+
+    Example: with ``swept`` holding the nodes ``a`` and ``b`` and ``retried`` holding ``b``
+    at ``limit_s`` 300, the result has ``a`` as in ``swept`` and ``b`` as in ``retried``
+    with ``"limit_s": 300``.
+    """
+    taken = {result["node"] for result in retried["results"]}
+    members = {
+        member["id"]
+        for document in (swept, retried)
+        for result in document["results"]
+        if result["node"] in taken
+        for member in result["members"]
+    }
+    kept_results = [r for r in swept["results"] if r["node"] not in taken]
+    kept_proofs = [proof for proof in swept["proofs"] if proof["id"] not in members]
+    retaken = [{**r, "limit_s": retried["limit_s"]} for r in retried["results"]]
+
+    return {
+        **swept,
+        "results": [*kept_results, *retaken],
+        "proofs": [*kept_proofs, *retried["proofs"]],
+    }
+
+
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     """Parse the command line."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
@@ -318,12 +431,24 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--scope", choices=SCOPES, default=DEFAULT_SCOPE)
     parser.add_argument("--max-checks", type=int, default=DEFAULT_MAX_CHECKS)
     parser.add_argument(
+        "--slots",
+        type=int,
+        default=UNBOUNDED,
+        help="sessions that may run at once on a host (default: no bound)",
+    )
+    parser.add_argument(
         "--out-name",
         default=DEFAULT_OUT_NAME,
         help="directory under dag-explorer-data, and part of the run's name on the hosts",
     )
     parser.add_argument("--nodes", help="comma separated nodes (default all)")
+    parser.add_argument(
+        "--retry-of",
+        help="directory under dag-explorer-data whose document takes these nodes from "
+        "this run (with_retried); use it with --nodes, another --limit-s and --out-name",
+    )
     parser.add_argument("--restart", action="store_true")
+    parser.add_argument("--detach", action="store_true")
 
     return parser.parse_args(argv)
 
@@ -346,14 +471,21 @@ def main(argv: Sequence[str]) -> int:
         for words in map(tcl_words, certificate.splitlines())
         if words and words[0] == "target" and words[2]
     ]
-    if len(targets) != 1:
-        print(f"expected one target with parents, found {targets}", file=sys.stderr)
+    run_dir = build_site.resolve_run_dir(manifest["run_dir"], args.manifest)
+    ledger = build_site.read_json(run_dir / spec["ledger"])
+    if ledger is None:
+        print(f"ledger {run_dir / spec['ledger']} not found", file=sys.stderr)
         return 1
-    parents = declared_parents(certificate, groups, targets[0])
+    try:
+        target = certificate_target(targets, ledger["target"])
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
+    parents = proof_of_target(declared_parents(certificate, groups, target))
     if args.nodes:
         parents = {node: parents[node] for node in args.nodes.split(",")}
     hosts = args.hosts.split(",")
-    budget = Budget(args.scope, args.max_checks, args.kmax, args.limit_s)
+    budget = Budget(args.scope, args.max_checks, args.kmax, args.limit_s, args.slots)
     base = f"{REMOTE_TMP}/{args.instance}-{args.out_name}"
     sessions = plan_sessions(parents, hosts)
     for host in hosts:
@@ -368,7 +500,7 @@ def main(argv: Sequence[str]) -> int:
                         meta["setup"],
                         meta["settings"],
                         groups,
-                        targets[0],
+                        target,
                         budget,
                     )
                     for s in sessions
@@ -376,15 +508,26 @@ def main(argv: Sequence[str]) -> int:
                 ],
             )
             print(f"started {sum(s.host == host for s in sessions)} sessions on {host}")
+    if args.detach:
+        return 0
     while waiting := unfinished(base, sessions):
         print(f"waiting for {len(waiting)} of {len(sessions)} sessions", flush=True)
         time.sleep(POLL_S)
     document = merge([fetch(base, session) for session in sessions], budget)
-    run_dir = build_site.resolve_run_dir(manifest["run_dir"], args.manifest)
     out = run_dir / build_site.DATA_DIR_NAME / args.out_name / f"{args.instance}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {len(document['results'])} nodes to {out}")
+    if args.retry_of:
+        first = out.parent.parent / args.retry_of / out.name
+        swept = build_site.read_json(first)
+        if swept is None:
+            print(f"{first} not found", file=sys.stderr)
+            return 1
+        first.write_text(
+            json.dumps(with_retried(swept, document), indent=1) + "\n", encoding="utf-8"
+        )
+        print(f"replaced {len(document['results'])} nodes in {first}")
 
     return 0
 

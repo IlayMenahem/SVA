@@ -83,13 +83,52 @@ class MinimalCertificate(unittest.TestCase):
             ],
         )
 
-    def test_two_targets_with_parents_are_refused(self) -> None:
+    def test_two_targets_with_parents_need_the_target_to_be_named(self) -> None:
+        two = CERTIFICATE.replace("target top.t0 {}", "target top.t0 {unused}")
         with self.assertRaises(ValueError):
-            tc.minimal_certificate(
-                CERTIFICATE.replace("target top.t0 {}", "target top.t0 {a}"),
-                GROUPS,
-                {"target": []},
-            )
+            tc.minimal_certificate(two, GROUPS, {"target": []})
+        with self.assertRaises(ValueError):
+            tc.minimal_certificate(two, GROUPS, {"target": []}, target="top.t9")
+
+    def test_other_target_keeps_its_declared_parents_and_their_lemmas(self) -> None:
+        text = tc.minimal_certificate(
+            CERTIFICATE.replace("target top.t0 {}", "target top.t0 {unused}"),
+            GROUPS,
+            {"target": ["c_k"], "c_k": [], "a": []},
+            target="top.t1",
+        )
+        self.assertEqual(
+            text.splitlines(),
+            [
+                "aux {obs.sv}",
+                "lemma a {p |-> {q, r}} {} {stopat m.sig} {{Hp} 300}",
+                "lemma c1 {u} {} {} {{N} 300}",
+                "lemma c2 {v} {c1} {} {{N} 300}",
+                "lemma unused {w} {a} {} {{Hp} 300}",
+                "target top.t0 {unused} {} {{Hp N} 900}",
+                "target top.t1 {c2} {stopat m.sig} {{N} 600}",
+            ],
+        )
+
+    def test_lemma_shared_with_another_target_gets_its_minimal_support(self) -> None:
+        text = tc.minimal_certificate(
+            CERTIFICATE.replace("target top.t0 {}", "target top.t0 {c2}"),
+            GROUPS,
+            {"target": ["a"], "a": []},
+            target="top.t1",
+        )
+        self.assertEqual(
+            text.splitlines()[1:],
+            [
+                "lemma s0 {x == y} {} {} {{N} 3600}",
+                "lemma s1 {x == z} {} {} {{N} 3600}",
+                "lemma a {p |-> {q, r}} {} {stopat m.sig} {{Hp} 300}",
+                "lemma c1 {u} {s0} {} {{N} 300}",
+                "lemma c2 {v} {a c1 s1} {} {{N} 300}",
+                "target top.t0 {c2} {} {{Hp N} 900}",
+                "target top.t1 {a} {stopat m.sig} {{N} 600}",
+            ],
+        )
 
 
 if __name__ == "__main__":

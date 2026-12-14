@@ -32,7 +32,7 @@ import argparse
 import json
 import sys
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import combinations, product
 from math import prod
 from pathlib import Path
@@ -50,7 +50,10 @@ ONE_INDUCTIVE = build_site.ONE_INDUCTIVE
 SCOPES = ("declared", "rewire", "timed")
 MINSUP_DIR = "minsup"
 TIMED_DIR = "induction"
+TIMED_TARGET = "target"
 BUDGET_KEYS = ("kmax", "limit_s")
+OWN_LIMIT = "limit_s"
+NEEDS_KEY = "checker_needs"
 OUTPUT_DIR = build_site.MINIMIZED_DIR
 PASS = "pass"
 FAIL = "fail"
@@ -420,6 +423,113 @@ def problem_from_timed(
     )
 
 
+def with_needs(problem: Problem, needs: Mapping[str, Iterable[str]]) -> Problem:
+    """The problem in which a node's supports also hold the lemmas its engine needs.
+
+    A node can keep its induction depth without a lemma and still not be proven by any
+    engine of the checker without it. Adding the lemma to a support leaves it a support,
+    because more assumptions never raise the depth.
+
+    Args:
+        problem: A minimization problem.
+        needs: Node id -> the lemmas the checker's engines need to prove the node.
+
+    Returns:
+        ``problem`` with every support of a node of ``needs`` extended by its lemmas.
+
+    Raises:
+        ValueError: a node of ``needs`` has no supports in the problem, or a needed lemma
+            is not a lemma of the problem.
+
+    Example: the supports ``{a}`` and ``{b}`` of a node that needs ``b`` become ``{b}``
+    alone, since ``{a, b}`` holds it.
+    """
+    known = set(problem.lemmas)
+    unknown = sorted(
+        node
+        for node, lemmas in needs.items()
+        if node not in problem.supports or not set(lemmas) <= known
+    )
+    if unknown:
+        raise ValueError(f"needs name nodes or lemmas outside the DAG: {unknown}")
+    extended = {
+        node: minimal_sets(support | frozenset(needs[node]) for support in supports)
+        if node in needs
+        else supports
+        for node, supports in problem.supports.items()
+    }
+
+    return replace(problem, supports=extended)
+
+
+def beyond_depth(
+    problem: Problem,
+    edges: Mapping[str, Support],
+    needs: Mapping[str, Iterable[str]],
+) -> dict[str, list[str]]:
+    """The needed lemmas a node keeps only for the checker's engines.
+
+    Args:
+        problem: The problem before ``with_needs``.
+        edges: Kept node id -> its chosen support, from the problem after ``with_needs``.
+        needs: Node id -> the lemmas the checker's engines need to prove the node.
+
+    Returns:
+        Kept node id -> its needed lemmas outside the support of ``problem`` within its
+        chosen support that holds most of them; nodes with none are left out.
+
+    Example: a node with the supports ``{a}`` and ``{b}`` that needs ``a`` and ``c`` and
+    keeps ``{a, c}`` gives ``{node: ["c"]}``, since ``{a}`` keeps its depth.
+    """
+    extra = {
+        node: min(
+            (
+                frozenset(needs[node]) - support
+                for support in problem.supports[node]
+                if support <= edges[node]
+            ),
+            key=len,
+        )
+        for node in needs
+        if node in edges
+    }
+
+    return {node: sorted(lemmas) for node, lemmas in extra.items() if lemmas}
+
+
+def with_target(measured: Json, target: str) -> Json:
+    """A timed document whose target node, which ``timed.tcl`` calls ``target``, has the id
+    the ledger gives it.
+
+    Example: results for the nodes ``target`` and ``a`` and the id ``top.t`` give results
+    for ``top.t`` and ``a``.
+    """
+    return {
+        **measured,
+        "results": [
+            {**result, "node": target} if result["node"] == TIMED_TARGET else result
+            for result in measured["results"]
+        ],
+    }
+
+
+def is_settled(result: Json) -> bool:
+    """Whether a node passed its check under its declared parents, so that it was searched."""
+    settled: bool = result.get("settled", True)
+
+    return settled
+
+
+def measured_under(result: Json, support: Iterable[str]) -> bool:
+    """Whether a check of the node passed with exactly ``support``, so ``proof_times`` has a time."""
+    assumed = sorted(support)
+
+    return any(
+        check["status"] == PASS and sorted(check["assumed"]) == assumed
+        for check in result["checks"]
+    )
+
+
 def proof_times(result: Json, support: Iterable[str]) -> Json:
     """Proof times of a node of a timed document, summed over the members of a family.
 
@@ -497,8 +607,8 @@ def depth_finding(
         a counterexample as ``failed`` (none when its members differ in depth). A node
         whose step fails at every depth up to ``kmax`` has ``kmax`` as ``k``, its
         declared lemmas as the one ``failed`` set and also ``proved``, the minimal sets
-        under which its own proof ends in time. None when the sweep ran no induction
-        step that settles the node.
+        under which its own proof ends in time (none for a node that is not settled).
+        None when the sweep ran no induction step that settles the node.
 
     Example: a node of depth 2 with the minimal support ``{a}``, declared lemmas
     ``{a, b}``, a failed check assuming ``{b}`` and none without a verdict gives
@@ -542,7 +652,7 @@ def depth_finding(
         "passed": [],
         "failed": [sorted(declared)],
         "open": [],
-        "proved": listed(supports),
+        "proved": listed(supports) if is_settled(result) else [],
     }
 
 
@@ -588,6 +698,26 @@ def incomplete_nodes(nodes: Sequence[Json], results: Sequence[Json]) -> list[str
         for node in nodes
         if timed_out & set(node.get("members", [node["id"]]))
     ]
+
+
+def own_limits(nodes: Sequence[Json], results: Sequence[Json]) -> dict[str, int]:
+    """Node id -> the time limit of its checks, for the nodes swept again with another limit.
+
+    Args:
+        nodes: ``build_site.build_nodes`` output for the DAG to draw.
+        results: ``results`` of a timed document; a result that ``timed_sweep.with_retried``
+            took from another sweep has that sweep's limit as ``limit_s``.
+
+    Example: the results ``{"node": "a"}`` and ``{"node": "b", "limit_s": 300}`` of the
+    drawn nodes ``a`` and ``b`` give ``{"b": 300}``.
+    """
+    drawn = {node["id"] for node in nodes}
+
+    return {
+        result["node"]: result[OWN_LIMIT]
+        for result in results
+        if OWN_LIMIT in result and result["node"] in drawn
+    }
 
 
 def report(
@@ -719,13 +849,19 @@ def timed_documents(
     """Yield the timed-scope report of every manifest instance with a file in ``supports_dir``.
 
     Besides the usual fields a report has ``budget`` (the settings of the sweep), ``times``
-    (kept node id -> ``proof_times`` under its chosen support), ``incomplete`` (the nodes
-    whose search stopped at the check limit) and ``depths`` (node id -> ``depth_finding``,
-    for the nodes that have one).
+    (searched kept node id -> ``proof_times`` under its chosen support), ``incomplete``
+    (the nodes whose search stopped at the check limit), ``unsettled`` (the nodes whose
+    check does not end in time under their declared lemmas; they keep those lemmas),
+    ``needs`` (``beyond_depth`` of the instance's ``checker_needs`` in the manifest:
+    node id -> the lemmas its support holds only because the checker's engines do not
+    prove it without them),
+    ``limits`` (node id -> the time limit of its checks, for the nodes swept again with
+    another limit than the budget's) and ``depths`` (node id -> ``depth_finding``, for the
+    nodes that have one).
     """
     for spec in manifest["instances"]:
-        measured = build_site.read_json(supports_dir / f"{spec['id']}.json")
-        if measured is None:
+        swept = build_site.read_json(supports_dir / f"{spec['id']}.json")
+        if swept is None:
             print(
                 f"{spec['id']:<20} skipped: no file in {supports_dir}", file=sys.stderr
             )
@@ -733,13 +869,16 @@ def timed_documents(
         ledger = build_site.read_json(run_dir / spec["ledger"])
         if ledger is None:
             raise FileNotFoundError(f"ledger {run_dir / spec['ledger']} not found")
+        measured = with_target(swept, ledger["target"])
         nodes, _ = build_site.reachable_nodes(
             build_site.build_nodes(
                 ledger["obligations"], spec.get("groups", {}), {}, union_groups=True
             ),
             ledger["target"],
         )
-        problem = problem_from_timed(nodes, ledger["target"], measured["results"])
+        needs: dict[str, list[str]] = spec.get(NEEDS_KEY, {})
+        unneeded = problem_from_timed(nodes, ledger["target"], measured["results"])
+        problem = with_needs(unneeded, needs)
         minimized = minimize(problem)
         by_node = {result["node"]: result for result in measured["results"]}
         yield {
@@ -749,6 +888,7 @@ def timed_documents(
             "times": {
                 node: proof_times(by_node[node], support)
                 for node, support in (minimized.edges if minimized else {}).items()
+                if is_settled(by_node[node]) and measured_under(by_node[node], support)
             },
             "all_supports": {
                 node: sorted(sorted(support) for support in problem.supports[node])
@@ -757,6 +897,13 @@ def timed_documents(
             "incomplete": [
                 node["id"] for node in nodes if not by_node[node["id"]]["complete"]
             ],
+            "unsettled": [
+                node["id"] for node in nodes if not is_settled(by_node[node["id"]])
+            ],
+            "limits": own_limits(nodes, measured["results"]),
+            "needs": beyond_depth(unneeded, minimized.edges, needs)
+            if minimized
+            else {},
             "depths": depth_findings(measured, nodes),
         }
 

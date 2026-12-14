@@ -35,6 +35,9 @@
 # far and "complete": false. A proof over the time limit counts as failing and is reported as
 # unknown; a counterexample (possible under a cut) is reported as fail.
 #
+# A node whose check does not end within the time limit under its declared parents cannot be
+# searched: it is reported with "settled": false and its declared parents as its one support.
+#
 # Environment:
 #   CHECK_SETUP     benchmark setup script, as for harness/proof-check/check.tcl
 #   CHECK_CERT      certificate.tcl; observers are named relative to its directory
@@ -319,23 +322,29 @@ proc timed::find_depth {id lemmas} {
     return [list "" 0.0]
 }
 
-# Check every member of a node under its declared parents: record its induction depth and,
-# as its base time, the time of that step or else of its own proof.
+# Check the members of a node under its declared parents: record the induction depth of each
+# and, as its base time, the time of that step or else of its own proof. Returns 1 when every
+# member passes; 0 at the first one whose own proof does not end within the time limit, and
+# the members after it are then not measured.
 proc timed::measure_base {node} {
-    variable member
     variable members_of
     variable base
     variable depth
+    variable limit_margin_s
     foreach id [dict get $members_of $node] {
         set lemmas [timed::assumed_lemmas $id [timed::declared $node]]
         lassign [timed::find_depth $id $lemmas] k time
+        set status proven
         if {$k eq ""} {
-            lassign [timed::prove_member $id $lemmas [lindex [dict get $member $id] 4]] status time
-            if {$status ne "proven"} { error "timed: $id is $status under its declared parents" }
+            set limit [expr {[timed::budget $id] + $limit_margin_s}]
+            lassign [timed::prove_member $id $lemmas $limit] status time
         }
+        if {$status eq "cex"} { error "timed: $id has a counterexample under its declared parents" }
         dict set depth $id $k
         dict set base $id $time
+        if {$status ne "proven" || $time > [timed::budget $id]} { return 0 }
     }
+    return 1
 }
 
 # One check of a node under a set of toggles: {class time_s}, class pass, unknown or fail and
@@ -436,7 +445,8 @@ proc timed::supports {declared_mask max_checks} {
     return [list $supports 1]
 }
 
-# Find the minimal supports of one node and record them.
+# Find the minimal supports of one node and record them. A node that does not pass under its
+# declared parents keeps them, and only its members measured so far are recorded.
 proc timed::search {node} {
     variable members_of
     variable base
@@ -444,25 +454,32 @@ proc timed::search {node} {
     variable results
     set timed::node $node
     set declared [timed::declared $node]
-    timed::measure_base $node
-    lassign [timed::candidates $node $declared] candidates top_checks
-    set jgu::minsup::toggles $candidates
-    set jgu::minsup::passing {}
-    set jgu::minsup::failing {}
-    set jgu::minsup::checks {}
-    lassign [timed::supports [jgu::minsup::mask_of $declared] [jgu::env TIMED_MAX_CHECKS 150]] \
-        masks complete
-    set supports {}
-    foreach mask $masks { lappend supports [jgu::minsup::names $mask] }
+    set settled [timed::measure_base $node]
+    set candidates $declared
+    set supports [list $declared]
+    set checks {}
+    set complete 1
+    if {$settled} {
+        lassign [timed::candidates $node $declared] candidates top_checks
+        set jgu::minsup::toggles $candidates
+        set jgu::minsup::passing {}
+        set jgu::minsup::failing {}
+        set jgu::minsup::checks {}
+        lassign [timed::supports [jgu::minsup::mask_of $declared] [jgu::env TIMED_MAX_CHECKS 150]] \
+            masks complete
+        set supports {}
+        foreach mask $masks { lappend supports [jgu::minsup::names $mask] }
+        set checks [concat $top_checks $jgu::minsup::checks]
+    }
     set members {}
     foreach id [dict get $members_of $node] {
+        if {![dict exists $base $id]} { continue }
         lappend members [list $id [dict get $base $id] [timed::budget $id] [dict get $depth $id]]
     }
     lappend results [dict create node $node candidates $candidates declared $declared \
-        supports $supports checks [concat $top_checks $jgu::minsup::checks] members $members \
-        complete $complete]
-    puts "TIMED_NODE $node candidates=[llength $candidates] supports=[llength $supports]\
-        checks=[llength $jgu::minsup::checks]"
+        supports $supports checks $checks members $members complete $complete settled $settled]
+    puts "TIMED_NODE $node settled=$settled candidates=[llength $candidates]\
+        supports=[llength $supports] checks=[llength $checks]"
     timed::write_results
 }
 
@@ -482,7 +499,8 @@ proc timed::json_result {result} {
         \"declared\": [jgu::json_list [dict get $result declared]],\
         \"supports\": [jgu::minsup::json_lists [dict get $result supports]],\
         \"checks\": \[[join $checks {, }]\], \"members\": \[[join $members {, }]\],\
-        \"complete\": [expr {[dict get $result complete] ? "true" : "false"}]\}"
+        \"complete\": [expr {[dict get $result complete] ? "true" : "false"}],\
+        \"settled\": [expr {[dict get $result settled] ? "true" : "false"}]\}"
 }
 
 proc timed::json_proof {proof} {

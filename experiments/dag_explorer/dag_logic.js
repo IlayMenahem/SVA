@@ -282,6 +282,37 @@ const DagLogic = (() => {
     return hasMinimal(instance) && instance.minimal.scope === 'timed';
   }
 
+  /**
+   * True when the node's check does not end in time even under the lemmas of
+   * its original proof (`minimal.unsettled`), so its minimal DAG keeps them all.
+   */
+  function isUnsettled(instance, nodeId) {
+    return keepsDepth(instance) && (instance.minimal.unsettled || []).includes(nodeId);
+  }
+
+  /**
+   * The time limit in seconds of a node's checks in the depth-kept minimal DAG:
+   * its own (`minimal.limits`) when it was swept again with another limit, else
+   * the budget's.
+   */
+  function checkLimit(instance, nodeId) {
+    const { limits = {}, budget } = instance.minimal;
+    return limits[nodeId] === undefined ? budget.limit_s : limits[nodeId];
+  }
+
+  /** True when the node was swept with another time limit than the budget's. */
+  function hasOwnLimit(instance, nodeId) {
+    return keepsDepth(instance) && (instance.minimal.limits || {})[nodeId] !== undefined;
+  }
+
+  /**
+   * The lemmas the depth-kept minimal DAG keeps for a node only because the
+   * checker's engines do not prove the node without them (`minimal.needs`).
+   */
+  function engineNeeds(instance, nodeId) {
+    return keepsDepth(instance) ? (instance.minimal.needs || {})[nodeId] || [] : [];
+  }
+
   /** Lemmas a node assumes in the minimal DAG; none for a lemma the minimal DAG removes. */
   function minimalSupport(instance, nodeId) {
     return instance.minimal.supports[nodeId] || [];
@@ -883,6 +914,10 @@ const DagLogic = (() => {
     impliedFrom,
     hasMinimal,
     keepsDepth,
+    isUnsettled,
+    checkLimit,
+    hasOwnLimit,
+    engineNeeds,
     depthEntry,
     leftOpen,
     minimalSupport,

@@ -1303,7 +1303,6 @@
   "ibex_insn_mul": {
     "title": "insn_mul",
     "outline": [
-      "Plain Jasper stalls at the first result check: no engine can equate Ibex's three 17×17 multiply-accumulate steps with the checker's 32-bit product.",
       "The key idea is to rewrite each multiplier as a sum of partial-product rows, one bit of the first operand at a time, so the solver only ever has to match single adders.",
       "Before any cut, `ts_s_k`, `ts_d_k`, `ts_c_k` give `TS` (spec result = Ibex's recipe on row sums) and `tr_s_k`, `tr_c_k` give `TR` (core multiplier = a row sum).",
       "Both multipliers are then cut and constrained only by `TS` and `TR`; `rt_j` moves `TR` onto delay registers that record every multiply step.",

@@ -441,6 +441,14 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   const MINIMAL_LABEL = 'Minimal 1-inductive';
   const STRUCTURE_ONLY_NOTE = 'Induction depth was not measured for this proof.';
   const OPEN_TAG = 'open if off';
+  const KEPT_TAG = 'kept as proved';
+  const NEEDED_TAG = 'engine needs it';
+  const needsNote = (lemmas) =>
+    `It keeps its induction depth without ${lemmas.join(', ')}, but none of the Jasper engines tried proves it then for the checker, so the minimal DAG keeps ${lemmas.length > 1 ? 'them' : 'it'}.`;
+  const unsettledNote = (budget) =>
+    `Its check does not end within ${budget.limit_s} s even under the lemmas of its original proof, so the minimal DAG keeps all of them.`;
+  const ownLimitNote = (budget, limit) =>
+    `Its check does not end within ${budget.limit_s} s even under the lemmas of its original proof, so its lemmas were minimized with a limit of ${limit} s.`;
   const DEPTH_LABEL = 'Minimal, depth kept';
   const depthTitle = (budget) =>
     `The fewest lemmas, then the fewest edges, with which the target and every kept lemma keeps its induction depth under the lemmas it assumes. A node that is not k-inductive for k ≤ ${budget.kmax} is proved by its engine within ${budget.limit_s} s.`;
@@ -642,6 +650,12 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       h('span', { class: 'item' }, h('span', { class: 'tag unused', text: 'unused' }), h('span', { text: 'every dependent is off' })),
       h('span', { class: 'item' }, h('span', { class: 'tag matters', text: 'k↑ if off' }), h('span', { text: 'switching it off raises a dependent’s k' })),
       h('span', { class: 'item' }, h('span', { class: 'tag matters', text: OPEN_TAG }), h('span', { text: 'switching it off leaves a dependent’s check unfinished' })),
+      ...(minimalOn() && (view.instance.minimal.unsettled || []).length
+        ? [h('span', { class: 'item' }, h('span', { class: 'tag matters', text: KEPT_TAG }), h('span', { text: 'a dependent’s check does not finish even as proved, so its lemmas were not minimized' }))]
+        : []),
+      ...(minimalOn() && Object.keys(view.instance.minimal.needs || {}).length
+        ? [h('span', { class: 'item' }, h('span', { class: 'tag matters', text: NEEDED_TAG }), h('span', { text: 'a dependent keeps its k without it, but none of the Jasper engines tried proves the dependent then' }))]
+        : []),
       ...(minimalOn() ? [h('span', { class: 'item' }, h('span', { class: 'tag removed', text: 'removed' }), h('span', { text: 'not in the minimal DAG; dotted edges are dropped too' }))] : []),
       ...conditional,
     );
@@ -907,11 +921,18 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     return kind === 'added' ? 'edge added' : 'edge';
   }
 
-  /** What switching an ON lemma off does to the nodes that stay on: `raises` a k, or leaves a check `open`. */
+  /**
+   * What switching an ON lemma off does to the nodes that stay on: `raises` a k, or leaves a check `open`.
+   * `kept` says that the minimal DAG keeps the lemma for a dependent it could not minimize,
+   * `needed` that it keeps the lemma because the checker's engines need it for a dependent.
+   */
   function effectIfOff(node, computed) {
-    if (node.id === view.instance.target || computed.off.has(node.id)) return { raises: false, open: false };
+    if (node.id === view.instance.target || computed.off.has(node.id)) return { raises: false, open: false, kept: false, needed: false };
     const changed = DagLogic.whatIfToggled(view.logic, instanceUserOff(), node.id).filter((item) => !item.after.off);
-    return { raises: changed.some((item) => item.change === 'up'), open: changed.some((item) => item.open) };
+    const dependents = minimalOn() ? parentsOf(node.id).filter((parent) => !computed.off.has(parent.id)) : [];
+    const kept = dependents.some((parent) => DagLogic.isUnsettled(view.instance, parent.id));
+    const needed = dependents.some((parent) => DagLogic.engineNeeds(view.instance, parent.id).includes(node.id));
+    return { raises: changed.some((item) => item.change === 'up'), open: changed.some((item) => item.open), kept, needed };
   }
 
   function renderCard(node, item, parts, was) {
@@ -938,6 +959,8 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     const effect = effectIfOff(node, view.computed);
     if (effect.raises) children.push(h('span', { class: 'tag matters', text: 'k↑ if off' }));
     if (effect.open) children.push(h('span', { class: 'tag matters', text: OPEN_TAG }));
+    if (effect.kept) children.push(h('span', { class: 'tag matters', text: KEPT_TAG }));
+    if (effect.needed) children.push(h('span', { class: 'tag matters', text: NEEDED_TAG }));
     foot.replaceChildren(...children);
     if (was) {
       card.classList.remove('flash');
@@ -977,10 +1000,10 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
         : `Confirmed by Jasper indirectly: the k = ${info.text} check passed assuming only ${names}, and adding assumptions cannot raise k.`;
     }
     if (info.kind === 'unresolved') {
-      const ownProof = entry.proved === undefined ? '' : ` Its own proof ${entry.proved ? 'ends' : 'does not end'} within ${view.instance.minimal.budget.limit_s} s under these assumptions.`;
+      const ownProof = entry.proved === undefined ? '' : ` Its own proof ${entry.proved ? 'ends' : 'does not end'} within ${DagLogic.checkLimit(view.instance, node.id)} s under these assumptions.`;
       return `No k up to ${entry.kmax || view.instance.kmax} passed in the sweep, and no value by argument fills the gap.${ownProof}`;
     }
-    if (info.kind === 'unknown' && entry.open) return `Open: a k = ${entry.kmax} check that assumes at least these lemmas did not finish within ${view.instance.minimal.budget.limit_s} s.`;
+    if (info.kind === 'unknown' && entry.open) return `Open: a k = ${entry.kmax} check that assumes at least these lemmas did not finish within ${DagLogic.checkLimit(view.instance, node.id)} s.`;
     if (info.kind === 'unknown') return 'No k data exists for this assumption set yet.';
     if (info.kind === 'inf') {
       return entry.source === 'checked'
@@ -1077,6 +1100,9 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     }
     if (entry.critical) kBlock.push(h('p', { class: 'scope', text: `Largest k over the ${node.members.length} members, reached at ${entry.critical}.` }));
     if (entry.argument) kBlock.push(h('p', { class: 'argument', text: entry.argument }));
+    if (DagLogic.isUnsettled(instance, node.id)) kBlock.push(h('p', { class: 'scope', text: unsettledNote(instance.minimal.budget) }));
+    else if (DagLogic.hasOwnLimit(instance, node.id)) kBlock.push(h('p', { class: 'scope', text: ownLimitNote(instance.minimal.budget, DagLogic.checkLimit(instance, node.id)) }));
+    if (DagLogic.engineNeeds(instance, node.id).length) kBlock.push(h('p', { class: 'scope', text: needsNote(DagLogic.engineNeeds(instance, node.id)) }));
     if (item.off) kBlock.push(h('p', { class: 'scope', text: 'This node is off; the value shown is its k for the dependencies that are on.' }));
     parts.push(block('Induction depth', ...kBlock));
     if (entry.jasper_runs && entry.jasper_runs.length) {

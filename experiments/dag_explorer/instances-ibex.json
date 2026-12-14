@@ -954,6 +954,18 @@
         "rt_k": "^rt_\\d+$",
         "b_k": "^b_\\d+$"
       },
+      "checker_needs": {
+        "d_c_k": [
+          "rt_k"
+        ],
+        "d_cs": [
+          "rt_k"
+        ],
+        "v_full": [
+          "rt_f33",
+          "d_fin"
+        ]
+      },
       "structure_only": true
     },
     {
@@ -966,6 +978,18 @@
         "d_c_k": "^d_c\\d+$",
         "rt_k": "^rt_\\d+$",
         "b_k": "^b_\\d+$"
+      },
+      "checker_needs": {
+        "d_c_k": [
+          "rt_k"
+        ],
+        "d_cs": [
+          "rt_k"
+        ],
+        "v_full": [
+          "rt_f33",
+          "d_fin"
+        ]
       },
       "structure_only": true
     }

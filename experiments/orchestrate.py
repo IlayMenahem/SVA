@@ -41,7 +41,8 @@ are required):
         }
       },
       "check": {"tree": "lrgmin-hard",                  # refs/proof-check/<tree> (benchmark_tree.py)
-                "host": "vlsi-72"}                      # runs the checker; no agent may use it
+                "host": "vlsi-72",                      # runs the checker; no agent may use it
+                "batch": 4}                             # certificates checked at once; default 4
     }
 
 Isolation. An agent works in ~/sva-agent-work/<run>/tasks/<task>/, outside the repository. The
@@ -81,7 +82,7 @@ The agy backend has no sandbox: its agents run with all permissions.
 
 Errors: ValueError for a malformed run.json, RuntimeError when another orchestrator runs on
 the run, FileNotFoundError for a missing design file or a
-missing python3.12, and subprocess.CalledProcessError when git, the keychain lookup or the
+missing python3.12, and subprocess.CalledProcessError when git, the token lookup or the
 upload of the benchmark tree fails.
 """
 
@@ -89,6 +90,7 @@ import argparse
 import json
 import os
 import shutil
+import socket
 import signal
 import subprocess
 import sys
@@ -112,6 +114,9 @@ CHECK_REF_PREFIX: str = "refs/proof-check/"
 CERTIFICATE: str = "certificate.tcl"
 REMOTE_BENCHMARK: str = "benchmark"
 SESSION_STORE: Path = Path.home() / ".claude" / "projects"
+CREDENTIALS: Path = Path.home() / ".claude" / ".credentials.json"  # off macOS, which has a keychain
+SSH_PORT: int = 22
+HOST_PROBE_TIMEOUT_S: float = 5.0
 AGENT_TOOLS: tuple[str, ...] = (
     "Bash",
     "Read",
@@ -170,6 +175,7 @@ TASK_KEYS: frozenset[str] = frozenset(
     {"title", "variants", "files", "baselines", "host", "context", "benchmarks"}
 )
 CHECK_KEYS: frozenset[str] = frozenset({"tree", "host"})
+CHECK_OPTIONAL_KEYS: frozenset[str] = frozenset({"batch"})
 PROVENANCE_PATHS: tuple[str, ...] = (
     "experiments/orchestrate.py",
     "harness",
@@ -329,6 +335,7 @@ class Run:
     tasks: Mapping[str, Task]
     check_tree: str
     check_host: str
+    check_batch: int
 
     @property
     def work(self) -> Path:
@@ -452,9 +459,14 @@ def load_run(run_dir: Path) -> Run:
         for i, (name, spec) in enumerate(raw["tasks"].items())
     }
     check = raw.get("check", {})
-    if check and (check.keys() != CHECK_KEYS or check["host"] in hosts):
+    if check and (
+        check.keys() - CHECK_OPTIONAL_KEYS != CHECK_KEYS
+        or check["host"] in hosts
+        or check.get("batch", CHECK_BATCH_SIZE) < 1
+    ):
         raise ValueError(
-            f"run.json: check needs exactly {sorted(CHECK_KEYS)}, with a host no agent uses"
+            f"run.json: check needs {sorted(CHECK_KEYS)} (optional: a positive "
+            f"{sorted(CHECK_OPTIONAL_KEYS)}), with a host no agent uses"
         )
     if not harness:
         contexts = [raw.get("context", ""), *(t.context for t in tasks.values())]
@@ -481,6 +493,7 @@ def load_run(run_dir: Path) -> Run:
         tasks=tasks,
         check_tree=check.get("tree", ""),
         check_host=check.get("host", ""),
+        check_batch=check.get("batch", CHECK_BATCH_SIZE),
     )
 
 
@@ -635,14 +648,15 @@ def agent_settings(run: Run, name: str) -> dict[str, Any]:
     """The Claude Code settings that confine the agent of task name.
 
     Bash runs in the sandbox, which allows writes only in the agent's directory and denies
-    reads of the repository, of the other agents' directories and of the session store
-    (earlier transcripts and memories). The file tools get the same limits as permission
+    reads of the repository, of the other agents' directories, of the session store
+    (earlier transcripts and memories) and of the credentials file. The file tools get the same limits as permission
     rules. `jgu` is the one command that runs outside the sandbox, and only when it is the
     whole command.
     """
     hidden = [
         str(REPO),
         str(SESSION_STORE),
+        str(CREDENTIALS),
         *(str(agent(run, other).cwd) for other in run.tasks if other != name),
     ]
 
@@ -735,13 +749,19 @@ def provenance() -> str:
 
 
 def oauth_token() -> str:
-    """The Claude Code OAuth access token from the macOS keychain."""
-    raw = subprocess.run(
-        ["security", "find-generic-password", "-s", "Claude Code-credentials", "-w"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
+    """The Claude Code OAuth access token: from the keychain on macOS, else from CREDENTIALS.
+
+    Raises OSError, ValueError, KeyError or subprocess.CalledProcessError when it is missing.
+    """
+    if sys.platform != "darwin":
+        raw = CREDENTIALS.read_text()
+    else:
+        raw = subprocess.run(
+            ["security", "find-generic-password", "-s", "Claude Code-credentials", "-w"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
     return json.loads(raw)["claudeAiOauth"]["accessToken"]
 
 
@@ -1107,7 +1127,7 @@ def record_check(
 def advance_checks(run: Run, state: dict[str, Any], records: Records) -> bool:
     """Record the running batch of checks when it has ended and start the next one.
 
-    The check host runs one batch at a time, of at most CHECK_BATCH_SIZE certificates that
+    The check host runs one batch at a time, of at most run.check_batch certificates that
     are checked at once. A queued benchmark whose agent wrote no certificate gets the verdict
     NO_CERTIFICATE without a check. state["check"] holds the running batch as
     {"jobs": [[task, benchmark], ...], "pid"}.
@@ -1137,7 +1157,7 @@ def advance_checks(run: Run, state: dict[str, Any], records: Records) -> bool:
         state.setdefault("check_attempts", {})[f"{task}/{benchmark}"] = CHECK_ATTEMPTS
         record_check(run, state, records, (task, benchmark), NO_CERTIFICATE + "\n")
     if certified:
-        jobs = certified[:CHECK_BATCH_SIZE]
+        jobs = certified[: run.check_batch]
         state["check"] = {
             "jobs": jobs,
             "pid": start_checks(run, state["check_tree"], jobs),
@@ -1157,15 +1177,10 @@ def host_up(host: str) -> bool:
             for line in config.splitlines()
             if line.startswith("hostname ")
         )
-        probe = subprocess.run(
-            ["nc", "-z", "-G", "5", name, "22"],
-            check=False,
-            capture_output=True,
-            timeout=20,
-        )
+        socket.create_connection((name, SSH_PORT), timeout=HOST_PROBE_TIMEOUT_S).close()
     except (subprocess.SubprocessError, OSError, StopIteration):
         return False
-    return probe.returncode == 0
+    return True
 
 
 def host_down_note(host: str, since: float) -> str:

@@ -68,6 +68,9 @@ TIMED_KEYS = (
     "removed",
     "budget",
     "depths",
+    "unsettled",
+    "limits",
+    "needs",
 )
 ONE_INDUCTIVE = 1
 EXPLANATION_KEYS = ("asserts", "why")
@@ -382,15 +385,23 @@ def apply_reasoned(
 def read_minimized(data_dir: Path, instance_id: str) -> Json | None:
     """Return the ``minimize.py`` report of an instance, or None when there is none.
 
-    The rewire scope is preferred over the declared one, and both over the timed one
+    A report with a minimal DAG is preferred over one without. Among those the rewire
+    scope is preferred over the declared one, and both over the timed one
     (``minimize.py --scope timed``, every induction depth kept).
     """
-    for scope in MINIMIZED_SCOPES:
-        document = read_json(data_dir / MINIMIZED_DIR / scope / f"{instance_id}.json")
-        if document is not None:
-            return dict(document)
+    documents = [
+        dict(document)
+        for scope in MINIMIZED_SCOPES
+        for document in [
+            read_json(data_dir / MINIMIZED_DIR / scope / f"{instance_id}.json")
+        ]
+        if document is not None
+    ]
+    minimized = [
+        document for document in documents if document["status"] == MINIMIZED_STATUS
+    ]
 
-    return None
+    return next(iter(minimized or documents), None)
 
 
 def minimal_dag(document: Json, node_ids: set[str]) -> Json:
@@ -401,8 +412,9 @@ def minimal_dag(document: Json, node_ids: set[str]) -> Json:
     other report gives ``unsupported``. A rewire report also carries
     ``all_supports`` (node id -> every minimal support) and ``incomplete`` (the
     nodes whose search hit a timeout). A timed report carries ``budget`` (the
-    settings of its sweep) and ``depths`` (node id -> ``minimize.depth_finding``)
-    instead.
+    settings of its sweep), ``depths`` (node id -> ``minimize.depth_finding``)
+    and ``unsettled`` (the nodes that keep their declared lemmas because their
+    check does not end in time) instead.
 
     Raises:
         ValueError: the minimal DAG uses a node outside ``node_ids``.

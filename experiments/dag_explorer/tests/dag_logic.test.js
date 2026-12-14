@@ -394,6 +394,33 @@ test('keepsDepth needs a minimized DAG of the timed scope', () => {
   assert.equal(L.keepsDepth({ ...fifo(), minimal: { scope: 'timed', status: 'not_one_inductive' } }), false);
 });
 
+test('checkLimit is the node\'s own limit when it has one, else the budget\'s', () => {
+  const timed = (limits) => ({ ...minimalFifo(), minimal: { ...minimalFifo().minimal, scope: 'timed', budget: { kmax: 4, limit_s: 60 }, limits } });
+  assert.equal(L.checkLimit(timed({ d_k: 300 }), 'd_k'), 300);
+  assert.equal(L.checkLimit(timed({ d_k: 300 }), 'target'), 60);
+  assert.equal(L.checkLimit(timed(undefined), 'd_k'), 60);
+  assert.equal(L.hasOwnLimit(timed({ d_k: 300 }), 'd_k'), true);
+  assert.equal(L.hasOwnLimit(timed({ d_k: 300 }), 'target'), false);
+  assert.equal(L.hasOwnLimit(timed(undefined), 'd_k'), false);
+  assert.equal(L.hasOwnLimit({ ...minimalFifo(), minimal: { ...minimalFifo().minimal, limits: { d_k: 300 } } }, 'd_k'), false);
+});
+
+test('engineNeeds lists the lemmas the checker\'s engines need for a node', () => {
+  const timed = (needs) => ({ ...minimalFifo(), minimal: { ...minimalFifo().minimal, scope: 'timed', needs } });
+  assert.deepEqual(L.engineNeeds(timed({ d_k: ['s_occ'] }), 'd_k'), ['s_occ']);
+  assert.deepEqual(L.engineNeeds(timed({ d_k: ['s_occ'] }), 'target'), []);
+  assert.deepEqual(L.engineNeeds(timed(undefined), 'd_k'), []);
+  assert.deepEqual(L.engineNeeds({ ...minimalFifo(), minimal: { ...minimalFifo().minimal, needs: { d_k: ['s_occ'] } } }, 'd_k'), []);
+});
+
+test('isUnsettled names the nodes that keep the lemmas of their original proof', () => {
+  const timed = (unsettled) => ({ ...minimalFifo(), minimal: { ...minimalFifo().minimal, scope: 'timed', unsettled } });
+  assert.equal(L.isUnsettled(timed(['d_k']), 'd_k'), true);
+  assert.equal(L.isUnsettled(timed(['d_k']), 'target'), false);
+  assert.equal(L.isUnsettled(timed(undefined), 'd_k'), false);
+  assert.equal(L.isUnsettled({ ...minimalFifo(), minimal: { ...minimalFifo().minimal, unsettled: ['d_k'] } }, 'd_k'), false);
+});
+
 const depthFifo = () => ({
   ...fifo(),
   minimal: {

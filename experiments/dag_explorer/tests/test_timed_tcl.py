@@ -457,13 +457,57 @@ class TimedSupports(TempDirTest):
         self.assertIn("STEPTWIN p__steptwin 1'b1 ##3 1'b1 |-> (", self.stdout)
         self.assertNotIn("PROVE p {} k=", self.stdout)
 
-    def test_node_that_fails_under_its_declared_parents_stops_the_run(self) -> None:
+    def test_node_whose_proof_exceeds_the_limit_keeps_its_declared_parents(
+        self,
+    ) -> None:
+        data = self.run_timed(
+            f"target {TARGET} {{a b}} {{}} {{Hp 600}}",
+            f"set ::rules({TARGET}) {{{{a b}} 70 {{a}} 1.0}}",
+            TIMED_LIMIT_S="60",
+        )
+        target = self.node(data)
+        self.assertFalse(target["settled"])
+        self.assertEqual(target["supports"], [["a", "b"]])
+        self.assertEqual(target["candidates"], ["a", "b"])
+        self.assertEqual(target["checks"], [])
+        self.assertTrue(target["complete"])
+        self.assertTrue(self.node(data, "a")["settled"])
+        proofs = [p for p in data["proofs"] if p["id"] == TARGET and p["k"] is None]
+        self.assertEqual(
+            [(p["lemmas"], p["status"], p["limit_s"]) for p in proofs],
+            [(["a", "b"], "undetermined", 62)],
+        )
+
+    def test_family_stops_at_its_first_member_that_exceeds_the_limit(self) -> None:
+        lemmas = (
+            LEMMAS
+            + "lemma e_1 {x} {a} {} {Hp 600}\nlemma e_2 {x} {a} {} {Hp 600}\n"
+            + "lemma e_3 {x} {a} {} {Hp 600}\n"
+        )
+        data = self.run_timed(
+            f"target {TARGET} {{e_3}} {{}} {{Hp 60}}",
+            "set ::steps(e_1) {{a} 1 0.1}\nset ::rules(e_2) {{a} 70}\n"
+            f"set ::rules(e_3) {{{{a}} 0.1}}\nset ::rules({TARGET}) {{{{e_3}} 1.0}}",
+            lemmas=lemmas,
+            TIMED_GROUPS=GROUPS + r" e_k=^e_\d+$",
+            TIMED_NODES="e_k",
+        )
+        family = self.node(data, "e_k")
+        self.assertFalse(family["settled"])
+        self.assertEqual(family["supports"], [["a"]])
+        self.assertEqual(
+            [(member["id"], member["k"]) for member in family["members"]],
+            [("e_1", 1), ("e_2", None)],
+        )
+        self.assertNotIn("PROVE e_3", self.stdout)
+
+    def test_counterexample_under_the_declared_parents_stops_the_run(self) -> None:
         cert = self.write(
             "cert/certificate.tcl", LEMMAS + f"target {TARGET} {{a}} {{}} {{Hp 60}}\n"
         )
         script = self.write(
             "session.tcl",
-            f"{STUBS}{FREE}{FAMILY}set ::rules({TARGET}) {{{{a b}} 1.0}}\n"
+            f"{STUBS}{FREE}{FAMILY}{FREE_STEPS}set ::rules({TARGET}) {{{{a}} cex}}\n"
             f"source {{{TIMED_TCL}}}\n",
         )
         run = subprocess.run(
@@ -482,7 +526,7 @@ class TimedSupports(TempDirTest):
             check=False,
         )
         self.assertNotEqual(run.returncode, 0)
-        self.assertIn("under its declared parents", run.stderr)
+        self.assertIn("counterexample under its declared parents", run.stderr)
 
 
 if __name__ == "__main__":

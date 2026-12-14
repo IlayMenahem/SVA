@@ -440,6 +440,28 @@ class BuildDataTest(unittest.TestCase):
         minimal = self.build()["tasks"][0]["instances"][0]["minimal"]
         self.assertEqual(minimal["scope"], "declared")
 
+    def test_minimal_dag_is_preferred_over_a_report_without_one(self) -> None:
+        self.minimized(
+            "rewire",
+            status="not_one_inductive",
+            lemmas_before=3,
+            edges_before=5,
+            unsupported=["target"],
+        )
+        self.minimal_fifo(
+            "induction",
+            ["s_occ"],
+            scope="timed",
+            unsettled=["d_k"],
+            limits={"s_occ": 300},
+            needs={"target": ["s_occ"]},
+        )
+        minimal = self.build()["tasks"][0]["instances"][0]["minimal"]
+        self.assertEqual((minimal["scope"], minimal["status"]), ("timed", "minimized"))
+        self.assertEqual(minimal["unsettled"], ["d_k"])
+        self.assertEqual(minimal["limits"], {"s_occ": 300})
+        self.assertEqual(minimal["needs"], {"target": ["s_occ"]})
+
     def test_declared_scope_is_used_without_a_rewire_report(self) -> None:
         self.minimal_fifo("declared", ["s_occ"])
         minimal = self.build()["tasks"][0]["instances"][0]["minimal"]
