@@ -24,10 +24,19 @@ const DagLogic = (() => {
   const ORDER_RESTARTS = 24;
   const ORDER_PATIENCE = 4;
   const SEARCH_RESTARTS = 8;
+  const SEARCH_ITERATIONS = 2000;
+  const SEARCH_RUNS = 4;
+  const ANNEAL_RESTARTS = 4;
+  const ANNEAL_START = 2;
+  const ANNEAL_END = 0.001;
   const LAYER_EVALUATIONS = 2000;
   const EXTRA_LAYERS = 4;
   const layeringCache = new Map();
   const RELAX_ROUNDS = 20;
+  const PULL_ROUNDS = 60;
+  // Weight of an edge piece by how many of its two ends are cards: dummy-dummy, dummy-card, card-card.
+  const PULL_WEIGHT = [8, 2, 1];
+  const PULL_IDLE = 1e-3;
   const TRACK_GAP = 10;
   const SAME_X = 0.5;
   const DEFAULT_KMAX = 10;
@@ -357,6 +366,12 @@ const DagLogic = (() => {
     });
   }
 
+  /** Nodes to draw for the minimal DAG alone: the lemmas it keeps, with only its edges. */
+  function minimalOnlyDrawing(instance) {
+    const removed = new Set(instance.minimal.removed);
+    return instance.nodes.filter((node) => !removed.has(node.id)).map((node) => ({ ...node, deps: [...minimalSupport(instance, node.id)] }));
+  }
+
   /** Copy of `userOff` with `nodeId` flipped. */
   function toggled(userOff, nodeId) {
     const next = new Set(userOff);
@@ -543,6 +558,41 @@ const DagLogic = (() => {
     }
   }
 
+  /**
+   * Sifting: move each item of every row to the slot in its row where its
+   * edges cross the fewest others, while that removes crossings.
+   * @returns {boolean} whether any item moved
+   */
+  function sift(rows, items) {
+    const position = new Map();
+    rows.forEach((row) => row.forEach((id, i) => position.set(id, i)));
+    let moved = false;
+    for (const row of rows) {
+      if (row.length < 3) continue;
+      for (const v of [...row]) {
+        const from = row.indexOf(v);
+        const others = row.filter((id) => id !== v);
+        const leftOf = others.map((u) => pairCrossings(u, v, items, position));
+        const rightOf = others.map((u) => pairCrossings(v, u, items, position));
+        // cost[p]: crossings of v's edges when v stands before others[p].
+        let cost = rightOf.reduce((a, b) => a + b, 0);
+        let best = { slot: 0, cost };
+        let current = from === 0 ? cost : null;
+        for (let p = 1; p <= others.length; p += 1) {
+          cost += leftOf[p - 1] - rightOf[p - 1];
+          if (p === from) current = cost;
+          if (cost < best.cost) best = { slot: p, cost };
+        }
+        if (best.cost >= current) continue;
+        row.splice(from, 1);
+        row.splice(best.slot, 0, v);
+        row.forEach((id, i) => position.set(id, i));
+        moved = true;
+      }
+    }
+    return moved;
+  }
+
   /** Reorder row `l` by the barycentre (or median) of its neighbours on `side`. */
   function sortRow(rows, l, items, side, useMedian) {
     const near = side === 'up' ? rows[l - 1] : rows[l + 1];
@@ -562,10 +612,10 @@ const DagLogic = (() => {
 
   /**
    * Order each row to cut crossings: from several starting orders, alternate
-   * barycentre or median sweeps with neighbour swaps, and keep the ordering
-   * with the fewest crossings.
+   * barycentre or median sweeps with neighbour swaps (and, with `sifting`,
+   * `sift`), and keep the ordering with the fewest crossings.
    */
-  function orderRows(items, restarts = ORDER_RESTARTS) {
+  function orderRows(items, restarts = ORDER_RESTARTS, sifting = false) {
     const depth = Math.max(...[...items.values()].map((item) => item.layer));
     const start = Array.from({ length: depth + 1 }, () => []);
     items.forEach((item) => start[item.layer].push(item.id));
@@ -588,6 +638,7 @@ const DagLogic = (() => {
         for (let l = 1; l <= depth; l += 1) sortRow(rows, l, items, 'up', useMedian);
         for (let l = depth - 1; l >= 0; l -= 1) sortRow(rows, l, items, 'down', useMedian);
         transpose(rows, items);
+        if (sifting) while (sift(rows, items)) transpose(rows, items);
         const count = countCrossings(rows, items);
         if (count < bestCount) {
           best = rows.map((row) => [...row]);
@@ -681,8 +732,109 @@ const DagLogic = (() => {
   }
 
   /**
+   * Positions closest to `desired` (weighted least squares) that keep every
+   * constraint `x[right] - x[left] >= gap`: each variable, in an order where
+   * every constraint's left side comes first, joins a group of rigidly linked
+   * variables whenever it would otherwise break a constraint with that group
+   * (the `satisfy` step of Dwyer et al.'s VPSC).
+   * @param {string[]} order variables, constraint sources before targets
+   * @param {Map<string, Array<{left: string, gap: number}>>} incoming constraints by right side
+   * @param {Map<string, number>} desired
+   * @param {Map<string, number>} weight
+   * @returns {Map<string, number>}
+   */
+  function project(order, incoming, desired, weight) {
+    const groupOf = new Map();
+    const offset = new Map();
+    const position = (id) => groupOf.get(id).at + offset.get(id);
+    for (const v of order) {
+      let group = { members: [v], weight: weight.get(v), pull: weight.get(v) * desired.get(v), at: desired.get(v) };
+      groupOf.set(v, group);
+      offset.set(v, 0);
+      for (;;) {
+        let worst = null;
+        for (const right of group.members) {
+          for (const { left, gap } of incoming.get(right) || []) {
+            if (groupOf.get(left) === group) continue;
+            const violation = position(left) + gap - position(right);
+            if (violation > 1e-6 && (!worst || violation > worst.violation)) worst = { left, right, gap, violation };
+          }
+        }
+        if (!worst) break;
+        const target = groupOf.get(worst.left);
+        const shift = offset.get(worst.left) + worst.gap - offset.get(worst.right);
+        for (const id of group.members) {
+          offset.set(id, offset.get(id) + shift);
+          groupOf.set(id, target);
+          target.members.push(id);
+          target.weight += weight.get(id);
+          target.pull += weight.get(id) * (desired.get(id) - offset.get(id));
+        }
+        target.at = target.pull / target.weight;
+        group = target;
+      }
+    }
+    return new Map(order.map((id) => [id, position(id)]));
+  }
+
+  /**
+   * Pull each block (see `edgeBlocks`) towards the mean of its neighbours, all
+   * at once and as far as row order and separations allow, until nothing
+   * moves: a weighted least-squares placement of the edges' horizontal
+   * lengths. Long edges weigh more, so they stay straight.
+   */
+  function pullTogether(items, rows, root, centre, separation) {
+    const blocks = [...new Set(rows.flat().map((id) => root.get(id)))];
+    const near = new Map(blocks.map((b) => [b, []]));
+    for (const item of items.values()) {
+      for (const other of item.up) {
+        if (root.get(other) === root.get(item.id)) continue;
+        const real = Number(item.real) + Number(items.get(other).real);
+        const w = PULL_WEIGHT[real];
+        near.get(root.get(item.id)).push([root.get(other), w]);
+        near.get(root.get(other)).push([root.get(item.id), w]);
+      }
+    }
+    const incoming = new Map();
+    const waiting = new Map(blocks.map((b) => [b, 0]));
+    const next = new Map(blocks.map((b) => [b, []]));
+    for (const row of rows) {
+      for (let i = 1; i < row.length; i += 1) {
+        const [left, right] = [root.get(row[i - 1]), root.get(row[i])];
+        (incoming.get(right) || incoming.set(right, []).get(right)).push({ left, gap: separation(row[i - 1], row[i]) });
+        next.get(left).push(right);
+        waiting.set(right, waiting.get(right) + 1);
+      }
+    }
+    const order = blocks.filter((b) => waiting.get(b) === 0);
+    for (let i = 0; i < order.length; i += 1) {
+      for (const b of next.get(order[i])) {
+        waiting.set(b, waiting.get(b) - 1);
+        if (waiting.get(b) === 0) order.push(b);
+      }
+    }
+    if (order.length !== blocks.length) return;
+    let x = new Map(blocks.map((b) => [b, centre.get(b)]));
+    for (let round = 0; round < PULL_ROUNDS; round += 1) {
+      const desired = new Map();
+      const weight = new Map();
+      for (const b of blocks) {
+        const list = near.get(b);
+        const total = list.reduce((sum, [, w]) => sum + w, 0);
+        weight.set(b, total || PULL_IDLE);
+        desired.set(b, total ? list.reduce((sum, [n, w]) => sum + w * x.get(n), 0) / total : x.get(b));
+      }
+      const moved = project(order, incoming, desired, weight);
+      const change = Math.max(...blocks.map((b) => Math.abs(moved.get(b) - x.get(b))));
+      x = moved;
+      if (change < SAME_X) break;
+    }
+    for (const id of items.keys()) centre.set(id, x.get(root.get(id)));
+  }
+
+  /**
    * Horizontal centres: blocks packed to the left and to the right, averaged,
-   * then relaxed towards their neighbours. Long edges stay straight and row
+   * then pulled towards their neighbours. Long edges stay straight and row
    * neighbours never overlap.
    */
   function placeColumns(items, rows) {
@@ -694,6 +846,7 @@ const DagLogic = (() => {
     // The right packing measures from the right edge; place that edge where the left packing ends.
     const end = Math.max(...left.values());
     const centre = new Map([...items.keys()].map((id) => [id, (left.get(id) + end - right.get(id)) / 2]));
+    pullTogether(items, rows, root, centre, separation);
     relaxBlocks(items, rows, centre, separation);
     return centre;
   }
@@ -785,6 +938,79 @@ const DagLogic = (() => {
     return best;
   }
 
+  /** Key of a drawing: the target and every node's dependencies, in order. */
+  function layoutKey(nodes, targetId) {
+    return JSON.stringify([targetId, nodes.map((node) => [node.id, node.deps])]);
+  }
+
+  /**
+   * Slow, thorough search for the layering and row order with the fewest
+   * crossings, then the shortest edges: several runs of simulated annealing
+   * over the layer of single lemmas, each from `bestLayering`, then a row
+   * ordering with sifting. Meant to run once at build time; `layout` takes its
+   * result as a hint.
+   * @param {Array} nodes nodes with `id` and `deps`
+   * @param {string} targetId
+   * @param {{iterations?: number, runs?: number}} options moves tried per run, and runs
+   * @returns {{layers: Object<string, number>, rows: string[][], crossings: number, dummies: number}}
+   */
+  function searchLayout(nodes, targetId, { iterations = SEARCH_ITERATIONS, runs = SEARCH_RUNS } = {}) {
+    const parents = parentsMap(nodes);
+    const edges = nodes.reduce((sum, node) => sum + node.deps.length, 0);
+    const start = bestLayering(nodes, targetId, {});
+    const maxLayer = Math.max(...start.layerOf.values()) + EXTRA_LAYERS;
+    // Energy in crossings; edge length (dummies) only breaks ties.
+    const dummyWeight = 1 / (edges * maxLayer + 1);
+    const energy = (layerOf) => {
+      const built = buildItems(nodes, targetId, {}, layerOf);
+      const rows = orderRows(built.items, ANNEAL_RESTARTS);
+      return countCrossings(rows, built.items) + (built.items.size - nodes.length) * dummyWeight;
+    };
+    const lemmas = nodes.filter((node) => node.id !== targetId);
+    let best = { layerOf: start.layerOf, energy: energy(start.layerOf) };
+    for (let run = 1; run <= runs && lemmas.length && best.energy >= 1; run += 1) {
+      const random = seededRandom(run);
+      let current = { layerOf: start.layerOf, energy: energy(start.layerOf) };
+      for (let step = 0; step < iterations; step += 1) {
+        const temperature = ANNEAL_START * (1 - step / iterations) + ANNEAL_END;
+        const node = lemmas[Math.floor(random() * lemmas.length)];
+        const low = Math.max(1, ...parents.get(node.id).map((id) => current.layerOf.get(id) + 1));
+        const high = Math.min(maxLayer, ...node.deps.map((id) => current.layerOf.get(id) - 1));
+        if (high <= low) continue;
+        const next = low + Math.floor(random() * (high - low + 1));
+        if (next === current.layerOf.get(node.id)) continue;
+        const layerOf = new Map(current.layerOf);
+        layerOf.set(node.id, next);
+        const candidate = { layerOf, energy: energy(layerOf) };
+        if (candidate.energy <= current.energy || random() < Math.exp((current.energy - candidate.energy) / temperature)) {
+          current = candidate;
+          if (candidate.energy < best.energy) best = candidate;
+        }
+      }
+    }
+    const built = buildItems(nodes, targetId, {}, best.layerOf);
+    const rows = orderRows(built.items, ORDER_RESTARTS, true);
+    return {
+      layers: Object.fromEntries(best.layerOf),
+      rows,
+      crossings: countCrossings(rows, built.items),
+      dummies: built.items.size - nodes.length,
+    };
+  }
+
+  /** The hint's row order when it holds exactly the items, each in its own layer; else null. */
+  function hintRows(hint, items) {
+    if (!hint.rows) return null;
+    const seen = new Set();
+    for (const [l, row] of hint.rows.entries()) {
+      for (const id of row) {
+        if (!items.has(id) || items.get(id).layer !== l || seen.has(id)) return null;
+        seen.add(id);
+      }
+    }
+    return seen.size === items.size ? hint.rows.map((row) => [...row]) : null;
+  }
+
   /** Evenly spread attachment points of several edges along one side of a node. */
   function portX(node, index, count) {
     return node.x + (node.w * (index + 1)) / (count + 1);
@@ -797,16 +1023,21 @@ const DagLogic = (() => {
    * @param {Array} nodes nodes with `id` and `deps`
    * @param {string} targetId
    * @param {Object<string, {w: number, h: number}>} sizes measured card sizes
+   * @param {{layers: Object<string, number>, rows: string[][]}|null} hint a
+   *   `searchLayout` result for these nodes; without one the layering and row
+   *   order come from a quicker search
    * @returns {{width: number, height: number, nodes: Object, edges: Array, order: string[]}}
    *   `nodes[id]` is `{x, y, w, h, layer}` (top-left corner); each edge is
    *   `{from, to, points}` running from the lemma's top to the parent's bottom;
    *   consecutive points share an x or a y.
    */
-  function layout(nodes, targetId, sizes = {}) {
-    const key = JSON.stringify([targetId, nodes.map((node) => [node.id, node.deps])]);
+  function layout(nodes, targetId, sizes = {}, hint = null) {
+    const key = layoutKey(nodes, targetId);
+    const hinted = hint && nodes.every((node) => Number.isInteger(hint.layers[node.id]));
+    if (hinted) layeringCache.set(key, new Map(nodes.map((node) => [node.id, hint.layers[node.id]])));
     if (!layeringCache.has(key)) layeringCache.set(key, bestLayering(nodes, targetId, {}).layerOf);
     const { items, chains } = buildItems(nodes, targetId, sizes, layeringCache.get(key));
-    const rows = orderRows(items);
+    const rows = (hinted && hintRows(hint, items)) || orderRows(items);
     const centre = placeColumns(items, rows);
     const left = Math.min(...[...items.values()].map((item) => centre.get(item.id) - item.w / 2));
     const centreOf = new Map([...centre].map(([id, x]) => [id, x + PAD - left]));
@@ -924,11 +1155,14 @@ const DagLogic = (() => {
     minimalInstance,
     minimalEdge,
     minimalDrawing,
+    minimalOnlyDrawing,
     toggled,
     whatIfToggled,
     compareRank,
     computeLayers,
     assignTracks,
+    layoutKey,
+    searchLayout,
     layout,
     idToHash,
     parseHash,

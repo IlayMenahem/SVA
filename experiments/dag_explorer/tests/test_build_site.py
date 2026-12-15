@@ -2,6 +2,7 @@
 
 import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -743,6 +744,10 @@ class PagesTest(unittest.TestCase):
             self.assertIsNotNone(match)
             assert match is not None
             self.assertEqual(json.loads(match.group(1))["tasks"][0]["id"], "fifo")
+            if shutil.which("node"):
+                self.assertEqual(len(json.loads(match.group(1))["layouts"]), 1)
+        if shutil.which("node"):
+            self.assertTrue((run / "dag-explorer-data" / bs.LAYOUT_CACHE_NAME).is_file())
 
     def test_main_fails_with_a_message_on_bad_data(self) -> None:
         manifest = self.root / "instances.json"

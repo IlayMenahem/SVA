@@ -374,6 +374,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
           <button type="button" class="seg" id="mode-full" data-mode="full">As proved</button>
           <button type="button" class="seg" id="mode-minimal" data-mode="minimal">Minimal 1-inductive</button>
         </div>
+        <button type="button" class="seg" id="minimal-only" aria-pressed="false" title="Show only the lemmas and edges of the minimal DAG" hidden>Hide removed</button>
         <button type="button" class="btn" id="reset">All lemmas on</button>
       </div>
       <div class="notes" id="notes"></div>
@@ -411,6 +412,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const TASKS = DATA.tasks;
   const SOURCES = DATA.sources || {};
+  const LAYOUTS = DATA.layouts || {};
   const CONE = 1;
   const PROPERTY = 2;
   const KIND_TITLE = {
@@ -468,6 +470,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     instance: null,
     selected: null,
     minimal: false,
+    minimalOnly: false,
     logic: null,
     drawn: null,
     shown: null,
@@ -535,6 +538,8 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
   const fullNode = (id) => view.instance.nodes.find((node) => node.id === id);
   const minimalOn = () => view.minimal && DagLogic.hasMinimal(view.instance);
   const isRemoved = (id) => minimalOn() && view.instance.minimal.removed.includes(id);
+  /** True when the node is removed from the minimal DAG and the reader chose not to see removed lemmas. */
+  const removedHidden = (id) => view.minimalOnly && isRemoved(id);
 
   // ---------- navigation ----------
 
@@ -584,11 +589,12 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     view.task = task;
     view.instance = instance;
     view.logic = minimalOn() ? DagLogic.minimalInstance(instance) : instance;
-    view.drawn = minimalOn() ? DagLogic.minimalDrawing(instance) : instance.nodes;
-    const shown = `${instance.id} ${minimalOn()}`;
+    view.drawn = !minimalOn() ? instance.nodes : view.minimalOnly ? DagLogic.minimalOnlyDrawing(instance) : DagLogic.minimalDrawing(instance);
+    const shown = `${instance.id} ${minimalOn()} ${view.minimalOnly}`;
     const rebuild = view.shown !== shown;
     view.shown = shown;
     if (!sameInstance && (!sameTask || !view.selected || !nodeById(view.selected))) view.selected = instance.target;
+    if (removedHidden(view.selected)) view.selected = instance.target;
     if (rebuild) $('live').textContent = '';
     for (const button of document.querySelectorAll('.task-btn')) button.setAttribute('aria-current', String(button.dataset.task === task.id));
     $('task-select').value = task.id;
@@ -624,6 +630,8 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     $('mode-full').setAttribute('aria-pressed', String(!minimalOn()));
     $('mode-minimal').setAttribute('aria-pressed', String(minimalOn()));
     $('mode-minimal').disabled = !available;
+    $('minimal-only').hidden = !minimalOn();
+    $('minimal-only').setAttribute('aria-pressed', String(view.minimalOnly));
     const depthKept = DagLogic.keepsDepth(instance);
     $('mode-minimal').textContent = depthKept ? DEPTH_LABEL : MINIMAL_LABEL;
     $('mode-minimal').title = !available ? NO_MINIMAL_TITLE : depthKept ? depthTitle(instance.minimal.budget) : MINIMAL_TITLE;
@@ -656,7 +664,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       ...(minimalOn() && Object.keys(view.instance.minimal.needs || {}).length
         ? [h('span', { class: 'item' }, h('span', { class: 'tag matters', text: NEEDED_TAG }), h('span', { text: 'a dependent keeps its k without it, but none of the Jasper engines tried proves the dependent then' }))]
         : []),
-      ...(minimalOn() ? [h('span', { class: 'item' }, h('span', { class: 'tag removed', text: 'removed' }), h('span', { text: 'not in the minimal DAG; dotted edges are dropped too' }))] : []),
+      ...(minimalOn() && !view.minimalOnly ? [h('span', { class: 'item' }, h('span', { class: 'tag removed', text: 'removed' }), h('span', { text: 'not in the minimal DAG; dotted edges are dropped too' }))] : []),
       ...conditional,
     );
   }
@@ -674,7 +682,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     svg.append(markerDefs());
     canvas.replaceChildren(svg);
     const userOff = instanceUserOff();
-    for (const node of instance.nodes) {
+    for (const node of view.drawn) {
       const isTarget = node.id === instance.target;
       const main = h(
         'button',
@@ -862,7 +870,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       item.card.style.height = '';
       sizes[id] = { w: DagLogic.NODE_W, h: item.card.offsetHeight };
     }
-    const result = DagLogic.layout(view.drawn, instance.target, sizes);
+    const result = DagLogic.layout(view.drawn, instance.target, sizes, LAYOUTS[DagLogic.layoutKey(view.drawn, instance.target)]);
     for (const [id, box] of Object.entries(result.nodes)) {
       const item = view.cards.get(id);
       item.card.style.left = `${box.x}px`;
@@ -898,6 +906,7 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
     for (const node of instance.nodes) {
       const item = computed.nodes.get(node.id);
       const parts = view.cards.get(node.id);
+      if (!parts) continue;
       const before = previous && previous.nodes.get(node.id);
       const differs = Boolean(before) && infoChanged(before, item);
       if (differs) changed.push({ id: node.id, before, after: item });
@@ -1302,6 +1311,10 @@ table.checks th { color: var(--ink-3); font-weight: 500; }
       const button = event.target.closest('.seg');
       if (!button || button.disabled) return;
       view.minimal = button.dataset.mode === 'minimal';
+      show(view.task.id, view.instance.id, { writeHash: false });
+    });
+    $('minimal-only').addEventListener('click', () => {
+      view.minimalOnly = !view.minimalOnly;
       show(view.task.id, view.instance.id, { writeHash: false });
     });
     $('reset').addEventListener('click', reset);

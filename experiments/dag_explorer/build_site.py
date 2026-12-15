@@ -2,7 +2,8 @@
 
 Merges proof ledgers, short labels, k-induction sweep results, reasoned k
 values, minimized DAGs (``minimize.py``) and the design files in each target's
-cone of influence (``design_cone.py``) into one JSON object, embeds it in ``template.html`` and writes two
+cone of influence (``design_cone.py``) into one JSON object, adds the layout of
+every drawing (``layout_search.js``, cached), embeds it in ``template.html`` and writes two
 pages from the same content: a standalone ``dag-explorer.html`` and the
 Artifact variant ``dag-explorer-data/artifact.html``.
 
@@ -17,6 +18,8 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -28,6 +31,7 @@ DEFAULT_KMAX = 10
 DATA_DIR_NAME = "dag-explorer-data"
 STANDALONE_NAME = "dag-explorer.html"
 ARTIFACT_NAME = "artifact.html"
+LAYOUT_CACHE_NAME = "layouts-cache.json"
 LOGIC_PLACEHOLDER = "@@LOGIC@@"
 DATA_PLACEHOLDER = "@@DATA@@"
 HEAD_END = "</style>"
@@ -786,6 +790,38 @@ def script_safe_json(data: Json) -> str:
     return text
 
 
+def search_layouts(tasks: list[Json], cache: Path, script: Path) -> Json:
+    """Layering and row order of every drawing, from ``layout_search.js``.
+
+    Args:
+        tasks: the page's tasks.
+        cache: the search's cache file; drawings found there are not searched again.
+        script: ``layout_search.js``.
+
+    Returns:
+        ``DagLogic.layoutKey`` -> hint, or ``{}`` without Node.js (the page then
+        lays out each DAG with its quicker search).
+
+    Raises:
+        RuntimeError: the search failed.
+    """
+    node = shutil.which("node")
+    if node is None:
+        print("warning: node not found; the page lays out the DAGs itself", file=sys.stderr)
+        return {}
+    done = subprocess.run(
+        [node, str(script), str(cache)],
+        input=json.dumps({"tasks": tasks}),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    sys.stderr.write(done.stderr)
+    if done.returncode != 0:
+        raise RuntimeError(f"layout search failed with status {done.returncode}")
+    return json.loads(done.stdout)
+
+
 def fill_template(template: str, logic: str, data: Json) -> str:
     """Return the Artifact page: the template with logic and data inlined."""
     if LOGIC_PLACEHOLDER not in template or DATA_PLACEHOLDER not in template:
@@ -828,6 +864,17 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--labels", type=Path, default=HERE / "labels.json")
     parser.add_argument("--template", type=Path, default=HERE / "template.html")
     parser.add_argument("--logic", type=Path, default=HERE / "dag_logic.js")
+    parser.add_argument(
+        "--layout-cache",
+        type=Path,
+        default=None,
+        help=f"cache of the layout search; default: OUT/{DATA_DIR_NAME}/{LAYOUT_CACHE_NAME}",
+    )
+    parser.add_argument(
+        "--no-layout-search",
+        action="store_true",
+        help="leave the layout to the page's quicker search",
+    )
     return parser.parse_args(argv)
 
 
@@ -841,6 +888,13 @@ def main(argv: list[str]) -> int:
     except (ValueError, FileNotFoundError) as error:
         print(f"build failed: {error}", file=sys.stderr)
         return 1
+    if not args.no_layout_search:
+        cache = args.layout_cache or out_dir / DATA_DIR_NAME / LAYOUT_CACHE_NAME
+        try:
+            data["layouts"] = search_layouts(data["tasks"], cache, args.logic.parent / "layout_search.js")
+        except RuntimeError as error:
+            print(f"build failed: {error}", file=sys.stderr)
+            return 1
     artifact = fill_template(
         args.template.read_text(encoding="utf-8"),
         args.logic.read_text(encoding="utf-8"),

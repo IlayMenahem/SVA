@@ -566,3 +566,46 @@ test('a k table entry wins over the minimal supports', () => {
   assert.equal(L.computeState(instance, new Set()).nodes.get('t').info.text, '3');
   assert.equal(L.computeState(instance, new Set(['a'])).nodes.get('t').info.text, '> 1');
 });
+
+test('minimalOnlyDrawing keeps only the minimal DAG: no removed lemma, no dropped edge', () => {
+  const instance = {
+    target: 't',
+    nodes: [
+      { id: 't', deps: ['a', 'b'] },
+      { id: 'a', deps: ['c'] },
+      { id: 'b', deps: ['c'] },
+      { id: 'c', deps: [] },
+    ],
+    minimal: { status: 'minimized', supports: { t: ['a'], a: ['c'], c: [] }, removed: ['b'] },
+  };
+  const drawn = L.minimalOnlyDrawing(instance);
+  assert.deepEqual(drawn.map((node) => [node.id, node.deps]), [['t', ['a']], ['a', ['c']], ['c', []]]);
+  assert.equal(L.layout(drawn, 't').edges.length, 2);
+});
+
+test('searchLayout finds a planar drawing and layout follows its hint', () => {
+  const nodes = [
+    { id: 't', deps: ['a', 'b'] },
+    { id: 'a', deps: ['x', 'y'] },
+    { id: 'b', deps: ['y', 'x'] },
+    { id: 'x', deps: [] },
+    { id: 'y', deps: [] },
+  ];
+  const hint = L.searchLayout(nodes, 't', { iterations: 50, runs: 1 });
+  assert.equal(hint.crossings, 0);
+  const result = L.layout(nodes, 't', {}, JSON.parse(JSON.stringify(hint)));
+  assert.equal(crossings(result), 0);
+  for (const [id, layer] of Object.entries(hint.layers)) {
+    const same = Object.entries(hint.layers).filter(([, l]) => l === layer).map(([other]) => other);
+    for (const other of same) assert.equal(result.nodes[id].y, result.nodes[other].y, `${id} and ${other} share a row`);
+  }
+  assertCleanEdges(result);
+});
+
+test('layout ignores a hint that does not fit the nodes', () => {
+  const nodes = fifo().nodes;
+  const stale = { layers: { target: 0 }, rows: [['target']] };
+  const result = L.layout(nodes, 'target', {}, stale);
+  assert.equal(Object.keys(result.nodes).length, nodes.length);
+  assertCleanEdges(result);
+});
