@@ -1,5 +1,3 @@
-% UPW 2027 (ETAPS Understanding Proofs Workshop) -- presentation proposal.
-% Call: about one page, PDF, bullet points preferred. Compile with pdflatex.
 \documentclass[10pt]{article}
 
 \usepackage[T1]{fontenc}
@@ -34,92 +32,108 @@ LLM-Written Hardware Proofs\par}
 \textbf{Speaker:} Ilay Menahem, Technion.\quad Joint work with Yakir Vizel.
 
 \head{Abstract}
-An LLM agent proved the multiply, divide and remainder checks of the Ibex RISC-V core as
-independently certified DAGs of lemmas.
-We show how an engineer can read such a DAG as an explanation of the design, and re-run it as a
-regression suite when the design changes.
+An LLM agent generated proofs of the multiplication, division and remainder
+checks for the Ibex RISC-V core by decomposing each check into a \href{https://claude.ai/artifact/JNGiETxbBR3uHfUr1EAUM8}{directed
+acyclic graph (DAG) of lemmas}. An independent certifier proved each node using
+only its parents as assumptions. Minimization reduced the multiplication proof
+from 26 nodes to 11, making it easier to see how the arithmetic and timing
+arguments fit together. We show how engineers can replay the proof as a
+regression suite after an RTL change. The results identify which lemmas still
+pass and where the proof breaks.
 
 \head{1.\ The artifact: a certified lemma DAG}
 \begin{itemize}
-  \item The root is the property; each node is a lemma proved assuming only its parents. An
-    independent certifier re-proves every node with JasperGold under exactly those assumptions,
+  \item The root is the target property. An
+    independent certifier re-proves each node assuming only its parents,
     so the LLM need not be trusted.
-  \item Our IJCAI 2026 work~\cite{peled2026lemma} sought a flat set of lemmas that is 1-inductive together with the
-    property. Here a node needs only a local argument: $k$-induction~\cite{sheeran2000induction} with $k > 1$, or a direct
-    model-checker proof, possibly over a sound abstraction (cut points) and auxiliary observer
+  \item Our IJCAI 2026 work~\cite{peled2026lemma} sought a flat set of lemmas that, together with
+    the property, is 1-inductive. Here, each node needs only a local proof by $k$-induction~\cite{sheeran2000induction} with $k > 1$ or by direct
+    model checking. The proof may use a sound abstraction (cut points) and auxiliary observer
     state.
-  \item Case study: the riscv-formal~\cite{riscvformal} checks of NERV and Ibex that JasperGold cannot decide in
-    15 minutes. On Ibex these include multiplication, division and remainder, which lowRISC's
-    hand-written conformance proof lists as its only inconclusive properties~\cite{ibexformal,ibexproof}.
+  \item We study the riscv-formal~\cite{riscvformal} checks for NERV and Ibex that JasperGold cannot decide within
+    15 minutes. For Ibex, these include multiplication, division and remainder, the only instruction class
+    left unproven in lowRISC's correctness proof~\cite{ibexformal}.
 \end{itemize}
 
 \head{2.\ What a human can understand: the proof as an explanation}
 \begin{center}
 \begin{tikzpicture}[
-    x=3.25cm, y=0.68cm, >={Stealth[length=4pt]},
-    lem/.style={draw=black!55, rounded corners=1.5pt, align=center, inner sep=2pt,
-                font=\scriptsize, minimum width=2.95cm, minimum height=0.6cm},
-    s/.style={lem, fill=spec}, d/.style={lem, fill=data}, t/.style={lem, fill=time},
-    e/.style={->, draw=black!60}]
-  \node[s] (tsc) at (2, 3.1) {\lem{ts_c_k} $\times 32$\\induction over \lem{rs1} bits};
-  \node[s] (TS)  at (3, 3.1) {\lem{TS}\\spec product = row sum};
-  \node[d] (trc) at (1, 2.1) {\lem{tr_c_k} $\times 17$\\induction over input bits};
-  \node[d] (TR)  at (2, 2.1) {\lem{TR}\\$17{\times}17$ unit = row sum};
-  \node[d] (rt)  at (3, 2.1) {\lem{rt_j} $\times 3$\\\lem{TR}, 1--3 cycles ago};
-  \node[t] (h)   at (0, 0.1) {\lem{h_all} $\times 6$\\operands held stable};
-  \node[t] (ks)  at (1, 0.1) {\lem{k_stab}\\inputs = RVFI operands};
-  \node[t] (vo)  at (2, 0.1) {\lem{v_ops}\\past inputs = operands};
-  \node[t] (b3)  at (3, 1.1) {\lem{b3_k} $\times 17$\\step-1 rows match};
-  \node[t] (b1)  at (3,-0.9) {\lem{b1_k} $\times 17$\\step-3 rows match};
-  \node[t] (vr)  at (3,-1.9) {\lem{v_res}\\result = past outputs};
-  \node[lem, fill=black!8, thick, minimum width=2.2cm] (tg) at (4.05, 0.1)
-       {\lem{target}\\RVFI \textsc{mul} check};
-  \draw[e] (tsc) -- (TS);  \draw[e] (trc) -- (TR);  \draw[e] (TR) -- (rt);
-  \draw[e] (h) -- (ks);    \draw[e] (ks) -- (vo);
-  \draw[e] (vo.east) -- (b3.west);  \draw[e] (vo.east) -- (b1.west);  \draw[e] (vo) -- (tg);
-  \draw[e] (TS.east) -- (tg);  \draw[e] (rt.east) -- (tg);  \draw[e] (b3.east) -- (tg);
-  \draw[e] (b1.east) -- (tg);  \draw[e] (vr.east) -- (tg);
+    x=96.5pt, y=21pt, font=\sffamily\footnotesize,
+    lemma/.style={draw=black!55, fill=#1, rounded corners=2pt,
+      align=center, inner sep=1pt, minimum width=89pt, minimum height=18pt},
+    strand/.style={anchor=west, fill=#1, rounded corners=2pt, font=\sffamily\footnotesize\bfseries},
+    link/.style={draw=black!60, line width=.65pt, rounded corners=4pt},
+    edge/.style={link, -{Stealth[length=3.7pt,width=3.6pt]}}]
+  \node[strand=spec] at (-.455,3) {Specification};
+  \node[strand=data] at (-.455,2) {Multiplier};
+  \node[strand=time] at (-.455,1) {Timing};
+
+  \node[lemma=spec] (tsc) at (2,3) {\lem{ts_c_k} $\times 32$\\Induction on \lem{rs1} bits};
+  \node[lemma=spec] (TS)  at (3.1,3) {\lem{TS}\\Product = row sum};
+  \node[lemma=data] (trc) at (1,2) {\lem{tr_c_k} $\times 17$\\Induction on input bits};
+  \node[lemma=data] (TR)  at (2,2) {\lem{TR}\\$17{\times}17$ unit = row sum};
+  \node[lemma=data] (rt)  at (3.1,2) {\lem{rt_j} $\times 3$\\\lem{TR} 1--3 cycles ago};
+  \node[lemma=time] (h)   at (0,0) {\lem{h_all} $\times 6$\\Operands held stable};
+  \node[lemma=time] (ks)  at (1,0) {\lem{k_stab}\\Inputs = RVFI operands};
+  \node[lemma=time] (vo)  at (2,0) {\lem{v_ops}\\Past inputs = operands};
+  \node[lemma=time] (b3)  at (3.1,1) {\lem{b3_k} $\times 17$\\Step 1 rows match};
+  \node[lemma=time] (b1)  at (3.1,-1) {\lem{b1_k} $\times 17$\\Step 3 rows match};
+  \node[lemma=time] (vr)  at (3.1,-2) {\lem{v_res}\\Result = past outputs};
+  \node[lemma=black!8, thick, minimum width=68pt, minimum height=24pt]
+    (tg) at (4.15,0) {\lem{target}\\RVFI MUL check};
+
+  \draw[edge] (tsc) -- (TS);
+  \draw[edge] (trc) -- (TR);
+  \draw[edge] (TR) -- (rt);
+  \draw[edge] (h) -- (ks);
+  \draw[edge] (ks) -- (vo);
+  \coordinate (fork) at (2.55,0);
+  \coordinate (join) at (3.68,0);
+  \foreach \branch in {b3,b1}
+    \draw[edge] (vo.east) -- (fork) |- (\branch.west);
+  \foreach \source in {TS,rt,b3,b1,vr}
+    \draw[link] (\source.east) -| (join) -- ([xshift=5pt]join);
+  \draw[edge] (vo.east) -- (tg.west);
 \end{tikzpicture}\\[2pt]
-{\footnotesize The minimized proof of Ibex \textsc{mul}. An arrow points from a lemma to the claim
-it supports; $\times n$ marks a family of $n$ lemmas.}
+{\footnotesize \textbf{Minimized proof of Ibex \textsc{mul}.}
+Arrows point from lemmas to the claims they support. $\times n$ denotes a family of $n$ lemmas.}
 \end{center}
 \vspace{-2pt}
 \begin{itemize}
-  \item \textbf{An outline of the argument.} Three strands meet at the target. The specification's
-    product is a sum of partial-product rows (blue). So is Ibex's $17{\times}17$
-    multiply-accumulate unit (green). The three multiply steps recorded in earlier cycles belong
-    to the instruction now retiring (orange).
-  \item \textbf{Lemma families.} The LLM's proof has about 200 lemmas but only 26 nodes. A family
-    is one assertion instantiated over an index. For example, \lem{ts_c_k} states for
-    $k = 1..32$ that the product of the low $k$ bits of \lem{rs1} with \lem{rs2} equals Ibex's
-    recipe on the same operands. It is an induction over the operand width, which a bit-level
-    model checker does not perform, so the LLM unrolls it: member $k$ follows from member $k{-}1$.
+  \item \textbf{An outline of the argument.} Three strands meet at the target. The property specified
+    product (blue) and the output of Ibex's $17{\times}17$
+    multiply-accumulate unit (green) are both sums of partial-product rows. The timing proof (orange) ties the three earlier multiply steps
+    to the retiring instruction.
+  \item \textbf{Lemma families.} The LLM's proof groups about 200 lemmas into 26 nodes. A family
+    consists of indexed instances of one assertion. For example, for $k=1,\ldots,32$, \lem{ts_c_k} states
+    that Ibex's computation matches the product of \lem{rs2} and the low $k$ bits of \lem{rs1}.
+    The LLM unrolls the induction on operand width because a bit-level
+    model checker does not perform it. Member $k$ follows from member $k{-}1$ for $k>1$.
   \item \textbf{Minimization.} In the spirit of minimal safe inductive
-    sets~\cite{berryhill2018msis}, we remove lemmas as long as every remaining node keeps its
-    induction depth. \textsc{mul} shrinks from 26 nodes and 48 edges to 11 and 13, and is
-    certified again. This separates what the argument needs from what only speeds it up: the
-    target now takes seconds to prove instead of a fraction of a second.
+    sets~\cite{berryhill2018msis}, we remove lemmas as long as each remaining node retains its
+    induction depth. The \textsc{mul} proof shrinks from 26 nodes and 48 edges to 11 nodes and 13 edges.
+    We then certify it again. Minimization distinguishes lemmas the proof needs from those that only speed it up. Proving the
+    target now takes seconds instead of a fraction of a second.
 \end{itemize}
 
 \head{3.\ What a human can do: the proof as a regression suite}
 \begin{itemize}
-  \item A certificate replays as small checks. The 97 lemmas of the minimized \textsc{mul} proof
-    re-prove in about two minutes of solver time, none over 20 seconds, while the property alone
-    is undetermined after 15 minutes.
-  \item After an RTL change we replay the certificate. A failing node names one lemma, where the
-    property alone would only time out, and only claims on a path from it to the root need a new
-    justification. For example, changing the multiplier's timing can invalidate \lem{v_ops} and
-    the families that assume it, but not the two arithmetic strands, which do not mention the
+  \item Replaying the minimized \textsc{mul} certificate
+    takes about two minutes of solver time for 97 lemmas, each proved in at most 20 seconds.
+  \item After an RTL change, replaying the certificate pinpoints which lemmas fail.
+    Only claims on a path from a failing node to the root need a new
+    justification. Changing the multiplier's timing can invalidate \lem{v_ops} and the families that assume it.
+    The two arithmetic strands are unaffected because they do not refer to the
     pipeline.
 \end{itemize}
 
 \head{4.\ What we will show}
 \begin{itemize}
-  \item Live in our interactive viewer, the \textsc{mul} and \textsc{div} proofs: a
-    plain-language statement of each lemma, the RTL lines in the target's cone of influence,
-    lemmas switched off to see which claims lose their proof or need a deeper induction, and
-    the original DAG next to the minimal one.
-  \item A replay of the certificate after an RTL edit, to show which nodes fail and which survive.
+  \item We will explore the \textsc{mul} and \textsc{div} proofs live in our interactive viewer.
+    It shows each lemma in plain language and the RTL lines in the target's cone of influence.
+    We will disable lemmas to see which claims lose their proof or require deeper induction,
+    then compare the original and minimized DAGs side by side.
+  \item We will replay the certificate after an RTL edit to show which nodes fail and which still pass.
 \end{itemize}
 
 \vfill
